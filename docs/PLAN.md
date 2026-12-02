@@ -23,43 +23,43 @@ docs/                            SPEC.md, PLAN.md, architecture/decisions/, scor
 
 ## Phase 0: scaffold
 
-- [ ] Name. `redact-bench` was free on npm on 2026-12-01, but two 2026 papers are called
+- [x] Name. `redact-bench` was free on npm on 2026-12-01, but two 2026 papers are called
       RedacBench and RedactionBench. Ask the maintainer to confirm the name before the
       first commit. Fallbacks that were free on npm the same day: `leakscore`,
       `scrub-bench`. Re-check npm and GitHub for the chosen name, then use it everywhere
-- [ ] `package.json` (`type: module`, `bin`, `exports`, `files`, `engines`,
+- [x] `package.json` (`type: module`, `bin`, `exports`, `files`, `engines`,
       `packageManager`, `publishConfig.registry` set to `https://registry.npmjs.org/`,
       the two optional peers with `peerDependenciesMeta`), lockfile,
       both tsconfigs, `biome.json`, `vitest.config.ts`, `.node-version`, `.editorconfig`,
       `.gitattributes` (LF everywhere), `.gitignore` (with `artifacts/` and
       `redact-bench-out/`)
-- [ ] Registry hygiene. No `registry` line in a project `.npmrc`. `pnpm-lock.yaml` is
+- [x] Registry hygiene. No `registry` line in a project `.npmrc`. `pnpm-lock.yaml` is
       resolved against the public npm registry, because a lockfile resolved through a
       proxy feed can carry that feed's tarball URLs and sha1 integrity. A test in
       `tests/architecture/` fails on any `tarball:` line or `sha1-` integrity in it
-- [ ] The five `src/` folders with a placeholder module each; `src/index.ts`;
+- [x] The five `src/` folders with a placeholder module each; `src/index.ts`;
       `src/cli/main.ts` with command dispatch and a working `version`; every other command
       exits 2 with "not implemented"
-- [ ] `tests/architecture/`: the ring rule and the purity rule from `AGENTS.md`, and the
+- [x] `tests/architecture/`: the ring rule and the purity rule from `AGENTS.md`, and the
       entry point rule (`src/index.ts` holds only re-exports, and nothing imports it). Show
       in the pull request that each fails on a deliberate violation
-- [ ] `Taskfile.yml` with every task in `AGENTS.md`; `scripts/lint-headers.mjs` and
+- [x] `Taskfile.yml` with every task in `AGENTS.md`; `scripts/lint-headers.mjs` and
       `scripts/scrub.mjs` (warns and passes when `$SCRUB_TERMS_FILE` is unset). A task
       whose subject arrives in a later phase (`lint:schemas`, `lint:package`,
       `corpus:sample`, `scoreboard`, `scoreboard:check`) is a stub that says so and passes
-- [ ] Plumbing adapted from the sibling repositories: `.githooks/` (pre-commit, commit-msg,
+- [x] Plumbing adapted from the sibling repositories: `.githooks/` (pre-commit, commit-msg,
       pre-push), `.gitmessage` with the scopes `domain`, `corpus`, `app`, `adapters`, `cli`,
       `schemas`, `scoreboard`, `examples`, `release`, `deps`, `docs`, `tooling`, and the
       pull request template
-- [ ] `.github/workflows/ci.yml` per SPEC 17, with the Windows and macOS job and ci-parity;
+- [x] `.github/workflows/ci.yml` per SPEC 17, with the Windows and macOS job and ci-parity;
       `.ci-parity.yml`
-- [ ] `LICENSE` (Apache-2.0); `README.md` with the positioning from SPEC 1, a pre-release
+- [x] `LICENSE` (Apache-2.0); `README.md` with the positioning from SPEC 1, a pre-release
       notice, and empty headings for Quick start, Write an adapter, Gate in CI, What the
       numbers mean, Limits, Scoreboard, FAQ
-- [ ] `docs/architecture/decisions/` with an index and a record template, and a record
+- [x] `docs/architecture/decisions/` with an index and a record template, and a record
       each for the seed hash and digest split (SPEC 9.5), the worker thread for in-process
       redactors (SPEC 7.1) and the scope in the baseline (SPEC 11)
-- [ ] `tests/fixtures/README.md`: the short list of hand-made values fixtures may use
+- [x] `tests/fixtures/README.md`: the short list of hand-made values fixtures may use
       (start from the ones in SPEC 5 and 7)
 
 Acceptance: `task ci` is green locally and in CI on Linux, macOS and Windows. The packed
