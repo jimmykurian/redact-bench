@@ -2,7 +2,16 @@
   "name": "redact-bench",
   "version": "0.0.0",
   "description": "Scores any PII or PHI redactor against synthetic documents with known ground truth, measures what OCR noise does to that score, and fails CI when recall drops.",
-  "keywords": ["pii", "phi", "redaction", "benchmark", "ocr", "ci", "recall", "synthetic-data"],
+  "keywords": [
+    "pii",
+    "phi",
+    "redaction",
+    "benchmark",
+    "ocr",
+    "ci",
+    "recall",
+    "synthetic-data"
+  ],
   "license": "Apache-2.0",
   "author": "Jimmy Kurian",
   "homepage": "https://github.com/jimmykurian/redact-bench#readme",
@@ -25,7 +34,11 @@
     "./package.json": "./package.json"
   },
   "types": "./dist/index.d.ts",
-  "files": ["dist", "schemas", "corpora"],
+  "files": [
+    "dist",
+    "schemas",
+    "corpora"
+  ],
   "engines": {
     "node": ">=22"
   },
@@ -51,6 +64,7 @@
     "@types/node": "22.20.7",
     "fast-check": "4.11.0",
     "typescript": "7.0.2",
+    "vite": "8.3.8",
     "vitest": "5.1.2"
   }
 }
