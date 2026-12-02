@@ -1,0 +1,138 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+version: "3"
+
+# Task bodies call pnpm or node scripts/*.mjs and nothing else, so every task runs the same
+# on Windows, macOS and Linux.
+tasks:
+  install:
+    desc: Install the dependencies from the lockfile
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  lock:
+    desc: Resolve pnpm-lock.yaml from package.json (the lock workflow runs this on a public runner)
+    cmds:
+      - pnpm install --lockfile-only
+
+  build:
+    desc: Compile src/ to dist/
+    cmds:
+      - node scripts/clean.mjs dist
+      - pnpm exec tsc -p tsconfig.build.json
+
+  test:
+    desc: Run every test group (pass -- -u to rewrite goldens)
+    cmds:
+      - task: test:unit
+      - task: test:architecture
+      - task: test:integration
+      - task: test:e2e
+
+  test:unit:
+    desc: Run the unit tests beside the code
+    cmds:
+      - pnpm exec vitest run --project unit {{.CLI_ARGS}}
+
+  test:architecture:
+    desc: Run the ring, purity, entry point and lockfile rules
+    cmds:
+      - pnpm exec vitest run --project architecture {{.CLI_ARGS}}
+
+  test:integration:
+    desc: Run the integration tests
+    cmds:
+      - pnpm exec vitest run --project integration {{.CLI_ARGS}}
+
+  test:e2e:
+    desc: Build and pack, then run the built CLI and the installed tarball
+    cmds:
+      - task: pack
+      - pnpm exec vitest run --project e2e {{.CLI_ARGS}}
+
+  lint:
+    desc: Run every lint
+    cmds:
+      - task: lint:format
+      - task: lint:types
+      - task: lint:headers
+      - task: lint:actions
+      - task: lint:schemas
+      - task: lint:package
+
+  lint:format:
+    desc: Check formatting and lint rules (Biome)
+    cmds:
+      - pnpm exec biome check .
+
+  lint:types:
+    desc: Type-check the sources and the tests
+    cmds:
+      - pnpm exec tsc -p tsconfig.json --noEmit
+
+  lint:headers:
+    desc: Check that source files, YAML files and git hooks start with the copyright line
+    cmds:
+      - node scripts/lint-headers.mjs
+
+  lint:actions:
+    desc: Lint the GitHub Actions workflows (actionlint, zizmor)
+    cmds:
+      - node scripts/lint-actions.mjs
+
+  lint:schemas:
+    desc: Validate fixtures and goldens against the JSON Schemas (arrives in Phase 1)
+    cmds:
+      - node scripts/stub.mjs lint:schemas 1
+
+  lint:package:
+    desc: Run publint and are-the-types-wrong on the tarball (arrives in Phase 6)
+    cmds:
+      - node scripts/stub.mjs lint:package 6
+
+  fmt:
+    desc: Format and apply safe lint fixes (Biome)
+    cmds:
+      - pnpm exec biome check --write .
+
+  pack:
+    desc: Build, then write the npm tarball to ./artifacts/
+    cmds:
+      - task: build
+      - node scripts/clean.mjs artifacts
+      - pnpm pack --pack-destination artifacts
+
+  corpus:sample:
+    desc: Write a few generated documents to ./artifacts/sample/ (arrives in Phase 3)
+    cmds:
+      - node scripts/stub.mjs corpus:sample 3
+
+  scoreboard:
+    desc: Regenerate docs/scoreboard/ (arrives in Phase 5)
+    cmds:
+      - node scripts/stub.mjs scoreboard 5
+
+  scoreboard:check:
+    desc: Fail when the committed scoreboard is stale (arrives in Phase 5)
+    cmds:
+      - node scripts/stub.mjs scoreboard:check 5
+
+  scrub:
+    desc: Grep the tree for the private terms in $SCRUB_TERMS_FILE
+    cmds:
+      - node scripts/scrub.mjs
+
+  hooks:install:
+    desc: Point git at the hooks in .githooks/ (pre-commit, commit-msg, pre-push)
+    cmds:
+      - node scripts/hooks-install.mjs
+
+  ci:
+    desc: Run lint, build, test, pack, scoreboard:check and scrub, as CI does
+    cmds:
+      - task: lint
+      - task: build
+      - task: test
+      - task: pack
+      - task: scoreboard:check
+      - task: scrub

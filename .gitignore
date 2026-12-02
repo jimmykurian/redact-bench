@@ -1,0 +1,9 @@
+node_modules/
+dist/
+artifacts/
+redact-bench-out/
+coverage/
+*.tsbuildinfo
+.DS_Store
+.idea/
+.vscode/
