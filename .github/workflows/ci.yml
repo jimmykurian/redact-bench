@@ -119,7 +119,7 @@ jobs:
     name: Tests (${{ matrix.name }})
     # The Checks job runs every test on Linux with the Node in .node-version. This runs
     # them on the other runner OSes, where paths, line endings and process start differ,
-    # and on Linux with the oldest Node the test tools run on.
+    # and on Linux with the oldest Node the tools run on (pnpm needs 22.13).
     strategy:
       fail-fast: false
       matrix:
@@ -132,7 +132,7 @@ jobs:
             node: ""
           - name: Linux, oldest Node
             os: ubuntu-latest
-            node: 22.12.0
+            node: 22.13.0
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     permissions:
