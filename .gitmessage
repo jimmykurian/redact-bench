@@ -1,0 +1,52 @@
+# <type>(<scope>): <description>
+# │       │             │
+# │       │             └─> Summary in present tense. Not capitalized. No period at the end.
+# │       │
+# │       └─> Scope: domain|corpus|app|adapters|cli|schemas|scoreboard|examples|release|deps|docs|tooling (optional)
+# │
+# └─> Type: feat, fix, docs, style, refactor, perf, test, build, ci, chore
+
+# Body (optional): Explain *what* and *why* vs. *how*
+
+
+# Footer (optional): Reference issues, breaking changes
+# Examples:
+#   Fixes #123
+#   BREAKING CHANGE: <description>
+
+# ─────────────────────────────────────────────────────────────
+# Conventional Commits v1.0.0 - https://conventionalcommits.org
+# ─────────────────────────────────────────────────────────────
+# Types:
+#   feat:     A new feature (MINOR version bump)
+#   fix:      A bug fix (PATCH version bump)
+#   docs:     Documentation only changes
+#   style:    Formatting only (no code change)
+#   refactor: Code change that neither fixes a bug nor adds a feature
+#   perf:     Performance improvement
+#   test:     Adding or correcting tests, fixtures or goldens
+#   build:    Changes to the build, the Taskfile, the scripts or dependencies
+#   ci:       Changes to CI configuration files
+#   chore:    Other changes that don't modify src or test files
+#
+# Scopes:
+#   domain, corpus, app, adapters, cli    the layer under src/
+#   schemas                               schemas/
+#   scoreboard                            docs/scoreboard/, scripts/scoreboard.mjs
+#   examples                              examples/
+#   release, deps, docs, tooling          packaging, dependencies, docs, repo setup
+#
+# Breaking Changes:
+#   Add ! after type/scope: feat!: or feat(cli)!:
+#   Or add footer: BREAKING CHANGE: <description>
+#   The scoring definitions, file formats, protocol messages, option names, messages and
+#   exit codes are public contracts, fixed by docs/SPEC.md.
+#
+# No co-author, generated-by or session trailers.
+#
+# Examples:
+#   feat(domain): convert utf8 offsets to code points
+#   fix(adapters): restart the redactor after a protocol error
+#   test(corpus): pin the digest of the pin-a corpus
+#   feat(cli)!: exit 2 when the baseline file is missing
+# ─────────────────────────────────────────────────────────────
