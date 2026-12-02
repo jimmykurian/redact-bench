@@ -1,0 +1,288 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Every check, then their results:
+#
+#   checks ─────┐
+#   platforms ──┼─ report (pull requests: a table of every check, as a PR comment)
+#   ci-parity ──┘
+#
+# One step per check, each with an id, so the report job can show each one. Every check
+# runs even when an earlier one failed (!cancelled()), so each shows its own result.
+jobs:
+  checks:
+    name: Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # gitleaks-action lists a pull request's commits to scan them.
+      pull-requests: read
+    outputs:
+      secrets: ${{ steps.secrets.outcome }}
+      install: ${{ steps.install.outcome }}
+      format: ${{ steps.format.outcome }}
+      types: ${{ steps.types.outcome }}
+      headers: ${{ steps.headers.outcome }}
+      actions: ${{ steps.actions.outcome }}
+      schemas: ${{ steps.schemas.outcome }}
+      build: ${{ steps.build.outcome }}
+      unit: ${{ steps.unit.outcome }}
+      architecture: ${{ steps.architecture.outcome }}
+      integration: ${{ steps.integration.outcome }}
+      e2e: ${{ steps.e2e.outcome }}
+      pack: ${{ steps.pack.outcome }}
+      package: ${{ steps.package.outcome }}
+      scoreboard: ${{ steps.scoreboard.outcome }}
+      scrub: ${{ steps.scrub.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # gitleaks scans the whole history.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+        with:
+          version: 2026.10.21
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+
+      - id: secrets
+        if: ${{ !cancelled() }}
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # The same tasks as `task ci`, one step each.
+      - id: install
+        if: ${{ !cancelled() }}
+        run: task install
+      - id: format
+        if: ${{ !cancelled() }}
+        run: task lint:format
+      - id: types
+        if: ${{ !cancelled() }}
+        run: task lint:types
+      - id: headers
+        if: ${{ !cancelled() }}
+        run: task lint:headers
+      - id: actions
+        if: ${{ !cancelled() }}
+        run: task lint:actions
+      - id: schemas
+        if: ${{ !cancelled() }}
+        run: task lint:schemas
+      - id: build
+        if: ${{ !cancelled() }}
+        run: task build
+      - id: unit
+        if: ${{ !cancelled() }}
+        run: task test:unit
+      - id: architecture
+        if: ${{ !cancelled() }}
+        run: task test:architecture
+      - id: integration
+        if: ${{ !cancelled() }}
+        run: task test:integration
+      - id: e2e
+        if: ${{ !cancelled() }}
+        run: task test:e2e
+      - id: pack
+        if: ${{ !cancelled() }}
+        run: task pack
+      - id: package
+        if: ${{ !cancelled() }}
+        run: task lint:package
+      - id: scoreboard
+        if: ${{ !cancelled() }}
+        run: task scoreboard:check
+      - id: scrub
+        if: ${{ !cancelled() }}
+        run: task scrub
+
+  platforms:
+    name: Tests (${{ matrix.name }})
+    # The Checks job runs every test on Linux with the Node in .node-version. This runs
+    # them on the other runner OSes, where paths, line endings and process start differ,
+    # and on Linux with the oldest Node the test tools run on.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            node: ""
+          - name: Windows
+            os: windows-latest
+            node: ""
+          - name: Linux, oldest Node
+            os: ubuntu-latest
+            node: 22.12.0
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+        with:
+          version: 2026.10.21
+          install_args: task
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          # An empty node-version falls back to the file.
+          node-version: ${{ matrix.node }}
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: task install
+      - run: task test
+
+  ci-parity:
+    name: ci-parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jimmykurian/ci-parity@f03fb17cfad902fba499068a82e6eb9c5ffedecd # v1 (v1.0.0)
+        with:
+          # A SHA ref would otherwise resolve to the latest release, which may be a new major.
+          version: v1.0.0
+
+  # Posts one comment on the pull request with a table of every check, and updates it on
+  # each push, as the sibling repositories do.
+  report:
+    name: Check table
+    needs: [checks, platforms, ci-parity]
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write # creates and updates the comment
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        with:
+          script: |
+            const needs = JSON.parse(process.env.NEEDS);
+            const marker = '<!-- pr-check-table -->';
+            // Each result is a word; the symbol only repeats it.
+            const shown = {
+              success: '✅ Passed',
+              failure: '❌ Failed',
+              cancelled: '⏹️ Cancelled',
+              skipped: '⏭️ Skipped',
+            };
+            const result = (outcome) => shown[outcome] ?? '⚠️ Not run';
+
+            // [check, how it runs, the checks job's output, or '' for the job's own result] per section.
+            const sections = [
+              {
+                title: 'Lint',
+                job: 'checks',
+                rows: [
+                  ['Secret scan, git history (gitleaks)', 'gitleaks-action', 'secrets'],
+                  ['Format and lint rules (Biome)', '`task lint:format`', 'format'],
+                  ['Types (tsc)', '`task lint:types`', 'types'],
+                  ['License headers', '`task lint:headers`', 'headers'],
+                  ['Workflow lint (actionlint, zizmor)', '`task lint:actions`', 'actions'],
+                  ['Fixtures and goldens against the schemas', '`task lint:schemas`', 'schemas'],
+                  ['Clean room scrub', '`task scrub`', 'scrub'],
+                ],
+              },
+              {
+                title: 'Build and tests',
+                job: 'checks',
+                rows: [
+                  ['Install from the lockfile', '`task install`', 'install'],
+                  ['Build (tsc)', '`task build`', 'build'],
+                  ['Unit tests', '`task test:unit`', 'unit'],
+                  ['Architecture tests', '`task test:architecture`', 'architecture'],
+                  ['Integration tests', '`task test:integration`', 'integration'],
+                  ['End-to-end tests (the built CLI, the installed tarball)', '`task test:e2e`', 'e2e'],
+                ],
+              },
+              {
+                title: 'Package and scoreboard',
+                job: 'checks',
+                rows: [
+                  ['npm tarball', '`task pack`', 'pack'],
+                  ['Package checks (publint, are-the-types-wrong)', '`task lint:package`', 'package'],
+                  ['Scoreboard is current', '`task scoreboard:check`', 'scoreboard'],
+                ],
+              },
+              {
+                title: 'Platforms',
+                job: 'platforms',
+                rows: [['Every test group on macOS, Windows and Linux with the oldest Node', '`task test`', '']],
+              },
+              {
+                title: 'Workflows',
+                job: 'ci-parity',
+                rows: [['Every run step calls a task (ci-parity)', '`uses: jimmykurian/ci-parity`', '']],
+              },
+            ];
+
+            const failed = Object.values(needs).some(({ result: r }) => r !== 'success');
+            const lines = [];
+            for (const { title, job, rows } of sections) {
+              const { result: jobResult, outputs = {} } = needs[job] ?? {};
+              lines.push(`### ${title}`, '');
+              if (jobResult === 'cancelled') {
+                lines.push('⏹️ *Cancelled*', '');
+                continue;
+              }
+              lines.push('| Check | How | Result |', '|:------|:----|:-------|');
+              for (const [label, how, key] of rows) {
+                lines.push(`| ${label} | ${how} | ${result(key ? outputs[key] : jobResult)} |`);
+              }
+              lines.push('');
+            }
+
+            const run = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              '## PR check results',
+              '',
+              `**Overall:** ${failed ? '❌ Some checks failed or didn\'t run' : '✅ All checks passed'}`,
+              '',
+              ...lines,
+              '---',
+              `<sub>Commit \`${process.env.HEAD_SHA.slice(0, 7)}\` · [View run](${run})</sub>`,
+              '',
+              marker,
+            ].join('\n');
+
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const existing = comments.find((c) => c.user?.type === 'Bot' && c.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body });
+            }
