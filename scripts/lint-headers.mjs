@@ -8,12 +8,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { gitFiles } from "./git-files.mjs";
 
-const HEADER = /Copyright \(c\) Jimmy Kurian 20\d{2}\. Licensed under the Apache License, Version 2\.0\./;
+const HEADER =
+  /Copyright \(c\) Jimmy Kurian 20\d{2}\. Licensed under the Apache License, Version 2\.0\./;
 const CHECKED = /\.(ts|mts|cts|mjs|ya?ml)$|^\.githooks\//;
 const EXEMPT = new Set(["pnpm-lock.yaml"]);
 
 const listed = process.env.HEADER_FILES
-  ? readFileSync(process.env.HEADER_FILES, "utf8").split(/\r?\n/).filter((line) => line !== "")
+  ? readFileSync(process.env.HEADER_FILES, "utf8")
+      .split(/\r?\n/)
+      .filter((line) => line !== "")
   : gitFiles();
 
 const missing = [];

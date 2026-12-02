@@ -5,7 +5,9 @@
 
 const [task, phase] = process.argv.slice(2);
 if (!task || !phase) {
-  console.error("stub: give the task name and the phase, as in: node scripts/stub.mjs lint:schemas 1");
+  console.error(
+    "stub: give the task name and the phase, as in: node scripts/stub.mjs lint:schemas 1",
+  );
   process.exit(1);
 }
 console.log(`${task}: nothing to do until Phase ${phase} of docs/PLAN.md; passing.`);

@@ -11,7 +11,9 @@ for (const name of process.argv.slice(2)) {
   const target = resolve(root, name);
   const inside = relative(root, target);
   if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) {
-    console.error(`clean: "${name}" is not a directory inside the repository; nothing was removed.`);
+    console.error(
+      `clean: "${name}" is not a directory inside the repository; nothing was removed.`,
+    );
     process.exit(1);
   }
   rmSync(target, { recursive: true, force: true });
