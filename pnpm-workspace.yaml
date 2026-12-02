@@ -3,3 +3,8 @@
 # The two optional peers are not installed automatically. The adapters that need them
 # arrive in Phase 2, which pins each to an exact version in devDependencies.
 autoInstallPeers: false
+
+# Resolve only versions published at least seven days ago (the value is in minutes). It
+# keeps a just-published release out of the lockfile until it has been public for a week,
+# and it keeps the lockfile installable through a mirror that lags the public registry.
+minimumReleaseAge: 10080
