@@ -14,7 +14,9 @@ let failed = false;
 for (const { name, args } of tools) {
   const result = spawnSync(name, args, { stdio: "inherit" });
   if (result.error) {
-    console.error(`lint:actions: ${name} is not on PATH; run "mise install" to get the version in mise.toml.`);
+    console.error(
+      `lint:actions: ${name} is not on PATH; run "mise install" to get the version in mise.toml.`,
+    );
     failed = true;
   } else if (result.status !== 0) {
     console.error(`lint:actions: ${name} reported problems in .github/; fix them.`);

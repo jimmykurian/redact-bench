@@ -8,10 +8,14 @@ import { existsSync } from "node:fs";
 
 /** @returns {string[]} repository-relative paths with forward slashes, sorted */
 export function gitFiles() {
-  const out = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  const out = execFileSync(
+    "git",
+    ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+    {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    },
+  );
   const files = out.split("\0").filter((file) => file !== "" && existsSync(file));
   return files.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }
