@@ -1,0 +1,264 @@
+// Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+import { describe, expect, it } from "vitest";
+import {
+  checkEntry,
+  checkLayout,
+  checkLockfile,
+  checkPurity,
+  checkRings,
+  importsOf,
+  type SourceFile,
+} from "./rules.js";
+
+// Each rule is shown to fail on a deliberate violation and to pass on the allowed case
+// beside it.
+
+const file = (path: string, text: string): SourceFile => ({ path, text });
+
+describe("importsOf", () => {
+  it("finds static, type, re-exported, side-effect, dynamic and required specifiers", () => {
+    // Arrange
+    const text = [
+      'import { a } from "./a.js";',
+      'import type { B } from "../b.js";',
+      'export { c } from "./c.js";',
+      'export * from "./d.js";',
+      'import "./e.js";',
+      'const f = await import("node:fs");',
+      'const g = require("./g.js");',
+      '// import { no } from "./comment.js";',
+      '/* import "./block.js"; */',
+    ].join("\n");
+
+    // Act
+    const found = importsOf(text);
+
+    // Assert
+    expect(found.sort()).toEqual([
+      "../b.js",
+      "./a.js",
+      "./c.js",
+      "./d.js",
+      "./e.js",
+      "./g.js",
+      "node:fs",
+    ]);
+  });
+});
+
+describe("the ring rule", () => {
+  it.each([
+    { from: "src/domain/span.ts", to: "../corpus/prng.js", outer: "corpus" },
+    { from: "src/corpus/template.ts", to: "../app/generate.js", outer: "app" },
+    { from: "src/app/score.ts", to: "../adapters/files.js", outer: "adapters" },
+    { from: "src/adapters/files.ts", to: "../cli/run.js", outer: "cli" },
+    { from: "src/domain/span.test.ts", to: "../cli/run.js", outer: "cli" },
+  ])("fails when $from imports $outer", ({ from, to, outer }) => {
+    // Arrange
+    const files = [file(from, `import { x } from "${to}";`)];
+
+    // Act
+    const violations = checkRings(files);
+
+    // Assert
+    expect(violations).toHaveLength(1);
+    expect(violations[0]?.rule).toBe("ring");
+    expect(violations[0]?.message).toContain(`from ${outer}`);
+  });
+
+  it.each([
+    { from: "src/cli/run.ts", to: "../adapters/files.js" },
+    { from: "src/cli/run.ts", to: "../domain/errors.js" },
+    { from: "src/adapters/files.ts", to: "../app/ports.js" },
+    { from: "src/app/score.ts", to: "../corpus/prng.js" },
+    { from: "src/corpus/prng.ts", to: "../domain/span.js" },
+    { from: "src/domain/span.ts", to: "./text.js" },
+    { from: "src/index.ts", to: "./cli/run.js" },
+  ])("passes when $from imports $to", ({ from, to }) => {
+    // Arrange
+    const files = [file(from, `import { x } from "${to}";`)];
+
+    // Act
+    const violations = checkRings(files);
+
+    // Assert
+    expect(violations).toEqual([]);
+  });
+});
+
+describe("the purity rule", () => {
+  it.each([
+    { name: "a node: import", text: 'import { readFileSync } from "node:fs";', says: '"node:fs"' },
+    { name: "a bare builtin import", text: 'import { join } from "path";', says: '"path"' },
+    { name: "a package import", text: 'import fc from "fast-check";', says: '"fast-check"' },
+    {
+      name: "a dynamic import",
+      text: 'const c = await import("node:crypto");',
+      says: '"node:crypto"',
+    },
+    { name: "Math.random", text: "export const r = Math.random();", says: "Math.random" },
+    { name: "the clock", text: "export const now = Date.now();", says: "Date" },
+    { name: "Intl", text: "export const c = new Intl.Collator();", says: "Intl" },
+    {
+      name: "localeCompare",
+      text: "export const s = (a: string) => a.localeCompare(a);",
+      says: "localeCompare",
+    },
+    {
+      name: "toLocaleString",
+      text: "export const s = (n: number) => n.toLocaleString();",
+      says: "toLocale",
+    },
+    { name: "process", text: "export const e = process.env;", says: "process" },
+    { name: "fetch", text: 'export const r = fetch("http://localhost");', says: "fetch" },
+  ])("fails on $name in domain and in corpus", ({ text, says }) => {
+    // Arrange
+    const files = [file("src/domain/thing.ts", text), file("src/corpus/thing.ts", text)];
+
+    // Act
+    const violations = checkPurity(files);
+
+    // Assert
+    expect(violations).toHaveLength(2);
+    for (const violation of violations) {
+      expect(violation.rule).toBe("purity");
+      expect(violation.message).toContain(says);
+    }
+  });
+
+  it.each([
+    {
+      name: "a domain file importing a domain file",
+      path: "src/domain/a.ts",
+      text: 'import { b } from "./b.js";',
+    },
+    {
+      name: "a corpus file importing domain",
+      path: "src/corpus/a.ts",
+      text: 'import { b } from "../domain/b.js";',
+    },
+    {
+      name: "a test beside the code using vitest",
+      path: "src/domain/a.test.ts",
+      text: 'import { it } from "vitest";',
+    },
+    {
+      name: "an adapter using node:fs",
+      path: "src/adapters/a.ts",
+      text: 'import { readFileSync } from "node:fs";',
+    },
+    {
+      name: "the word Date in a comment",
+      path: "src/domain/a.ts",
+      text: "// A Date is never used here.\nexport const a = 1;",
+    },
+  ])("passes on $name", ({ path, text }) => {
+    // Act
+    const violations = checkPurity([file(path, text)]);
+
+    // Assert
+    expect(violations).toEqual([]);
+  });
+});
+
+describe("the entry point rule", () => {
+  it.each([
+    { name: "a declaration", text: "export const answer = 42;" },
+    { name: "a function", text: "export function f() {\n  return 1;\n}" },
+    { name: "an import", text: 'import { a } from "./domain/a.js";\nexport { a };' },
+  ])("fails when src/index.ts holds $name", ({ text }) => {
+    // Act
+    const violations = checkEntry([file("src/index.ts", text)]);
+
+    // Assert
+    expect(violations.length).toBeGreaterThan(0);
+    expect(violations[0]?.rule).toBe("entry");
+  });
+
+  it.each([
+    { from: "src/cli/run.ts", to: "../index.js" },
+    { from: "src/adapters/files.ts", to: "../index.js" },
+    { from: "src/domain/deep/span.ts", to: "../../index.js" },
+  ])("fails when $from imports the entry point", ({ from, to }) => {
+    // Act
+    const violations = checkEntry([file(from, `import { x } from "${to}";`)]);
+
+    // Assert
+    expect(violations).toHaveLength(1);
+    expect(violations[0]?.message).toContain("imports the public entry point");
+  });
+
+  it("passes on re-exports, type re-exports and an empty module", () => {
+    // Arrange
+    const text = [
+      "// The public API.",
+      "export {};",
+      'export { scoreRun } from "./app/score.js";',
+      "export type {",
+      "  Corpus,",
+      "  Span,",
+      '} from "./domain/corpus.js";',
+      'export * from "./domain/span.js";',
+    ].join("\n");
+
+    // Act
+    const violations = checkEntry([
+      file("src/index.ts", text),
+      file("src/cli/run.ts", 'import "./main.js";'),
+    ]);
+
+    // Assert
+    expect(violations).toEqual([]);
+  });
+});
+
+describe("the layout rule", () => {
+  it("fails on a file outside the five layers and passes on the entry point", () => {
+    // Act
+    const violations = checkLayout([
+      file("src/helpers.ts", ""),
+      file("src/util/text.ts", ""),
+      file("src/index.ts", ""),
+      file("src/domain/text.ts", ""),
+    ]);
+
+    // Assert
+    expect(violations.map((violation) => violation.path)).toEqual([
+      "src/helpers.ts",
+      "src/util/text.ts",
+    ]);
+  });
+});
+
+describe("the lockfile rule", () => {
+  it("fails on a tarball URL and on a sha1 integrity, naming the line", () => {
+    // Arrange
+    const text = [
+      "packages:",
+      "  'left@1.0.0':",
+      "    resolution: {integrity: sha1-rRyWu68qMAURBKGMqZj/V4Fi8MI=, tarball: https://feed.invalid/left/-/left-1.0.0.tgz}",
+      "  'right@1.0.0':",
+      "    resolution: {integrity: sha1-87NzIDiGyM93OyTiDE3HrU0CCi8=}",
+    ].join("\n");
+
+    // Act
+    const violations = checkLockfile(text);
+
+    // Assert
+    expect(violations).toHaveLength(2);
+    expect(violations[0]?.message).toContain("line 3 has a tarball URL");
+    expect(violations[1]?.message).toContain("line 5 has a sha1 integrity");
+  });
+
+  it("passes on sha512 integrity with no URL", () => {
+    // Arrange
+    const text = "  'left@1.0.0':\n    resolution: {integrity: sha512-abc==}\n";
+
+    // Act
+    const violations = checkLockfile(text);
+
+    // Assert
+    expect(violations).toEqual([]);
+  });
+});
