@@ -15,6 +15,7 @@ Task bodies call `pnpm` or `node scripts/*.mjs` and nothing else, so every task 
 same on Windows, macOS and Linux.
 
 - `task install` installs from the lockfile; `task build` compiles to `dist/`
+- `task lock` resolves `pnpm-lock.yaml`; commit the one the `lock` workflow uploads
 - `task test` runs every group; `task test:unit`, `test:architecture`, `test:integration`
   and `test:e2e` run one. `task test -- -u` rewrites goldens: read the diff, every change
   must be meant
