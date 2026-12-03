@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "name": "corpus-spec-example",
+  "synthetic": true,
+  "offsets": "codepoint",
+  "counts": {
+    "documents": 1,
+    "entities": 3,
+    "decoys": 2,
+    "byType": {
+      "CREDIT_CARD": 1,
+      "PERSON": 1,
+      "US_SSN": 1
+    }
+  },
+  "digest": "sha256:1d802c115b6d790a0584bf974c0c86ef9a649fd14f79ae8a043a7cff9bfb335e"
+}

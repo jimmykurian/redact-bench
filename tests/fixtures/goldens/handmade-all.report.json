@@ -1,0 +1,327 @@
+{
+  "format": 1,
+  "corpus": {
+    "name": "corpus-handmade",
+    "digest": "sha256:6de14b7a90e56e3631a6a3971ef343db06c40678e999957a8efdc51ed0109913",
+    "documents": 5
+  },
+  "redactor": {
+    "name": "my-redactor",
+    "version": "0.3.1",
+    "options": {}
+  },
+  "scope": {
+    "types": [
+      "CREDIT_CARD",
+      "PERSON",
+      "PHONE",
+      "US_SSN"
+    ]
+  },
+  "summary": {
+    "entities": 11,
+    "redacted": 11,
+    "partial": 0,
+    "missed": 0,
+    "recall": 1,
+    "recallInterval": [
+      0.7412,
+      1
+    ],
+    "charRecall": 1,
+    "precision": 1,
+    "overRedaction": 0,
+    "spuriousSpans": 0,
+    "decoys": 6,
+    "decoyHits": 0,
+    "decoyHitRate": 0,
+    "documents": 5,
+    "leakingDocuments": 0,
+    "docLeakRate": 0,
+    "errors": 0
+  },
+  "byType": {
+    "CREDIT_CARD": {
+      "entities": 2,
+      "redacted": 2,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.3424,
+        1
+      ],
+      "charRecall": 1,
+      "byMention": {
+        "labeled": {
+          "entities": 2,
+          "redacted": 2,
+          "partial": 0,
+          "missed": 0,
+          "recall": 1,
+          "recallInterval": [
+            0.3424,
+            1
+          ],
+          "charRecall": 1
+        },
+        "bare": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        }
+      }
+    },
+    "PERSON": {
+      "entities": 4,
+      "redacted": 4,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.5101,
+        1
+      ],
+      "charRecall": 1,
+      "byMention": {
+        "labeled": {
+          "entities": 3,
+          "redacted": 3,
+          "partial": 0,
+          "missed": 0,
+          "recall": 1,
+          "recallInterval": [
+            0.4385,
+            1
+          ],
+          "charRecall": 1
+        },
+        "bare": {
+          "entities": 1,
+          "redacted": 1,
+          "partial": 0,
+          "missed": 0,
+          "recall": 1,
+          "recallInterval": [
+            0.2065,
+            1
+          ],
+          "charRecall": 1
+        }
+      }
+    },
+    "PHONE": {
+      "entities": 1,
+      "redacted": 1,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.2065,
+        1
+      ],
+      "charRecall": 1,
+      "byMention": {
+        "labeled": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        },
+        "bare": {
+          "entities": 1,
+          "redacted": 1,
+          "partial": 0,
+          "missed": 0,
+          "recall": 1,
+          "recallInterval": [
+            0.2065,
+            1
+          ],
+          "charRecall": 1
+        }
+      }
+    },
+    "US_SSN": {
+      "entities": 4,
+      "redacted": 4,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.5101,
+        1
+      ],
+      "charRecall": 1,
+      "byMention": {
+        "labeled": {
+          "entities": 4,
+          "redacted": 4,
+          "partial": 0,
+          "missed": 0,
+          "recall": 1,
+          "recallInterval": [
+            0.5101,
+            1
+          ],
+          "charRecall": 1
+        },
+        "bare": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        }
+      }
+    }
+  },
+  "byVariant": {
+    "clean": {
+      "entities": 3,
+      "redacted": 3,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.4385,
+        1
+      ],
+      "charRecall": 1
+    },
+    "noisy": {
+      "entities": 3,
+      "redacted": 3,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.4385,
+        1
+      ],
+      "charRecall": 1
+    }
+  },
+  "byNoise": {
+    "none": {
+      "entities": 1,
+      "redacted": 1,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.2065,
+        1
+      ],
+      "charRecall": 1,
+      "paired": 1,
+      "cleanRedacted": 1,
+      "lost": 0,
+      "lostRate": 0
+    },
+    "confusable": {
+      "entities": 0,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 0,
+      "recall": null,
+      "recallInterval": null,
+      "charRecall": null,
+      "paired": 0,
+      "cleanRedacted": 0,
+      "lost": 0,
+      "lostRate": null
+    },
+    "label-split": {
+      "entities": 0,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 0,
+      "recall": null,
+      "recallInterval": null,
+      "charRecall": null,
+      "paired": 0,
+      "cleanRedacted": 0,
+      "lost": 0,
+      "lostRate": null
+    },
+    "linebreak": {
+      "entities": 1,
+      "redacted": 1,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.2065,
+        1
+      ],
+      "charRecall": 1,
+      "paired": 1,
+      "cleanRedacted": 1,
+      "lost": 0,
+      "lostRate": 0
+    },
+    "regroup": {
+      "entities": 1,
+      "redacted": 1,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.2065,
+        1
+      ],
+      "charRecall": 1,
+      "paired": 1,
+      "cleanRedacted": 1,
+      "lost": 0,
+      "lostRate": 0
+    }
+  },
+  "byMention": {
+    "labeled": {
+      "entities": 9,
+      "redacted": 9,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.7009,
+        1
+      ],
+      "charRecall": 1
+    },
+    "bare": {
+      "entities": 2,
+      "redacted": 2,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.3424,
+        1
+      ],
+      "charRecall": 1
+    }
+  },
+  "pairs": {
+    "paired": 3,
+    "cleanRedacted": 3,
+    "lost": 0,
+    "lostRate": 0
+  },
+  "gate": {
+    "passed": true,
+    "failures": []
+  },
+  "leaks": []
+}

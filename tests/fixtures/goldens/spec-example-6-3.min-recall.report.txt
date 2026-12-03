@@ -1,0 +1,26 @@
+verdict: FAIL
+redactor: my-redactor 0.3.1
+options: none
+corpus: corpus-spec-example
+documents: 1
+digest: sha256:1d802c11
+types: CREDIT_CARD, PERSON, US_SSN
+recall: 33.3% (1 of 3; 95% interval 6.2% to 79.2%)
+partially redacted: 1
+missed: 1
+documents with a leak: 1 of 1
+precision: 60.0%
+over-redaction: 29.6% of other text
+decoys redacted: 1 of 2
+errors: 0
+type CREDIT_CARD: entities 1; recall 0.0%; 95% interval 0.0% to 79.4%; partial 0; missed 1
+type PERSON: entities 1; recall 100.0%; 95% interval 20.7% to 100.0%; partial 0; missed 0
+type US_SSN: entities 1; recall 0.0%; 95% interval 0.0% to 79.4%; partial 1; missed 0
+noise none: entities 1; recall 100.0%; caught when clean 0 of 0; lost to noise 0 (none)
+noise confusable: entities 0; recall none; caught when clean 0 of 0; lost to noise 0 (none)
+noise label-split: entities 0; recall none; caught when clean 0 of 0; lost to noise 0 (none)
+noise linebreak: entities 1; recall 0.0%; caught when clean 0 of 0; lost to noise 0 (none)
+noise regroup: entities 1; recall 0.0%; caught when clean 0 of 0; lost to noise 0 (none)
+gate: FAIL
+gate recall: FAIL; required 50.0%, actual 33.3%
+gate precision: FAIL; required 75.0%, actual 60.0%

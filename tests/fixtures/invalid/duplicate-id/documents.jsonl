@@ -1,0 +1,1 @@
+{"id":"intake-000003","text":"Patient: Jane Doe\nSSN: 536-48-1297","entities":[{"id":"e1","type":"PERSON","spans":[{"start":9,"end":17}]}],"decoys":[{"id":"e1","kind":"amount","spans":[{"start":23,"end":26}]}]}

@@ -1,0 +1,2 @@
+{"id":"intake-000003.noisy","base":"intake-000003","variant":"noisy","text":"Patient: Jane Doe\nSSN: 536-48-1297","entities":[{"id":"e1","type":"PERSON","spans":[{"start":9,"end":17}]}]}
+{"id":"intake-000003.again","base":"intake-000003","variant":"noisy","text":"Patient: Jane Doe\nSSN: 536-48-1297","entities":[{"id":"e1","type":"PERSON","spans":[{"start":9,"end":17}]}]}
