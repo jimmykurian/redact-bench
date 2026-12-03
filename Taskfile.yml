@@ -103,9 +103,10 @@ tasks:
       - pnpm pack --pack-destination artifacts
 
   corpus:sample:
-    desc: Write a few generated documents to ./artifacts/sample/ (arrives in Phase 3)
+    desc: Write eight generated documents to ./artifacts/sample/ as plain text, to read
     cmds:
-      - node scripts/stub.mjs corpus:sample 3
+      - task: build
+      - node scripts/corpus-sample.mjs {{.CLI_ARGS}}
 
   scoreboard:
     desc: Regenerate docs/scoreboard/ (arrives in Phase 5)
