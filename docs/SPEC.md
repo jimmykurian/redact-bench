@@ -61,7 +61,7 @@ In v0.1:
 - Commands: `generate`, `validate`, `run`, `score`, `bench`, `compare`, `baseline`,
   `doctor`, `explain`, `version`.
 - The frozen corpus `us-medical-v1`, shipped in the package, and a published scoreboard.
-- Node 22 or later on Linux, macOS and Windows.
+- Node 22.13 or later on Linux, macOS and Windows.
 
 Out of scope: everything in Phase 7 of `docs/PLAN.md`.
 
