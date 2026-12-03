@@ -20,6 +20,7 @@ const storage: Storage = {
   readRun: () => Promise.reject(new Error("not used")),
   writeFiles: () => Promise.reject(new Error("not used")),
   removeFiles: () => Promise.reject(new Error("not used")),
+  exists: () => Promise.reject(new Error("not used")),
 };
 const unused = () => {
   throw new Error("not used");
@@ -75,7 +76,7 @@ describe("runCli", () => {
       expect(code).toBe(2);
       expect(out).toEqual([]);
       expect(err).toEqual([
-        `The command "${name}" is not implemented in this pre-release. So far these work: validate, run, score, bench, doctor, version.`,
+        `The command "${name}" is not implemented in this pre-release. So far these work: generate, validate, run, score, bench, doctor, version.`,
       ]);
     },
   );

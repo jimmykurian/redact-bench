@@ -132,7 +132,11 @@ describe("readArguments", () => {
     const parsed = readArguments(["--opt", "a=1", "--corpus", "c", "--opt=b=2"], WITH_COMMAND);
 
     // Assert
-    expect(parsed).toEqual({ flags: { corpus: "c" }, repeated: { opt: ["a=1", "b=2"] } });
+    expect(parsed).toEqual({
+      flags: { corpus: "c" },
+      repeated: { opt: ["a=1", "b=2"] },
+      switches: [],
+    });
   });
 
   it("splits off the command after the first --", () => {
@@ -146,6 +150,7 @@ describe("readArguments", () => {
     expect(parsed).toEqual({
       flags: { corpus: "c" },
       repeated: {},
+      switches: [],
       command: ["node", "r.mjs", "--out", "x"],
     });
   });

@@ -2,10 +2,12 @@
 
 // The public API (SPEC 14): re-exports only. The rest of the list arrives phase by phase.
 
+export { generateCorpus, writeCorpus } from "./adapters/generate.js";
 export { builtinRedactor } from "./adapters/redactors/index.js";
 export type { RunOptions } from "./adapters/run-redactor.js";
 export { runRedactor } from "./adapters/run-redactor.js";
 export { readCorpus } from "./adapters/storage.js";
+export type { GenerateOptions } from "./app/generate.js";
 export type {
   Corpus,
   CorpusDocument,
