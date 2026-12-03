@@ -13,6 +13,10 @@ export const EXIT_NO_SCORE = 2;
 const EXIT_BY_CODE: Record<ErrorCode, number> = {
   usage: EXIT_NO_SCORE,
   "not-implemented": EXIT_NO_SCORE,
+  io: EXIT_NO_SCORE,
+  "invalid-corpus": EXIT_NO_SCORE,
+  "invalid-run": EXIT_NO_SCORE,
+  "run-mismatch": EXIT_NO_SCORE,
 };
 
 /** The exit code for an error. Anything that is not a redact-bench error means no score was possible. */

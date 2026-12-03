@@ -1,0 +1,47 @@
+// Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+// Fixes the bytes of documents.jsonl (SPEC 5): one document per line, keys in the
+// documented order, LF, final newline. The digest is taken over the UTF-8 of this text.
+
+import type { CorpusDocument, Entity, Marker } from "./corpus.js";
+import type { Span } from "./spans.js";
+
+function spans(list: readonly Span[]) {
+  return list.map(({ start, end }) => ({ start, end }));
+}
+
+function entity(value: Entity) {
+  return {
+    id: value.id,
+    type: value.type,
+    spans: spans(value.spans),
+    ref: value.ref,
+    mention: value.mention,
+    canonical: value.canonical,
+    noise: value.noise,
+  };
+}
+
+function marker(value: Marker) {
+  return { id: value.id, kind: value.kind, spans: spans(value.spans) };
+}
+
+/** One document as its line of `documents.jsonl`, without the newline. */
+export function serializeDocument(document: CorpusDocument): string {
+  // JSON.stringify leaves out a key whose value is undefined, so absent fields stay absent.
+  return JSON.stringify({
+    id: document.id,
+    base: document.base,
+    variant: document.variant,
+    template: document.template,
+    text: document.text,
+    entities: document.entities.map(entity),
+    decoys: document.decoys.map(marker),
+    neutral: document.neutral.map(marker),
+  });
+}
+
+/** The text of `documents.jsonl` for a list of documents. */
+export function serializeDocuments(documents: readonly CorpusDocument[]): string {
+  return documents.map((document) => `${serializeDocument(document)}\n`).join("");
+}
