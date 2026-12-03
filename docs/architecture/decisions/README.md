@@ -25,3 +25,4 @@ Copy [0000-template.md](0000-template.md), take the next number, and add a row h
 | [0007](0007-score-refuses-a-type-the-corpus-does-not-have.md) | Accepted | `--types` naming a type no entity has exits 2 |
 | [0008](0008-a-redactors-own-words-stay-out-of-the-run-files.md) | Accepted | A redactor's own error message is printed on stderr and never written to the run files |
 | [0009](0009-doctor-prints-json-too.md) | Accepted | `doctor` takes `--format json`, with one check per line of the text |
+| [0010](0010-noise-models-decide-on-the-clean-value.md) | Accepted | Each noise model decides on the clean value, and a hyphen does not make a regrouped entity eligible for `confusable` |

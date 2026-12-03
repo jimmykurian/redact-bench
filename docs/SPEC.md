@@ -553,15 +553,21 @@ instead: `0` and `O`, `1` and `l` or `I`, `5` and `S`, `8` and `B`, `2` and `Z` 
 direction; `rn` and `m`, `cl` and `d`, `vv` and `w` in either direction; `fi` and `fl` as
 the ligatures U+FB01 and U+FB02; a hyphen as U+2013. `canonical` keeps the original value.
 An entity with no character in that table is not eligible, and the probability applies to
-the eligible ones.
+the eligible ones. For an entity `regroup` applies to, a hyphen does not count toward
+eligibility, because `regroup` may have removed it first.
 
-Character models are applied in the order regroup, confusable, linebreak. Every edit
+Whether a model applies to an entity is read from its clean value, so no model's choice
+depends on what another did. Character models are applied in the order regroup,
+confusable, linebreak, and `noise` lists the models in the order label-split, regroup,
+confusable, linebreak. Every edit
 carries the spans of every entity, decoy and neutral span with it. A property test asserts
 that after any sequence of models, each entity's span still covers exactly its value, and
 no spans overlap.
 
-`--noise label-split=0.5,linebreak=0` overrides probabilities. `--no-noise` writes clean
-documents only.
+`--noise label-split=0.5,linebreak=0` overrides probabilities; the manifest records all
+four. `--no-noise` writes clean documents only, and the manifest records `"noise": {}`.
+Without `--name`, the corpus is named after the profile and the seed, as in
+`us-medical-dev`.
 
 ### 9.5 Determinism
 
@@ -575,8 +581,11 @@ documents only.
 - The seed hash is a small non-cryptographic hash written in `src/corpus/`, wide enough to
   fill the PRNG state and taken over the UTF-8 bytes of the key. A stream key is a string
   in one documented format, built from the seed, the profile, the base document index and
-  the stream's name (and the entity id for a character model). The hash and the key format
-  are part of the generator's output: changing either bumps `GENERATOR_VERSION`.
+  the stream's name (and the entity id for a character model): the JSON array
+  `["<seed>","us-medical",<index>,"<stream>"]`, with the entity id as a fifth item, where
+  the index counts base documents from 0 and the streams are `content`, `layout`,
+  `regroup`, `confusable` and `linebreak`. The hash and the key format are part of the
+  generator's output: changing either bumps `GENERATOR_VERSION`.
 - The digest is SHA-256 from `node:crypto`, computed outside `domain` and `corpus`. The
   generator returns documents and counts, a serializer in `domain` fixes the bytes of
   `documents.jsonl`, and the generate use case stamps the digest through a port.

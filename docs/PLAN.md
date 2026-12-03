@@ -128,26 +128,26 @@ optional peer exits 2 with the install command.
 
 ## Phase 3: generator
 
-- [ ] The PRNG, the seed hash and the stream key format (SPEC 9.5); a test that setting
+- [x] The PRNG, the seed hash and the stream key format (SPEC 9.5); a test that setting
       one model's probability to 0 leaves the clean documents byte-identical and every
       other model's entries in each entity's `noise` unchanged
-- [ ] Value generators with validators and deny-lists (SPEC 9.2); property tests that
+- [x] Value generators with validators and deny-lists (SPEC 9.2); property tests that
       every generated value passes its validator; a test that every vocabulary string is
       in NFC (SPEC 9.6)
-- [ ] The document model (prose, field blocks, tables) rendered to text with spans, and
+- [x] The document model (prose, field blocks, tables) rendered to text with spans, and
       the edit primitive that carries every span through an insertion, deletion or
       replacement
-- [ ] The four templates (SPEC 9.1) with layout and label variants, neutral spans and
+- [x] The four templates (SPEC 9.1) with layout and label variants, neutral spans and
       decoys (SPEC 9.3), mentions and refs
-- [ ] The four noise models and their order (SPEC 9.4)
-- [ ] Pairing, ids, manifest, counts and digest; `generate` with `--noise`, `--no-noise`,
+- [x] The four noise models and their order (SPEC 9.4)
+- [x] Pairing, ids, manifest, counts and digest; `generate` with `--noise`, `--no-noise`,
       `--name`, `--force`
-- [ ] Property test: after any sequence of models, each entity's span covers exactly its
+- [x] Property test: after any sequence of models, each entity's span covers exactly its
       value and no spans overlap. The guarantees in SPEC 9.6 hold over 200 documents
-- [ ] The two pinned digests (SPEC 9.5), in `tests/integration/`, run on all three OSes
-- [ ] `task corpus:sample` writes eight documents (two per template, both variants) as
+- [x] The two pinned digests (SPEC 9.5), in `tests/integration/`, run on all three OSes
+- [x] `task corpus:sample` writes eight documents (two per template, both variants) as
       plain text to `artifacts/sample/` for the maintainer to read
-- [ ] Bench every built-in redactor on `--seed dev --docs 40` and put the table in the
+- [x] Bench every built-in redactor on `--seed dev --docs 40` and put the table in the
       pull request. Where a library scores 0 on a type it documents, find out whether the
       adapter or the value rule is wrong before calling the phase done
 
