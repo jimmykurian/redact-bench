@@ -1,0 +1,70 @@
+{
+  "name": "redact-bench",
+  "version": "0.0.0",
+  "description": "Scores any PII or PHI redactor against synthetic documents with known ground truth, measures what OCR noise does to that score, and fails CI when recall drops.",
+  "keywords": [
+    "pii",
+    "phi",
+    "redaction",
+    "benchmark",
+    "ocr",
+    "ci",
+    "recall",
+    "synthetic-data"
+  ],
+  "license": "Apache-2.0",
+  "author": "Jimmy Kurian",
+  "homepage": "https://github.com/jimmykurian/redact-bench#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jimmykurian/redact-bench.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jimmykurian/redact-bench/issues"
+  },
+  "type": "module",
+  "bin": {
+    "redact-bench": "./dist/cli/main.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "schemas",
+    "corpora"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@11.21.0",
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "peerDependencies": {
+    "@openredaction/core": "^2.0.2",
+    "@redactpii/node": "^1.0.19"
+  },
+  "peerDependenciesMeta": {
+    "@openredaction/core": {
+      "optional": true
+    },
+    "@redactpii/node": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.9",
+    "@types/node": "22.20.7",
+    "fast-check": "4.11.0",
+    "typescript": "7.0.2",
+    "vite": "8.3.8",
+    "vitest": "5.1.2"
+  }
+}

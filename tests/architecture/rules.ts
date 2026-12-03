@@ -1,0 +1,209 @@
+// Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+// The architecture rules of AGENTS.md, as functions over file paths and their text, so the
+// tests can run them on the real tree and on deliberate violations.
+
+/** A source file: its repository-relative path with forward slashes, and its text. */
+export interface SourceFile {
+  readonly path: string;
+  readonly text: string;
+}
+
+/** One broken rule, as a sentence that names the file and the fix. */
+export interface Violation {
+  readonly rule: "ring" | "purity" | "entry" | "layout" | "lockfile";
+  readonly path: string;
+  readonly message: string;
+}
+
+/** The layers, innermost first. A layer may import itself and anything before it. */
+export const RINGS = ["domain", "corpus", "app", "adapters", "cli"] as const;
+const PURE_RINGS: readonly string[] = ["domain", "corpus"];
+const ENTRY = "src/index.ts";
+
+// What a pure layer may not mention: the clock, unseeded randomness, locale APIs, the
+// process and the network (AGENTS.md, Determinism).
+const IMPURE_TOKENS: readonly { readonly pattern: RegExp; readonly name: string }[] = [
+  { pattern: /\bMath\.random\b/, name: "Math.random" },
+  { pattern: /\bDate\b/, name: "Date" },
+  { pattern: /\bIntl\b/, name: "Intl" },
+  { pattern: /\.localeCompare\b/, name: "localeCompare" },
+  { pattern: /\.toLocale[A-Za-z]*\b/, name: "a toLocale method" },
+  { pattern: /\bprocess\./, name: "process" },
+  { pattern: /\bperformance\./, name: "performance" },
+  { pattern: /\bfetch\s*\(/, name: "fetch" },
+];
+
+/** Removes block comments and whole-line comments, so prose is never read as code. */
+export function stripComments(text: string): string {
+  return text
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("//"))
+    .join("\n");
+}
+
+/** Every module specifier a file imports, re-exports, requires or loads dynamically. */
+export function importsOf(text: string): string[] {
+  const code = stripComments(text);
+  const patterns = [
+    /\b(?:import|export)\b[^"';]*?\bfrom\s*["']([^"']+)["']/g,
+    /\bimport\s*["']([^"']+)["']/g,
+    /\b(?:import|require)\s*\(\s*["']([^"']+)["']\s*\)/g,
+  ];
+  const found: string[] = [];
+  for (const pattern of patterns) {
+    for (const match of code.matchAll(pattern)) {
+      if (match[1] !== undefined) found.push(match[1]);
+    }
+  }
+  return found;
+}
+
+/** Resolves a relative specifier against the importing file, as a `.ts` path. */
+export function resolveImport(from: string, specifier: string): string | undefined {
+  if (!specifier.startsWith(".")) return undefined;
+  const parts = from.split("/").slice(0, -1);
+  for (const segment of specifier.split("/")) {
+    if (segment === "." || segment === "") continue;
+    if (segment === "..") parts.pop();
+    else parts.push(segment);
+  }
+  return parts.join("/").replace(/\.js$/, ".ts");
+}
+
+function ringOf(path: string): string | undefined {
+  const [top, ring] = path.split("/");
+  return top === "src" && ring !== undefined && (RINGS as readonly string[]).includes(ring)
+    ? ring
+    : undefined;
+}
+
+function isTest(path: string): boolean {
+  return path.endsWith(".test.ts");
+}
+
+/** Every file under src/ is the entry point or sits in one of the five layers. */
+export function checkLayout(files: readonly SourceFile[]): Violation[] {
+  return files
+    .filter(({ path }) => path.startsWith("src/") && path !== ENTRY && ringOf(path) === undefined)
+    .map(({ path }) => ({
+      rule: "layout" as const,
+      path,
+      message: `${path} is outside the five layers; move it into src/${RINGS.join("/, src/")}/.`,
+    }));
+}
+
+/** Dependencies point inward: cli to adapters to app to corpus to domain. */
+export function checkRings(files: readonly SourceFile[]): Violation[] {
+  const violations: Violation[] = [];
+  for (const { path, text } of files) {
+    const ring = ringOf(path);
+    if (ring === undefined) continue;
+    for (const specifier of importsOf(text)) {
+      const target = resolveImport(path, specifier);
+      const targetRing = target === undefined ? undefined : ringOf(target);
+      if (targetRing === undefined) continue;
+      if (
+        (RINGS as readonly string[]).indexOf(targetRing) >
+        (RINGS as readonly string[]).indexOf(ring)
+      ) {
+        violations.push({
+          rule: "ring",
+          path,
+          message: `${path} is in ${ring} and imports "${specifier}" from ${targetRing}; dependencies point inward, so move the code or pass it in through a port.`,
+        });
+      }
+    }
+  }
+  return violations;
+}
+
+/** domain and corpus are pure: no imports but their own files, no I/O, no clock, no locale. */
+export function checkPurity(files: readonly SourceFile[]): Violation[] {
+  const violations: Violation[] = [];
+  for (const { path, text } of files) {
+    const ring = ringOf(path);
+    if (ring === undefined || !PURE_RINGS.includes(ring) || isTest(path)) continue;
+    for (const specifier of importsOf(text)) {
+      if (!specifier.startsWith(".")) {
+        violations.push({
+          rule: "purity",
+          path,
+          message: `${path} is in ${ring} and imports "${specifier}"; ${ring} imports only domain and corpus files, so move the I/O to adapters.`,
+        });
+      }
+    }
+    const code = stripComments(text);
+    for (const { pattern, name } of IMPURE_TOKENS) {
+      if (pattern.test(code)) {
+        violations.push({
+          rule: "purity",
+          path,
+          message: `${path} is in ${ring} and uses ${name}; ${ring} has no clock, locale, process or network, so take the value as an argument.`,
+        });
+      }
+    }
+  }
+  return violations;
+}
+
+/** src/index.ts holds only re-exports, and nothing under src/ imports it. */
+export function checkEntry(files: readonly SourceFile[]): Violation[] {
+  const violations: Violation[] = [];
+  const reExport =
+    /^export\s+(?:type\s+)?(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?)\s*(?:from\s*["'][^"']+["'])?$/;
+  for (const { path, text } of files) {
+    if (path === ENTRY) {
+      const statements = stripComments(text)
+        .split(";")
+        .map((statement) => statement.trim().replace(/\s+/g, " "))
+        .filter((statement) => statement !== "");
+      for (const statement of statements) {
+        if (!reExport.test(statement)) {
+          violations.push({
+            rule: "entry",
+            path,
+            message: `${path} holds "${statement.slice(0, 60)}", which is not a re-export; put the code in a layer and re-export it.`,
+          });
+        }
+      }
+      continue;
+    }
+    if (!path.startsWith("src/")) continue;
+    for (const specifier of importsOf(text)) {
+      if (resolveImport(path, specifier) === ENTRY) {
+        violations.push({
+          rule: "entry",
+          path,
+          message: `${path} imports the public entry point "${specifier}"; import from the layer that owns the code.`,
+        });
+      }
+    }
+  }
+  return violations;
+}
+
+/**
+ * The lockfile is resolved against the public npm registry. One resolved through a proxy
+ * feed carries that feed's tarball URLs and sha1 integrity.
+ */
+export function checkLockfile(text: string): Violation[] {
+  const violations: Violation[] = [];
+  const lines = text.split("\n");
+  for (const [index, line] of lines.entries()) {
+    const found = /\btarball:/.test(line)
+      ? "a tarball URL"
+      : /\bintegrity:\s*sha1-/.test(line)
+        ? "a sha1 integrity"
+        : undefined;
+    if (found !== undefined) {
+      violations.push({
+        rule: "lockfile",
+        path: "pnpm-lock.yaml",
+        message: `pnpm-lock.yaml line ${index + 1} has ${found}; take the lockfile from the lock workflow, which resolves it against the public npm registry.`,
+      });
+    }
+  }
+  return violations;
+}
