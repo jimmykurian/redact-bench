@@ -24,7 +24,10 @@ A hand-made fixture uses only these, so a reader can check any offset against th
 | Redactor name | `my-redactor`, version `0.3.1` | From the protocol example |
 | Astral character | `U+1F600` | For offset tests; written as an escape in code |
 
-To add a value, add it to `docs/SPEC.md` first, or produce it with the generator.
+An identifier (a name, a number or an address that could belong to someone) comes from
+`docs/SPEC.md` or from the generator: to add one, add it to the spec first. A value that
+identifies nobody, such as the date above, may be added to this table with the reason it
+is needed.
 
 ## What is here
 
@@ -37,6 +40,7 @@ To add a value, add it to `docs/SPEC.md` first, or produce it with the generator
 | `runs/handmade-all/` | A run on `corpus-handmade` that redacts every entity and nothing else |
 | `invalid/<rule>/` | One small corpus per validation rule of SPEC 5, named after the rule it breaks |
 | `goldens/` | The bytes `score` prints for those runs, and the `predictions.jsonl` the Node example writes on `corpus-handmade`. `task test -- -u` rewrites them; nothing else may |
+| `doctor/` | What `doctor --format json` prints for the double that lies about its offsets. Its latency line is from one run; the test ignores it |
 | `protocol/` | One file per message of the process protocol, from the example in SPEC 7.2, and a `result` in each of the three modes |
 | `redactors/` | Redactor doubles, each broken in one way (see below) |
 

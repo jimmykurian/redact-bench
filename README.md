@@ -45,7 +45,7 @@ redact-bench bench --corpus CORPUS -- node examples/node-regex/redactor.mjs
 
 `doctor` sends eight probe documents and says, in words, whether the answers are well
 formed, whether the offsets are in the unit the redactor declared, and whether it answers
-the same twice. `bench` writes the run and the report to `redact-bench-out/`.
+the same twice; `--format json` gives the same findings to a script. `bench` writes the run and the report to `redact-bench-out/`.
 
 The built-in `regex-baseline` is six textbook patterns. It is the line a real redactor has
 to beat; do not use it as one.
