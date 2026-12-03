@@ -1,0 +1,61 @@
+// Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { loadCorpus } from "../app/load-corpus.js";
+import type { Storage } from "../app/ports.js";
+import type { Corpus } from "../domain/corpus.js";
+import { RedactBenchError } from "../domain/errors.js";
+import { sha256 } from "./sha256.js";
+
+async function read(dir: string, name: string, fix: string): Promise<Uint8Array> {
+  try {
+    return await readFile(join(dir, name));
+  } catch (error) {
+    const code = error instanceof Error && "code" in error ? String(error.code) : "unknown";
+    const reason = code === "ENOENT" ? "there is no such file" : `the read failed with ${code}`;
+    throw new RedactBenchError("io", `Cannot read ${join(dir, name)}: ${reason}; ${fix}`);
+  }
+}
+
+/** The directories redact-bench works on, on the local file system. */
+export const fileStorage: Storage = {
+  async readCorpus(dir) {
+    const fix = "a corpus is a directory with manifest.json and documents.jsonl.";
+    return {
+      manifest: await read(dir, "manifest.json", fix),
+      documents: await read(dir, "documents.jsonl", fix),
+    };
+  },
+  async readRun(dir) {
+    const fix = "a run is a directory with run.json and predictions.jsonl.";
+    return {
+      run: await read(dir, "run.json", fix),
+      predictions: await read(dir, "predictions.jsonl", fix),
+    };
+  },
+  async writeFiles(dir, files) {
+    try {
+      await mkdir(dir, { recursive: true });
+      for (const [name, text] of Object.entries(files)) await writeFile(join(dir, name), text);
+    } catch (error) {
+      const code = error instanceof Error && "code" in error ? String(error.code) : "unknown";
+      throw new RedactBenchError(
+        "io",
+        `Cannot write to ${dir}: the write failed with ${code}; choose a directory you can write to.`,
+      );
+    }
+  },
+};
+
+/** The ports of the corpus use cases, on the local file system with `node:crypto`. */
+export const corpusPorts = { storage: fileStorage, digest: sha256 };
+
+/**
+ * Reads a corpus from a directory, checks the digest against the bytes of
+ * `documents.jsonl` and validates it (SPEC 5). Spans are converted to code points.
+ * Rejects with an error whose message names the document and the broken rule.
+ */
+export function readCorpus(dir: string): Promise<Corpus> {
+  return loadCorpus(dir, corpusPorts);
+}
