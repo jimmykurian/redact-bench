@@ -1,10 +1,12 @@
 # redact-bench
 
 > **Pre-release.** Nothing is published to npm yet. So far `redact-bench validate` checks
-> a corpus, `redact-bench score` scores a run directory against it, and `redact-bench
-> version` prints the version; the generator and the redactor runners are not built yet.
-> The tool is being built in phases; [docs/SPEC.md](docs/SPEC.md) says what it will do and
-> [docs/PLAN.md](docs/PLAN.md) says in what order.
+> a corpus, `run` runs a redactor over one, `score` scores that run, `bench` does both in
+> one step, and `doctor` checks a redactor before anyone trusts its numbers. The generator
+> is not built yet, so there is no corpus to download: the commands work on a corpus
+> directory you already have. The tool is being built in phases;
+> [docs/SPEC.md](docs/SPEC.md) says what it will do and [docs/PLAN.md](docs/PLAN.md) says in
+> what order.
 
 redact-bench scores any PII or PHI redactor against synthetic documents with known ground
 truth, measures what OCR noise does to that score, and fails CI when recall drops. It is
@@ -30,6 +32,23 @@ corpus byte for byte, with its digest on every report.
 ## Quick start
 
 ## Write an adapter
+
+A redactor in any language reads one JSON message per line on stdin and answers on stdout.
+Two complete ones, about thirty lines each, are in
+[examples/node-regex](examples/node-regex/redactor.mjs) and
+[examples/python-regex](examples/python-regex/redactor.py):
+
+```
+redact-bench doctor -- node examples/node-regex/redactor.mjs
+redact-bench bench --corpus CORPUS -- node examples/node-regex/redactor.mjs
+```
+
+`doctor` sends eight probe documents and says, in words, whether the answers are well
+formed, whether the offsets are in the unit the redactor declared, and whether it answers
+the same twice; `--format json` gives the same findings to a script. `bench` writes the run and the report to `redact-bench-out/`.
+
+The built-in `regex-baseline` is six textbook patterns. It is the line a real redactor has
+to beat; do not use it as one.
 
 ## Gate in CI
 

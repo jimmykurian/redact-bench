@@ -1,0 +1,5 @@
+{
+  "type": "result",
+  "id": "intake-000003.noisy",
+  "spans": [{ "start": 9, "end": 17, "label": "NAME" }]
+}

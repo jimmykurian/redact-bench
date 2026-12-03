@@ -13,6 +13,13 @@ const KINDS = [
   { schema: "document", lines: true, match: /(^|\/)documents\.jsonl$/ },
   { schema: "prediction", lines: true, match: /(^|\/)predictions\.jsonl$/ },
   { schema: "report", lines: false, match: /(^|\/|\.)report\.json$/ },
+  { schema: "run", lines: false, match: /(^|\/)run\.json$/ },
+  { schema: "doctor", lines: false, match: /(^|\/|\.)doctor\.json$/ },
+  ...["hello", "ready", "redact", "result", "error", "bye"].map((message) => ({
+    schema: `protocol-${message}`,
+    lines: false,
+    match: new RegExp(`(^|/)protocol/${message}[^/]*\\.json$`),
+  })),
 ];
 const ROOTS = /^(tests\/fixtures|corpora|docs\/scoreboard)\//;
 const SKIP = /^tests\/fixtures\/invalid\//;

@@ -1,10 +1,13 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 import type { PackageInfo } from "../adapters/package-info.js";
-import type { CorpusPorts } from "../app/load-corpus.js";
+import type { RunPorts } from "../app/run-corpus.js";
 import type { USE_CASES } from "../app/use-cases.js";
 import { RedactBenchError } from "../domain/errors.js";
+import { benchCommand, runCommand } from "./bench.js";
+import { doctorCommand } from "./doctor.js";
 import { EXIT_OK, exitCodeFor } from "./exit-codes.js";
+import type { RedactorLinks } from "./redactor-args.js";
 import { scoreCommand } from "./score.js";
 import { validateCommand } from "./validate.js";
 
@@ -25,12 +28,20 @@ export const COMMANDS = [
 type Command = (typeof COMMANDS)[number];
 
 /** The commands that do their work in this pre-release. */
-export const IMPLEMENTED: readonly Command[] = ["validate", "score", "version"];
+export const IMPLEMENTED: readonly Command[] = [
+  "validate",
+  "run",
+  "score",
+  "bench",
+  "doctor",
+  "version",
+];
 
 /** What the CLI needs from the outside. */
 export interface CliContext {
   readonly packageInfo: () => PackageInfo;
-  readonly ports: CorpusPorts;
+  readonly ports: RunPorts;
+  readonly links: RedactorLinks;
 }
 
 /** Where the CLI writes. Each call is one line, without its newline. */
@@ -62,6 +73,9 @@ async function dispatch(argv: readonly string[], io: CliIo, context: CliContext)
   }
   if (name === "validate") return validateCommand(rest, io, context.ports);
   if (name === "score") return scoreCommand(rest, io, context.ports);
+  if (name === "run") return runCommand(rest, io, context);
+  if (name === "bench") return benchCommand(rest, io, context);
+  if (name === "doctor") return doctorCommand(rest, io, context);
   throw new RedactBenchError(
     "not-implemented",
     `The command "${name}" is not implemented in this pre-release. So far these work: ${IMPLEMENTED.join(", ")}.`,

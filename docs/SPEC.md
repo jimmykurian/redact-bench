@@ -822,16 +822,19 @@ redact-bench score    --corpus C --run DIR [--out DIR] [--types A,B] [--format F
 redact-bench bench    run and score in one step; takes the flags of both; --out optional
 redact-bench compare  --corpus C --run DIR [--run DIR ...] [--format F] [--out FILE]
 redact-bench baseline --report FILE [--out FILE] [--allow-regression]
-redact-bench doctor   <redactor> [--timeout S] [--startup-timeout S]
+redact-bench doctor   <redactor> [--timeout S] [--startup-timeout S] [--format F]
 redact-bench explain  --corpus C --run DIR --doc ID
 redact-bench version
 ```
 
 `<redactor>` is exactly one of `--redactor NAME [--opt k=v ...]`, `--adapter FILE
 [--opt k=v ...]`, or `-- COMMAND [ARG ...]`. `--format` is `text` (default), `json` or
-`markdown`. `--config FILE` works on every command. `generate` refuses an existing `--out`
+`markdown`; `doctor` takes `text` or `json`. `--config FILE` works on every command. `generate` refuses an existing `--out`
 without `--force`. `bench` writes the run and the report to `--out`, or to the config's
-`out`, or to `redact-bench-out/` in the current directory, replacing what is there.
+`out`, or to `redact-bench-out/` in the current directory, replacing the files it writes
+and leaving any other file alone. `run` and `bench` remove a `report.json` already in
+`--out` before they write the run, so a report never sits beside a run it was not scored
+from.
 
 `--min-recall`, `--min-precision`, `--baseline` and `--max-errors` are the gate's only
 flags. Per-type thresholds, `overRedaction`, `decoyHitRate` and `tolerance` are set in the
@@ -861,6 +864,12 @@ and reports, one line per check, in words:
 
 A problem exits 1. A redactor that cannot start exits 2. doctor never judges recall.
 
+`--format json` prints the same findings as one object: `format` (1), `verdict` (`PASS` or
+`FAIL`), `redactor` (`name`, `version`, `offsets`, `mode`) and `checks`, one per line of
+the text, each with `name` (`handshake`, `results`, `offsets`, `determinism`, `latency`),
+`status` (`PASS`, `FAIL`, or `INFO` for a check that judges nothing) and `detail`, the
+sentence the text shows.
+
 ## 14. Public API
 
 The whole surface of `import ... from "redact-bench"`:
@@ -881,6 +890,12 @@ export type { Redactor, RedactorResult, Corpus, CorpusDocument, Entity, Span, Ru
   ValidationIssue };
 ```
 
+`RunOptions` is `{ timeout?: number; startupTimeout?: number; options?: object }`.
+`timeout` and `startupTimeout` are in seconds, with the defaults of `--timeout` and
+`--startup-timeout` (7.2). `options` is what the redactor was built with; it is recorded
+in the run as it is and changes nothing else. `runRedactor` records the redactor's `kind`
+as `adapter`.
+
 Anything not listed is not exported. A test snapshots the exported names and the emitted
 declaration file, so a change to the surface shows up in review.
 
@@ -890,7 +905,7 @@ already wired, so the corpus it returns carries its digest. `validateCorpus` che
 rule of section 5 except the digest, which `readCorpus` checks against the file.
 
 `schemas/` holds JSON Schemas for the manifest, a document, a prediction, `run.json`,
-`report.json`, the config, the baseline and each protocol message. They ship in the
+`report.json`, the doctor report, the config, the baseline and each protocol message. They ship in the
 package, and `task lint:schemas` validates every fixture and golden against them.
 
 ## 15. Scoreboard rules

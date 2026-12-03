@@ -11,6 +11,12 @@ importers:
       '@biomejs/biome':
         specifier: 2.6.9
         version: 2.6.9
+      '@openredaction/core':
+        specifier: 2.0.2
+        version: 2.0.2
+      '@redactpii/node':
+        specifier: 1.0.19
+        version: 1.0.19
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7
@@ -124,8 +130,35 @@ packages:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2
 
+  '@openredaction/core@2.0.2':
+    resolution: {integrity: sha512-oNBTjjhnhUvBpRWw1hxTVejAIW4BDJaoRaP3hcnX3j0p4ItMsxuwsMlgOvab5DxUb07ImqcH5jnfj283VVuUyA==}
+    engines: {node: '>=20.0.0'}
+    peerDependencies:
+      better-sqlite3: '>=11.0.0'
+      compromise: ^14.0.0
+      mammoth: ^1.6.0
+      pdf-parse: ^1.1.1
+      tesseract.js: ^5.0.0 || ^6.0.0 || ^7.0.0
+      xlsx: ^0.18.0
+    peerDependenciesMeta:
+      better-sqlite3:
+        optional: true
+      compromise:
+        optional: true
+      mammoth:
+        optional: true
+      pdf-parse:
+        optional: true
+      tesseract.js:
+        optional: true
+      xlsx:
+        optional: true
+
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
+
+  '@redactpii/node@1.0.19':
+    resolution: {integrity: sha512-fWsTP1wX30gYzzIoT0z9jn5N1ZVHHt6B2O98aHyEjdIdzq0MwhdiqymjiPeXiJm0+lHqgk9JYSsU45Op9+PnfA==}
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     resolution: {integrity: sha512-e+Ebe0WT+9tbXmNKPIiC8YrWAHYwug3m6i4p3rZGGulfZri1jtI4HslT+OZnFf/OIHowWF71DTlHwXBP2SiA7A==}
@@ -721,7 +754,11 @@ snapshots:
       '@tybys/wasm-util': 0.10.5
     optional: true
 
+  '@openredaction/core@2.0.2': {}
+
   '@oxc-project/types@0.156.0': {}
+
+  '@redactpii/node@1.0.19': {}
 
   '@rolldown/binding-android-arm-eabi@1.2.19':
     optional: true

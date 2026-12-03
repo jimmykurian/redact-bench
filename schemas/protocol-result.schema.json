@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmykurian/redact-bench/blob/main/schemas/protocol-result.schema.json",
+  "title": "redact-bench protocol: result",
+  "description": "A message of the process protocol (SPEC 7.2), one JSON object per line. Unknown fields are ignored. The redactor's answer to redact, in exactly one of three modes: spans, redacted with sentinel, or masked.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["type", "id", "spans"],
+      "properties": {
+        "type": {
+          "const": "result"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["start", "end"],
+            "properties": {
+              "start": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["type", "id", "redacted", "sentinel"],
+      "properties": {
+        "type": {
+          "const": "result"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "redacted": {
+          "type": "string"
+        },
+        "sentinel": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["type", "id", "masked"],
+      "properties": {
+        "type": {
+          "const": "result"
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "masked": {
+          "type": "string"
+        }
+      }
+    }
+  ]
+}

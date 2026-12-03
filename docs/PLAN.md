@@ -96,27 +96,27 @@ names the document and the rule. The report goldens are byte-identical on all th
 
 ## Phase 2: redactors
 
-- [ ] The `Redactor` interface, the three result modes, conversion to code point spans
-- [ ] Alignment for `redacted` and `masked` (SPEC 7.3). Property test: putting the
+- [x] The `Redactor` interface, the three result modes, conversion to code point spans
+- [x] Alignment for `redacted` and `masked` (SPEC 7.3). Property test: putting the
       sentinel back over the recovered spans reproduces the redactor's output
-- [ ] `noop`, `redact-all`, `regex-baseline`
-- [ ] The process protocol (SPEC 7.2): start without a shell, handshake, one request at a
+- [x] `noop`, `redact-all`, `regex-baseline`
+- [x] The process protocol (SPEC 7.2): start without a shell, handshake, one request at a
       time, both timeouts, the restart budget, `bye`; every error kind in SPEC 7.4
-- [ ] `examples/node-regex/` and `examples/python-regex/`: complete redactors in about
+- [x] `examples/node-regex/` and `examples/python-regex/`: complete redactors in about
       thirty lines each. The Python one declares `codepoint`
-- [ ] `run` and `bench`; the run directory (SPEC 10.1); `--adapter` loading; `--opt`
-- [ ] The worker thread host for built-in and `--adapter` redactors (SPEC 7.1), under the
+- [x] `run` and `bench`; the run directory (SPEC 10.1); `--adapter` loading; `--opt`
+- [x] The worker thread host for built-in and `--adapter` redactors (SPEC 7.1), under the
       same supervisor as the process protocol; the `runRedactor` limit in its TSDoc
-- [ ] `doctor` (SPEC 13) with its eight probes
-- [ ] Redactor doubles in `tests/fixtures/redactors/`: one that lies about its offset
+- [x] `doctor` (SPEC 13) with its eight probes
+- [x] Redactor doubles in `tests/fixtures/redactors/`: one that lies about its offset
       unit, one that hangs, one that crashes on the third document, one that prints
       garbage on stdout, one that answers differently each time, and an adapter module
       whose synchronous `redact` never returns
-- [ ] `openredaction` and `redactpii` (SPEC 8) against the pinned versions, each with its
+- [x] `openredaction` and `redactpii` (SPEC 8) against the pinned versions, each with its
       smoke assertion, and a test that a run writes no file and opens no socket
-- [ ] `presidio` (SPEC 8) against a local stub server that replays the response shape;
+- [x] `presidio` (SPEC 8) against a local stub server that replays the response shape;
       `adapters.yml` runs the same tests against the real image
-- [ ] Schemas for `run.json` and each protocol message
+- [x] Schemas for `run.json` and each protocol message
 
 Acceptance: `redact-bench bench --corpus tests/fixtures/corpus-handmade -- node
 examples/node-regex/redactor.mjs` writes a run and a report to `redact-bench-out/` and

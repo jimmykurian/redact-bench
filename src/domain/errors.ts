@@ -10,6 +10,8 @@ export const ERROR_CODES = [
   "invalid-corpus",
   "invalid-run",
   "run-mismatch",
+  "redactor-failed",
+  "missing-peer",
 ] as const;
 
 /** One of the codes in {@link ERROR_CODES}. */

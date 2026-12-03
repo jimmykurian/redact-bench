@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadCorpus } from "../app/load-corpus.js";
 import type { Storage } from "../app/ports.js";
@@ -46,7 +46,20 @@ export const fileStorage: Storage = {
       );
     }
   },
+  removeFiles: remove,
 };
+
+async function remove(dir: string, names: readonly string[]): Promise<void> {
+  try {
+    for (const name of names) await rm(join(dir, name), { force: true });
+  } catch (error) {
+    const code = error instanceof Error && "code" in error ? String(error.code) : "unknown";
+    throw new RedactBenchError(
+      "io",
+      `Cannot remove a file from ${dir}: the removal failed with ${code}; choose a directory you can write to.`,
+    );
+  }
+}
 
 /** The ports of the corpus use cases, on the local file system with `node:crypto`. */
 export const corpusPorts = { storage: fileStorage, digest: sha256 };

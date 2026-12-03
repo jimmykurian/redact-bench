@@ -1,0 +1,53 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+name: adapters
+
+# Runs the integration tests with the presidio adapter pointed at a real Presidio
+# analyzer instead of the local stub. On demand and nightly; never required to merge.
+# Uploading the scoreboard row arrives with the scoreboard, in Phase 5.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: adapters-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  presidio:
+    name: presidio, against the analyzer image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      analyzer:
+        # The tag is recorded with the scoreboard row; the digest is what runs.
+        image: mcr.microsoft.com/presidio-analyzer:2.2.362@sha256:286e3fa7f3a7426e775e8564fe1870f1ba8f999d3ab8bbb8cc46a44355d9d6e9
+        ports:
+          - 5002:3000
+        options: >-
+          --health-cmd "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:3000/health')\""
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 30
+          --health-start-period 30s
+    env:
+      REDACT_BENCH_PRESIDIO_URL: http://localhost:5002
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+        with:
+          version: 2026.10.21
+          install_args: task
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: task install
+      - run: task test:integration
