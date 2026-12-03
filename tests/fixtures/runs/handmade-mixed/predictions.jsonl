@@ -1,0 +1,5 @@
+{"id":"letter-000001","spans":[{"start":6,"end":17}]}
+{"id":"intake-000002","error":"timeout","message":"No result arrived within 30 seconds."}
+{"id":"intake-000003.clean","spans":[{"start":33,"end":41},{"start":47,"end":58},{"start":65,"end":84}]}
+{"id":"intake-000003.noisy","spans":[{"start":0,"end":23},{"start":33,"end":45,"label":"NAME"},{"start":47,"end":54,"label":"SSN"},{"start":89,"end":94,"label":"ZIP"}]}
+{"id":"statement-000004","spans":[{"start":28,"end":33}]}

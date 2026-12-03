@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmykurian/redact-bench/blob/main/schemas/document.schema.json",
+  "title": "redact-bench corpus document",
+  "description": "One line of documents.jsonl. Offsets are in the unit the manifest declares. Unknown keys are ignored.",
+  "type": "object",
+  "required": ["id", "text"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "base": {
+      "type": "string"
+    },
+    "variant": {
+      "enum": ["clean", "noisy"]
+    },
+    "template": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string"
+    },
+    "entities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "spans"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "spans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/span"
+            }
+          },
+          "ref": {
+            "type": "string"
+          },
+          "mention": {
+            "enum": ["labeled", "bare"]
+          },
+          "canonical": {
+            "type": "string"
+          },
+          "noise": {
+            "type": "array",
+            "items": {
+              "enum": ["confusable", "label-split", "linebreak", "regroup"]
+            }
+          }
+        }
+      }
+    },
+    "decoys": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/marker"
+      }
+    },
+    "neutral": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/marker"
+      }
+    }
+  },
+  "$defs": {
+    "span": {
+      "type": "object",
+      "required": ["start", "end"],
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "marker": {
+      "type": "object",
+      "required": ["id", "spans"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "type": "string"
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/span"
+          }
+        }
+      }
+    }
+  }
+}

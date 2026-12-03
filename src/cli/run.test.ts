@@ -1,7 +1,8 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 import { describe, expect, it } from "vitest";
-import { COMMANDS, runCli } from "./run.js";
+import type { Storage } from "../app/ports.js";
+import { COMMANDS, IMPLEMENTED, runCli } from "./run.js";
 
 function capture() {
   const out: string[] = [];
@@ -13,7 +14,14 @@ function capture() {
   };
 }
 
-const info = () => ({ name: "redact-bench", version: "9.9.9" });
+// No command in these tests reaches the file system.
+const storage: Storage = {
+  readCorpus: () => Promise.reject(new Error("not used")),
+  readRun: () => Promise.reject(new Error("not used")),
+  writeFiles: () => Promise.reject(new Error("not used")),
+};
+const ports = { storage, digest: () => "sha256:unused" };
+const info = { packageInfo: () => ({ name: "redact-bench", version: "9.9.9" }), ports };
 
 describe("runCli", () => {
   it("lists the ten commands of SPEC 12 in order", () => {
@@ -32,12 +40,12 @@ describe("runCli", () => {
     ]);
   });
 
-  it("prints the name and version, and exits 0", () => {
+  it("prints the name and version, and exits 0", async () => {
     // Arrange
     const { io, out, err } = capture();
 
     // Act
-    const code = runCli(["version"], io, info);
+    const code = await runCli(["version"], io, info);
 
     // Assert
     expect(code).toBe(0);
@@ -45,20 +53,20 @@ describe("runCli", () => {
     expect(err).toEqual([]);
   });
 
-  it.each(COMMANDS.filter((name) => name !== "version"))(
+  it.each(COMMANDS.filter((name) => !IMPLEMENTED.includes(name)))(
     "exits 2 and says %s is not implemented",
-    (name) => {
+    async (name) => {
       // Arrange
       const { io, out, err } = capture();
 
       // Act
-      const code = runCli([name, "--corpus", "somewhere"], io, info);
+      const code = await runCli([name, "--corpus", "somewhere"], io, info);
 
       // Assert
       expect(code).toBe(2);
       expect(out).toEqual([]);
       expect(err).toEqual([
-        `The command "${name}" is not implemented in this pre-release. Only "version" works so far.`,
+        `The command "${name}" is not implemented in this pre-release. So far these work: validate, score, version.`,
       ]);
     },
   );
@@ -70,12 +78,12 @@ describe("runCli", () => {
       argv: ["polish"],
       starts: '"polish" is not a redact-bench command.',
     },
-  ])("exits 2 on $name and lists the commands", ({ argv, starts }) => {
+  ])("exits 2 on $name and lists the commands", async ({ argv, starts }) => {
     // Arrange
     const { io, out, err } = capture();
 
     // Act
-    const code = runCli(argv, io, info);
+    const code = await runCli(argv, io, info);
 
     // Assert
     expect(code).toBe(2);
@@ -85,15 +93,18 @@ describe("runCli", () => {
     expect(err[0]).toContain(`Use one of: ${COMMANDS.join(", ")}.`);
   });
 
-  it("exits 2 with the message when reading the package fails", () => {
+  it("exits 2 with the message when reading the package fails", async () => {
     // Arrange
     const { io, err } = capture();
-    const broken = () => {
-      throw new Error("The package.json beside redact-bench has no name or version.");
+    const broken = {
+      ports,
+      packageInfo: () => {
+        throw new Error("The package.json beside redact-bench has no name or version.");
+      },
     };
 
     // Act
-    const code = runCli(["version"], io, broken);
+    const code = await runCli(["version"], io, broken);
 
     // Assert
     expect(code).toBe(2);

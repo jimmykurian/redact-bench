@@ -1,7 +1,16 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
+import type { ValidationIssue } from "./corpus.js";
+
 /** The codes a redact-bench error can carry. The CLI maps each one to an exit code. */
-export const ERROR_CODES = ["usage", "not-implemented"] as const;
+export const ERROR_CODES = [
+  "usage",
+  "not-implemented",
+  "io",
+  "invalid-corpus",
+  "invalid-run",
+  "run-mismatch",
+] as const;
 
 /** One of the codes in {@link ERROR_CODES}. */
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -17,5 +26,18 @@ export class RedactBenchError extends Error {
     super(message);
     this.name = "RedactBenchError";
     this.code = code;
+  }
+}
+
+/** A corpus that breaks the rules of SPEC 5. It carries every issue, not only the first. */
+export class CorpusValidationError extends RedactBenchError {
+  readonly issues: readonly ValidationIssue[];
+
+  constructor(issues: readonly ValidationIssue[]) {
+    const [first] = issues;
+    const more = issues.length > 1 ? ` (and ${issues.length - 1} more)` : "";
+    super("invalid-corpus", `${first?.message ?? "The corpus is not valid."}${more}`);
+    this.name = "CorpusValidationError";
+    this.issues = issues;
   }
 }

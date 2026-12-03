@@ -1,0 +1,307 @@
+{
+  "format": 1,
+  "corpus": {
+    "name": "corpus-spec-example",
+    "digest": "sha256:1d802c115b6d790a0584bf974c0c86ef9a649fd14f79ae8a043a7cff9bfb335e",
+    "documents": 1
+  },
+  "redactor": {
+    "name": "my-redactor",
+    "version": "0.3.1",
+    "options": {}
+  },
+  "scope": {
+    "types": [
+      "CREDIT_CARD",
+      "PERSON",
+      "US_SSN"
+    ]
+  },
+  "summary": {
+    "entities": 3,
+    "redacted": 1,
+    "partial": 1,
+    "missed": 1,
+    "recall": 0.3333,
+    "recallInterval": [
+      0.0615,
+      0.7923
+    ],
+    "charRecall": 0.375,
+    "precision": 0.6,
+    "overRedaction": 0.2963,
+    "spuriousSpans": 1,
+    "decoys": 2,
+    "decoyHits": 1,
+    "decoyHitRate": 0.5,
+    "documents": 1,
+    "leakingDocuments": 1,
+    "docLeakRate": 1,
+    "errors": 0
+  },
+  "byType": {
+    "CREDIT_CARD": {
+      "entities": 1,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 1,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.7935
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 1,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 1,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.7935
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        }
+      }
+    },
+    "PERSON": {
+      "entities": 1,
+      "redacted": 1,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.2065,
+        1
+      ],
+      "charRecall": 1,
+      "byMention": {
+        "labeled": {
+          "entities": 1,
+          "redacted": 1,
+          "partial": 0,
+          "missed": 0,
+          "recall": 1,
+          "recallInterval": [
+            0.2065,
+            1
+          ],
+          "charRecall": 1
+        },
+        "bare": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        }
+      }
+    },
+    "US_SSN": {
+      "entities": 1,
+      "redacted": 0,
+      "partial": 1,
+      "missed": 0,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.7935
+      ],
+      "charRecall": 0.5556,
+      "byMention": {
+        "labeled": {
+          "entities": 1,
+          "redacted": 0,
+          "partial": 1,
+          "missed": 0,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.7935
+          ],
+          "charRecall": 0.5556
+        },
+        "bare": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        }
+      }
+    }
+  },
+  "byVariant": {
+    "clean": {
+      "entities": 0,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 0,
+      "recall": null,
+      "recallInterval": null,
+      "charRecall": null
+    },
+    "noisy": {
+      "entities": 3,
+      "redacted": 1,
+      "partial": 1,
+      "missed": 1,
+      "recall": 0.3333,
+      "recallInterval": [
+        0.0615,
+        0.7923
+      ],
+      "charRecall": 0.375
+    }
+  },
+  "byNoise": {
+    "none": {
+      "entities": 1,
+      "redacted": 1,
+      "partial": 0,
+      "missed": 0,
+      "recall": 1,
+      "recallInterval": [
+        0.2065,
+        1
+      ],
+      "charRecall": 1,
+      "paired": 0,
+      "cleanRedacted": 0,
+      "lost": 0,
+      "lostRate": null
+    },
+    "confusable": {
+      "entities": 0,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 0,
+      "recall": null,
+      "recallInterval": null,
+      "charRecall": null,
+      "paired": 0,
+      "cleanRedacted": 0,
+      "lost": 0,
+      "lostRate": null
+    },
+    "label-split": {
+      "entities": 0,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 0,
+      "recall": null,
+      "recallInterval": null,
+      "charRecall": null,
+      "paired": 0,
+      "cleanRedacted": 0,
+      "lost": 0,
+      "lostRate": null
+    },
+    "linebreak": {
+      "entities": 1,
+      "redacted": 0,
+      "partial": 1,
+      "missed": 0,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.7935
+      ],
+      "charRecall": 0.5556,
+      "paired": 0,
+      "cleanRedacted": 0,
+      "lost": 0,
+      "lostRate": null
+    },
+    "regroup": {
+      "entities": 1,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 1,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.7935
+      ],
+      "charRecall": 0,
+      "paired": 0,
+      "cleanRedacted": 0,
+      "lost": 0,
+      "lostRate": null
+    }
+  },
+  "byMention": {
+    "labeled": {
+      "entities": 3,
+      "redacted": 1,
+      "partial": 1,
+      "missed": 1,
+      "recall": 0.3333,
+      "recallInterval": [
+        0.0615,
+        0.7923
+      ],
+      "charRecall": 0.375
+    },
+    "bare": {
+      "entities": 0,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 0,
+      "recall": null,
+      "recallInterval": null,
+      "charRecall": null
+    }
+  },
+  "pairs": {
+    "paired": 0,
+    "cleanRedacted": 0,
+    "lost": 0,
+    "lostRate": null
+  },
+  "gate": {
+    "passed": true,
+    "failures": []
+  },
+  "leaks": [
+    {
+      "doc": "intake-000003.noisy",
+      "entity": "e2",
+      "type": "US_SSN",
+      "outcome": "partial",
+      "coverage": 0.5556,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "linebreak"
+      ]
+    },
+    {
+      "doc": "intake-000003.noisy",
+      "entity": "e3",
+      "type": "CREDIT_CARD",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "regroup"
+      ]
+    }
+  ]
+}

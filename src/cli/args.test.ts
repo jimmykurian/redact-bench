@@ -1,0 +1,113 @@
+// Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+import { describe, expect, it } from "vitest";
+import { RedactBenchError } from "../domain/errors.js";
+import { choiceFlag, countFlag, type FlagSpec, ratioFlag, readFlags } from "./args.js";
+
+const SPEC: FlagSpec = {
+  usage: "redact-bench score --corpus C --run DIR [--format F]",
+  flags: ["corpus", "run", "format", "min-recall", "max-errors"],
+  later: ["baseline"],
+  required: ["corpus"],
+};
+
+function failure(act: () => unknown): RedactBenchError {
+  try {
+    act();
+  } catch (error) {
+    if (error instanceof RedactBenchError) return error;
+  }
+  throw new Error("Expected a redact-bench error.");
+}
+
+describe("readFlags", () => {
+  it.each([
+    { name: "separate values", argv: ["--corpus", "a", "--run", "b"] },
+    { name: "values after an equals sign", argv: ["--corpus=a", "--run=b"] },
+  ])("reads $name", ({ argv }) => {
+    // Act
+    const flags = readFlags(argv, SPEC);
+
+    // Assert
+    expect(flags).toEqual({ corpus: "a", run: "b" });
+  });
+
+  it.each([
+    {
+      name: "an unknown flag",
+      argv: ["--corpus", "a", "--colour", "red"],
+      says: '"--colour" is not a flag',
+    },
+    { name: "a short flag", argv: ["-c", "a"], says: '"-c" is not a flag' },
+    { name: "a missing required flag", argv: ["--run", "b"], says: "--corpus is required" },
+    { name: "a flag without its value", argv: ["--corpus"], says: "could not be read" },
+    { name: "a stray word", argv: ["--corpus", "a", "extra"], says: "could not be read" },
+  ])("refuses $name with the usage line", ({ argv, says }) => {
+    // Act
+    const error = failure(() => readFlags(argv, SPEC));
+
+    // Assert
+    expect(error.code).toBe("usage");
+    expect(error.message).toContain(says);
+    expect(error.message).toContain(`Usage: ${SPEC.usage}`);
+  });
+
+  it("says a flag from a later phase is not implemented", () => {
+    // Act
+    const error = failure(() => readFlags(["--corpus", "a", "--baseline", "file"], SPEC));
+
+    // Assert
+    expect(error.code).toBe("not-implemented");
+    expect(error.message).toContain("--baseline");
+  });
+});
+
+describe("typed flags", () => {
+  it.each([
+    { text: "0", value: 0 },
+    { text: "0.95", value: 0.95 },
+    { text: "1", value: 1 },
+  ])("reads the ratio $text", ({ text, value }) => {
+    // Act
+    const result = ratioFlag({ "min-recall": text }, "min-recall", SPEC);
+
+    // Assert
+    expect(result).toBe(value);
+  });
+
+  it.each(["1.5", "-0.1", "half", "", " ", "95%"])("refuses the ratio %j", (text) => {
+    // Act
+    const error = failure(() => ratioFlag({ "min-recall": text }, "min-recall", SPEC));
+
+    // Assert
+    expect(error.code).toBe("usage");
+    expect(error.message).toContain("--min-recall must be a number from 0 to 1");
+  });
+
+  it.each(["-1", "1.5", "two", ""])("refuses the count %j", (text) => {
+    // Act
+    const error = failure(() => countFlag({ "max-errors": text }, "max-errors", SPEC));
+
+    // Assert
+    expect(error.message).toContain("--max-errors must be a whole number");
+  });
+
+  it("reads a count, a choice and their absence", () => {
+    // Assert
+    expect(countFlag({ "max-errors": "3" }, "max-errors", SPEC)).toBe(3);
+    expect(countFlag({}, "max-errors", SPEC)).toBeUndefined();
+    expect(ratioFlag({}, "min-recall", SPEC)).toBeUndefined();
+    expect(choiceFlag({ format: "json" }, "format", ["text", "json"], "text", SPEC)).toBe("json");
+    expect(choiceFlag({}, "format", ["text", "json"], "text", SPEC)).toBe("text");
+  });
+
+  it("refuses a choice that is not listed", () => {
+    // Act
+    const error = failure(() =>
+      choiceFlag({ format: "xml" }, "format", ["text", "json"], "text", SPEC),
+    );
+
+    // Assert
+    expect(error.message).toContain("--format must be one of: text, json.");
+  });
+});

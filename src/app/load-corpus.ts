@@ -1,0 +1,53 @@
+// Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+import type { Corpus, ValidationIssue } from "../domain/corpus.js";
+import { parseCorpus } from "../domain/corpus-parse.js";
+import { CorpusValidationError } from "../domain/errors.js";
+import type { Digest, Storage } from "./ports.js";
+
+/** What reading a corpus needs. */
+export interface CorpusPorts {
+  readonly storage: Storage;
+  readonly digest: Digest;
+}
+
+/** A corpus read from a directory, or every reason it is not valid. */
+export type CorpusCheck =
+  | { readonly ok: true; readonly corpus: Corpus }
+  | { readonly ok: false; readonly issues: readonly ValidationIssue[] };
+
+function decode(bytes: Uint8Array): string | undefined {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The validate use case: reads a corpus directory, checks the digest against the bytes
+ * on disk, and runs every rule of SPEC 5.
+ */
+export async function checkCorpusDirectory(dir: string, ports: CorpusPorts): Promise<CorpusCheck> {
+  const files = await ports.storage.readCorpus(dir);
+  const manifest = decode(files.manifest);
+  const documents = decode(files.documents);
+  const issues: ValidationIssue[] = [];
+  for (const [name, text] of [
+    ["manifest.json", manifest],
+    ["documents.jsonl", documents],
+  ] as const) {
+    if (text === undefined) {
+      issues.push({ rule: "json", message: `${name} is not valid UTF-8; save it as UTF-8.` });
+    }
+  }
+  if (manifest === undefined || documents === undefined) return { ok: false, issues };
+  return parseCorpus({ manifest, documents, digest: ports.digest(files.documents) });
+}
+
+/** Reads a corpus directory. Rejects with a {@link CorpusValidationError} when it is not valid. */
+export async function loadCorpus(dir: string, ports: CorpusPorts): Promise<Corpus> {
+  const checked = await checkCorpusDirectory(dir, ports);
+  if (!checked.ok) throw new CorpusValidationError(checked.issues);
+  return checked.corpus;
+}

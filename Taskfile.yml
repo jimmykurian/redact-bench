@@ -81,9 +81,9 @@ tasks:
       - node scripts/lint-actions.mjs
 
   lint:schemas:
-    desc: Validate fixtures and goldens against the JSON Schemas (arrives in Phase 1)
+    desc: Validate fixtures and goldens against the JSON Schemas
     cmds:
-      - node scripts/stub.mjs lint:schemas 1
+      - node scripts/lint-schemas.mjs
 
   lint:package:
     desc: Run publint and are-the-types-wrong on the tarball (arrives in Phase 6)

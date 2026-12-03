@@ -1,0 +1,5 @@
+{"id":"letter-000001","spans":[{"start":6,"end":17}]}
+{"id":"intake-000002","spans":[{"start":9,"end":17},{"start":23,"end":35},{"start":36,"end":44},{"start":55,"end":69}]}
+{"id":"intake-000003.clean","spans":[{"start":33,"end":41},{"start":47,"end":58},{"start":65,"end":84}]}
+{"id":"intake-000003.noisy","spans":[{"start":33,"end":41},{"start":47,"end":59},{"start":66,"end":84}]}
+{"id":"statement-000004","spans":[]}

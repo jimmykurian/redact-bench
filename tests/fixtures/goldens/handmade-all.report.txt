@@ -1,0 +1,25 @@
+verdict: PASS
+redactor: my-redactor 0.3.1
+options: none
+corpus: corpus-handmade
+documents: 5
+digest: sha256:6de14b7a
+types: CREDIT_CARD, PERSON, PHONE, US_SSN
+recall: 100.0% (11 of 11; 95% interval 74.1% to 100.0%)
+partially redacted: 0
+missed: 0
+documents with a leak: 0 of 5
+precision: 100.0%
+over-redaction: 0.0% of other text
+decoys redacted: 0 of 6
+errors: 0
+type CREDIT_CARD: entities 2; recall 100.0%; 95% interval 34.2% to 100.0%; partial 0; missed 0
+type PERSON: entities 4; recall 100.0%; 95% interval 51.0% to 100.0%; partial 0; missed 0
+type PHONE: entities 1; recall 100.0%; 95% interval 20.7% to 100.0%; partial 0; missed 0
+type US_SSN: entities 4; recall 100.0%; 95% interval 51.0% to 100.0%; partial 0; missed 0
+noise none: entities 1; recall 100.0%; caught when clean 1 of 1; lost to noise 0 (0.0%)
+noise confusable: entities 0; recall none; caught when clean 0 of 0; lost to noise 0 (none)
+noise label-split: entities 0; recall none; caught when clean 0 of 0; lost to noise 0 (none)
+noise linebreak: entities 1; recall 100.0%; caught when clean 1 of 1; lost to noise 0 (0.0%)
+noise regroup: entities 1; recall 100.0%; caught when clean 1 of 1; lost to noise 0 (0.0%)
+gate: PASS

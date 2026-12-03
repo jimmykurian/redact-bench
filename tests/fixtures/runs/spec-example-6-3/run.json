@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "corpus": {
+    "name": "corpus-spec-example",
+    "digest": "sha256:1d802c115b6d790a0584bf974c0c86ef9a649fd14f79ae8a043a7cff9bfb335e"
+  },
+  "redactor": {
+    "name": "my-redactor",
+    "version": "0.3.1",
+    "kind": "command",
+    "options": {},
+    "offsets": "codepoint",
+    "mode": "spans"
+  },
+  "documents": 1,
+  "errors": 0,
+  "timing": {
+    "totalMs": 12,
+    "p50Ms": 2,
+    "p95Ms": 4
+  },
+  "environment": {
+    "node": "22.13.0",
+    "platform": "linux",
+    "arch": "x64"
+  },
+  "startedAt": "2026-12-01T00:00:00.000Z"
+}

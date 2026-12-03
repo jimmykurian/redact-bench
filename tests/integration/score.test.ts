@@ -1,0 +1,210 @@
+// Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it } from "vitest";
+import type { Report } from "../../src/domain/report.js";
+import { cli, fixture } from "../support/cli.js";
+
+// `score` on the hand-written runs. The goldens are the bytes of stdout, the same on
+// every OS; `task test -- -u` rewrites them.
+
+const SPEC = [
+  "--corpus",
+  fixture("corpus-spec-example"),
+  "--run",
+  fixture("runs/spec-example-6-3"),
+];
+const MIXED = ["--corpus", fixture("corpus-handmade"), "--run", fixture("runs/handmade-mixed")];
+const ALL = ["--corpus", fixture("corpus-handmade"), "--run", fixture("runs/handmade-all")];
+
+const temp = mkdtempSync(join(tmpdir(), "redact-bench-score-"));
+afterAll(() => rmSync(temp, { recursive: true, force: true }));
+
+describe("score, against the goldens", () => {
+  it.each([
+    { golden: "spec-example-6-3.report.json", args: [...SPEC, "--format", "json"], code: 0 },
+    { golden: "spec-example-6-3.report.txt", args: SPEC, code: 0 },
+    {
+      golden: "spec-example-6-3.min-recall.report.json",
+      args: [...SPEC, "--format", "json", "--min-recall", "0.5"],
+      code: 1,
+    },
+    {
+      golden: "spec-example-6-3.min-recall.report.txt",
+      args: [...SPEC, "--format", "text", "--min-recall", "0.5", "--min-precision", "0.75"],
+      code: 1,
+    },
+    { golden: "handmade-mixed.report.json", args: [...MIXED, "--format", "json"], code: 1 },
+    { golden: "handmade-mixed.report.txt", args: MIXED, code: 1 },
+    {
+      golden: "handmade-mixed.types.report.json",
+      args: [...MIXED, "--format", "json", "--types", "US_SSN,PERSON", "--max-errors", "1"],
+      code: 0,
+    },
+    {
+      golden: "handmade-all.report.json",
+      args: [...ALL, "--format", "json", "--min-recall", "1", "--min-precision", "1"],
+      code: 0,
+    },
+    { golden: "handmade-all.report.txt", args: [...ALL, "--min-recall", "1"], code: 0 },
+  ])("writes $golden and exits $code", async ({ golden, args, code }) => {
+    // Act
+    const result = await cli(["score", ...args]);
+
+    // Assert
+    expect(result.stderr).toBe("");
+    expect(result.code).toBe(code);
+    expect(result.stdout).not.toContain("\r");
+    await expect(result.stdout).toMatchFileSnapshot(fixture(`goldens/${golden}`));
+  });
+
+  it("reproduces SPEC 6.3 on corpus-spec-example", async () => {
+    // Act
+    const result = await cli(["score", ...SPEC, "--format", "json"]);
+    const report = JSON.parse(result.stdout) as Report;
+
+    // Assert
+    expect(report.summary).toMatchObject({
+      recall: 0.3333,
+      charRecall: 0.375,
+      precision: 0.6,
+      overRedaction: 0.2963,
+      decoyHitRate: 0.5,
+      spuriousSpans: 1,
+      leakingDocuments: 1,
+    });
+  });
+
+  it("scores the clean and noisy pair of corpus-handmade", async () => {
+    // Act
+    const result = await cli(["score", ...MIXED, "--format", "json"]);
+    const report = JSON.parse(result.stdout) as Report;
+
+    // Assert: the pair is caught when clean; noise loses the SSN and the card.
+    expect(report.pairs).toEqual({ paired: 3, cleanRedacted: 3, lost: 2, lostRate: 0.6667 });
+    expect(report.summary.errors).toBe(1);
+    expect(report.gate.failures).toEqual([{ check: "errors", required: 0, actual: 1 }]);
+    expect(report.byVariant.clean.recall).toBe(1);
+    expect(report.byMention.bare).toMatchObject({ entities: 2, missed: 2 });
+  });
+
+  it("never prints a value from the corpus", async () => {
+    // Act
+    const outputs = await Promise.all(
+      [SPEC, MIXED, ALL].flatMap((args) => [
+        cli(["score", ...args]),
+        cli(["score", ...args, "--format", "json"]),
+      ]),
+    );
+
+    // Assert
+    for (const { stdout, stderr } of outputs) {
+      expect(stdout + stderr).not.toMatch(/Jane|Doe|536|1297|4539|6467|0142|Lakeshore|99213|184/);
+    }
+  });
+});
+
+describe("score --out", () => {
+  it("writes report.json, the same bytes as --format json, whatever the format", async () => {
+    // Arrange
+    const out = join(temp, "nested", "out");
+
+    // Act
+    const text = await cli(["score", ...SPEC, "--out", out]);
+    const json = await cli(["score", ...SPEC, "--format", "json"]);
+
+    // Assert
+    expect(text.code).toBe(0);
+    expect(text.stdout).toMatch(/^verdict: PASS\n/);
+    expect(readdirSync(out)).toEqual(["report.json"]);
+    expect(readFileSync(join(out, "report.json"), "utf8")).toBe(json.stdout);
+  });
+});
+
+describe("score, when no score is possible", () => {
+  it.each([
+    {
+      name: "a run made on another corpus",
+      args: ["--corpus", fixture("corpus-handmade"), "--run", fixture("runs/spec-example-6-3")],
+      says: /^The run was made on a corpus with digest sha256:1d802c11, but corpus "corpus-handmade" has sha256:[0-9a-f]{8}; run the redactor again on this corpus\.\n$/,
+    },
+    {
+      name: "an invalid corpus",
+      args: [
+        "--corpus",
+        fixture("invalid/span-overlap"),
+        "--run",
+        fixture("runs/spec-example-6-3"),
+      ],
+      says: /^Document "intake-000003": entity "e1" \[9, 17\) overlaps entity "e2" \[14, 21\)/,
+    },
+    {
+      name: "a directory that is not a run",
+      args: ["--corpus", fixture("corpus-spec-example"), "--run", fixture("corpus-spec-example")],
+      says: /^Cannot read .*run\.json: there is no such file; a run is a directory with run\.json and predictions\.jsonl\.\n$/,
+    },
+    {
+      name: "a type the corpus does not have",
+      args: [...SPEC, "--types", "PHONE"],
+      says: /^No entity in corpus "corpus-spec-example" has the type "PHONE"; use one or more of: CREDIT_CARD, PERSON, US_SSN\.\n$/,
+    },
+    {
+      name: "a threshold that is not a ratio",
+      args: [...SPEC, "--min-recall", "95"],
+      says: /^--min-recall must be a number from 0 to 1, such as 0\.95\. Usage: redact-bench score /,
+    },
+    {
+      name: "a format that is not known",
+      args: [...SPEC, "--format", "xml"],
+      says: /^--format must be one of: text, json\./,
+    },
+    {
+      name: "a flag that arrives in a later phase",
+      args: [...SPEC, "--baseline", "baseline.json"],
+      says: /^The flag --baseline is not implemented in this pre-release; leave it out for now\.\n$/,
+    },
+  ])("exits 2 on $name", async ({ args, says }) => {
+    // Act
+    const result = await cli(["score", ...args]);
+
+    // Assert
+    expect(result.code).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toMatch(says);
+  });
+
+  it.each([
+    {
+      name: "a missing line",
+      keep: (lines: string[]) => lines.slice(1),
+      says: /no prediction for document "letter-000001" \(4 lines for 5 documents\)/,
+    },
+    {
+      name: "a repeated line",
+      keep: (lines: string[]) => [...lines, lines[0] ?? ""],
+      says: /more than one prediction for document "letter-000001"/,
+    },
+    {
+      name: "a line that is not JSON",
+      keep: (lines: string[]) => ["{", ...lines],
+      says: /^Line 1 of predictions\.jsonl is not a JSON object/,
+    },
+  ])("exits 2 on a run with $name", async ({ keep, says }) => {
+    // Arrange: a copy of the handmade-all run with its prediction lines changed.
+    const dir = mkdtempSync(join(temp, "run-"));
+    const source = fixture("runs/handmade-all");
+    const lines = readFileSync(join(source, "predictions.jsonl"), "utf8").trimEnd().split("\n");
+    writeFileSync(join(dir, "run.json"), readFileSync(join(source, "run.json")));
+    writeFileSync(join(dir, "predictions.jsonl"), `${keep(lines).join("\n")}\n`);
+
+    // Act
+    const result = await cli(["score", "--corpus", fixture("corpus-handmade"), "--run", dir]);
+
+    // Assert
+    expect(result.code).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toMatch(says);
+  });
+});

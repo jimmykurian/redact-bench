@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "name": "invalid",
+  "synthetic": true,
+  "offsets": "codepoint",
+  "counts": {
+    "documents": 1,
+    "entities": 2,
+    "decoys": 0,
+    "byType": {
+      "PERSON": 2
+    }
+  }
+}

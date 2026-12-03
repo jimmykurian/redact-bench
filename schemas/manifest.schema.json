@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmykurian/redact-bench/blob/main/schemas/manifest.schema.json",
+  "title": "redact-bench corpus manifest",
+  "description": "manifest.json of a corpus directory. Unknown keys are ignored.",
+  "type": "object",
+  "required": ["format", "name", "offsets"],
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "synthetic": {
+      "type": "boolean"
+    },
+    "offsets": {
+      "enum": ["codepoint", "utf16", "utf8"],
+      "description": "The unit of every span in documents.jsonl."
+    },
+    "generator": {
+      "type": "object",
+      "required": ["version", "generatorVersion", "profile", "seed", "docs", "templates", "noise"],
+      "properties": {
+        "version": {
+          "type": "string"
+        },
+        "generatorVersion": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "profile": {
+          "type": "string"
+        },
+        "seed": {
+          "type": "string"
+        },
+        "docs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "templates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "noise": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": ["documents", "entities", "decoys", "byType"],
+      "properties": {
+        "documents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "entities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decoys": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "byType": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "SHA-256 of the bytes of documents.jsonl."
+    }
+  }
+}
