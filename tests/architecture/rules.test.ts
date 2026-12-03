@@ -9,6 +9,7 @@ import {
   checkRings,
   importsOf,
   type SourceFile,
+  stripStrings,
 } from "./rules.js";
 
 // Each rule is shown to fail on a deliberate violation and to pass on the allowed case
@@ -159,6 +160,36 @@ describe("the purity rule", () => {
 
     // Assert
     expect(violations).toEqual([]);
+  });
+});
+
+describe("stripStrings", () => {
+  it("empties double-quoted strings and leaves the code around them", () => {
+    // Act
+    const code = stripStrings('const label = "Statement Date"; const now = new Date();');
+
+    // Assert
+    expect(code).toBe('const label = ""; const now = new Date();');
+  });
+
+  it("is not fooled by an escaped quote", () => {
+    // Act
+    const code = stripStrings('pick(["a \\" Date", "b"]); Date.now();');
+
+    // Assert
+    expect(code).toBe('pick(["", ""]); Date.now();');
+  });
+
+  it("lets a pure layer name the clock in a label, and still catches a use of it", () => {
+    // Arrange
+    const label = { path: "src/corpus/labels.ts", text: 'export const LABEL = "Due Date";\n' };
+    const clock = { path: "src/corpus/clock.ts", text: 'export const at = "x" + Date.now();\n' };
+
+    // Act
+    const violations = checkPurity([label, clock]);
+
+    // Assert
+    expect(violations.map((violation) => violation.path)).toEqual(["src/corpus/clock.ts"]);
   });
 });
 

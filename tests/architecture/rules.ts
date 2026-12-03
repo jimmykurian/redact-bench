@@ -43,6 +43,14 @@ export function stripComments(text: string): string {
     .join("\n");
 }
 
+/**
+ * Empties every double-quoted string, so a label such as "Statement Date" in a word list
+ * is not read as a use of the clock.
+ */
+export function stripStrings(code: string): string {
+  return code.replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
+}
+
 /** Every module specifier a file imports, re-exports, requires or loads dynamically. */
 export function importsOf(text: string): string[] {
   const code = stripComments(text);
@@ -134,7 +142,7 @@ export function checkPurity(files: readonly SourceFile[]): Violation[] {
         });
       }
     }
-    const code = stripComments(text);
+    const code = stripStrings(stripComments(text));
     for (const { pattern, name } of IMPURE_TOKENS) {
       if (pattern.test(code)) {
         violations.push({
