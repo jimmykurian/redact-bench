@@ -1,0 +1,230 @@
+// Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { fixture } from "../support/cli.js";
+
+// The schemas in schemas/, and the small validator `task lint:schemas` runs them with.
+
+interface Validator {
+  validate(value: unknown, schema: unknown): string[];
+  checkSchema(schema: unknown): void;
+}
+
+const validatorUrl = new URL("../../scripts/json-schema.mjs", import.meta.url).href;
+const { validate, checkSchema } = (await import(validatorUrl)) as Validator;
+
+function schema(name: string): unknown {
+  return JSON.parse(
+    readFileSync(new URL(`../../schemas/${name}.schema.json`, import.meta.url), "utf8"),
+  );
+}
+
+function json(path: string): Record<string, unknown> {
+  return JSON.parse(readFileSync(fixture(path), "utf8")) as Record<string, unknown>;
+}
+
+function lines(path: string): Record<string, unknown>[] {
+  return readFileSync(fixture(path), "utf8")
+    .trimEnd()
+    .split("\n")
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
+describe("the schemas", () => {
+  it.each(["manifest", "document", "prediction", "report"])(
+    "%s uses only keywords the validator checks",
+    (name) => {
+      // Act
+      const act = () => checkSchema(schema(name));
+
+      // Assert
+      expect(act).not.toThrow();
+    },
+  );
+
+  it("accept the fixtures and the goldens", () => {
+    // Act
+    const problems = [
+      ...validate(json("corpus-spec-example/manifest.json"), schema("manifest")),
+      ...validate(json("corpus-handmade/manifest.json"), schema("manifest")),
+      ...lines("corpus-handmade/documents.jsonl").flatMap((line) =>
+        validate(line, schema("document")),
+      ),
+      ...lines("runs/handmade-mixed/predictions.jsonl").flatMap((line) =>
+        validate(line, schema("prediction")),
+      ),
+      ...validate(json("goldens/handmade-mixed.report.json"), schema("report")),
+    ];
+
+    // Assert
+    expect(problems).toEqual([]);
+  });
+
+  it.each([
+    {
+      name: "a manifest in another format",
+      kind: "manifest",
+      value: () => ({ ...json("corpus-spec-example/manifest.json"), format: 2 }),
+      says: "$.format must be 1",
+    },
+    {
+      name: "a manifest with an unknown unit",
+      kind: "manifest",
+      value: () => ({ ...json("corpus-spec-example/manifest.json"), offsets: "utf32" }),
+      says: '$.offsets must be one of "codepoint", "utf16", "utf8"',
+    },
+    {
+      name: "a manifest with a short digest",
+      kind: "manifest",
+      value: () => ({ ...json("corpus-spec-example/manifest.json"), digest: "sha256:abc" }),
+      says: "$.digest must match",
+    },
+    {
+      name: "a document without text",
+      kind: "document",
+      value: () => ({ id: "intake-000003" }),
+      says: '$ must have "text"',
+    },
+    {
+      name: "a document with a negative offset",
+      kind: "document",
+      value: () => ({
+        id: "intake-000003",
+        text: "Jane Doe",
+        entities: [{ id: "e1", type: "PERSON", spans: [{ start: -1, end: 8 }] }],
+      }),
+      says: "$.entities[0].spans[0].start must be at least 0",
+    },
+    {
+      name: "a document with an unknown noise model",
+      kind: "document",
+      value: () => ({
+        id: "intake-000003",
+        text: "Jane Doe",
+        entities: [{ id: "e1", type: "PERSON", spans: [], noise: ["smudge"] }],
+      }),
+      says: "$.entities[0].noise[0] must be one of",
+    },
+    {
+      name: "a prediction with both spans and an error",
+      kind: "prediction",
+      value: () => ({ id: "intake-000003", spans: [], error: "timeout", message: "Too slow." }),
+      says: "$ matches none of the alternatives",
+    },
+    {
+      name: "a prediction with an unknown error kind",
+      kind: "prediction",
+      value: () => ({ id: "intake-000003", error: "exploded", message: "It broke." }),
+      says: "$.error must be one of",
+    },
+    {
+      name: "a report with a key missing",
+      kind: "report",
+      value: () => {
+        const { pairs: _, ...rest } = json("goldens/handmade-mixed.report.json");
+        return rest;
+      },
+      says: '$ must have "pairs"',
+    },
+    {
+      name: "a report with a key it should not have",
+      kind: "report",
+      value: () => ({ ...json("goldens/handmade-mixed.report.json"), text: "Jane Doe" }),
+      says: '$ must not have "text"',
+    },
+    {
+      name: "a report with a ratio above 1",
+      kind: "report",
+      value: () => {
+        const report = json("goldens/handmade-mixed.report.json");
+        return { ...report, summary: { ...(report.summary as object), recall: 1.2 } };
+      },
+      says: "$.summary.recall must be at most 1",
+    },
+    {
+      name: "a report with an interval of one number",
+      kind: "report",
+      value: () => {
+        const report = json("goldens/handmade-mixed.report.json");
+        return { ...report, summary: { ...(report.summary as object), recallInterval: [0.2] } };
+      },
+      says: "$.summary.recallInterval matches none of the alternatives",
+    },
+  ])("reject $name", ({ kind, value, says }) => {
+    // Act
+    const problems = validate(value(), schema(kind));
+
+    // Assert
+    expect(problems.length).toBeGreaterThan(0);
+    expect(problems.join("\n")).toContain(says);
+  });
+});
+
+describe("the validator", () => {
+  it("refuses a schema keyword it does not check, instead of passing silently", () => {
+    // Arrange
+    const unsupported = { type: "object", properties: { id: { type: "string", format: "uuid" } } };
+
+    // Act
+    const act = () => checkSchema(unsupported);
+
+    // Assert
+    expect(act).toThrow(/uses "format", which scripts\/json-schema\.mjs does not check/);
+  });
+
+  it("refuses a $ref that points at nothing", () => {
+    // Act
+    const act = () => checkSchema({ $ref: "#/$defs/missing" });
+
+    // Assert
+    expect(act).toThrow(/points at nothing/);
+  });
+
+  it.each([
+    {
+      name: "an integer where a number is asked",
+      value: 3,
+      schema: { type: "number" },
+      valid: true,
+    },
+    {
+      name: "a fraction where an integer is asked",
+      value: 3.5,
+      schema: { type: "integer" },
+      valid: false,
+    },
+    {
+      name: "null in a list of types",
+      value: null,
+      schema: { type: ["number", "null"] },
+      valid: true,
+    },
+    {
+      name: "an array where an object is asked",
+      value: [],
+      schema: { type: "object" },
+      valid: false,
+    },
+    {
+      name: "two matching alternatives",
+      value: 1,
+      schema: { oneOf: [{ type: "number" }, { type: "integer" }] },
+      valid: false,
+    },
+    { name: "too many items", value: [1, 2, 3], schema: { maxItems: 2 }, valid: false },
+    { name: "an empty string under minLength", value: "", schema: { minLength: 1 }, valid: false },
+    {
+      name: "an extra property checked against a schema",
+      value: { PERSON: -1 },
+      schema: { type: "object", additionalProperties: { minimum: 0 } },
+      valid: false,
+    },
+  ])("handles $name", ({ value, schema: rule, valid }) => {
+    // Act
+    const problems = validate(value, rule);
+
+    // Assert
+    expect(problems.length === 0).toBe(valid);
+  });
+});

@@ -1,0 +1,547 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmykurian/redact-bench/blob/main/schemas/report.schema.json",
+  "title": "redact-bench report",
+  "description": "report.json: the scores for one run. Every key is always present. A report never contains document text or entity values.",
+  "type": "object",
+  "required": [
+    "format",
+    "corpus",
+    "redactor",
+    "scope",
+    "summary",
+    "byType",
+    "byVariant",
+    "byNoise",
+    "byMention",
+    "pairs",
+    "gate",
+    "leaks"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "corpus": {
+      "type": "object",
+      "required": ["name", "digest", "documents"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "documents": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "redactor": {
+      "type": "object",
+      "required": ["name", "version", "options"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": ["string", "null"]
+        },
+        "options": {
+          "type": "object"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "required": ["types"],
+      "additionalProperties": false,
+      "properties": {
+        "types": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "entities",
+        "redacted",
+        "partial",
+        "missed",
+        "recall",
+        "recallInterval",
+        "charRecall",
+        "precision",
+        "overRedaction",
+        "spuriousSpans",
+        "decoys",
+        "decoyHits",
+        "decoyHitRate",
+        "documents",
+        "leakingDocuments",
+        "docLeakRate",
+        "errors"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "entities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "redacted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "partial": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recall": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "recallInterval": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        "charRecall": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "precision": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "overRedaction": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "spuriousSpans": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decoys": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decoyHits": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "decoyHitRate": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "documents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "leakingDocuments": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "docLeakRate": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "errors": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "byType": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "entities",
+          "redacted",
+          "partial",
+          "missed",
+          "recall",
+          "recallInterval",
+          "charRecall",
+          "byMention"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "entities": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "redacted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "partial": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "missed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "recall": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "recallInterval": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "minItems": 2,
+                "maxItems": 2,
+                "items": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              }
+            ]
+          },
+          "charRecall": {
+            "type": ["number", "null"],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "byMention": {
+            "type": "object",
+            "required": ["labeled", "bare"],
+            "additionalProperties": false,
+            "properties": {
+              "labeled": {
+                "$ref": "#/$defs/row"
+              },
+              "bare": {
+                "$ref": "#/$defs/row"
+              }
+            }
+          }
+        }
+      }
+    },
+    "byVariant": {
+      "type": "object",
+      "required": ["clean", "noisy"],
+      "additionalProperties": false,
+      "properties": {
+        "clean": {
+          "$ref": "#/$defs/row"
+        },
+        "noisy": {
+          "$ref": "#/$defs/row"
+        }
+      }
+    },
+    "byNoise": {
+      "type": "object",
+      "required": ["none", "confusable", "label-split", "linebreak", "regroup"],
+      "additionalProperties": false,
+      "properties": {
+        "none": {
+          "$ref": "#/$defs/noiseRow"
+        },
+        "confusable": {
+          "$ref": "#/$defs/noiseRow"
+        },
+        "label-split": {
+          "$ref": "#/$defs/noiseRow"
+        },
+        "linebreak": {
+          "$ref": "#/$defs/noiseRow"
+        },
+        "regroup": {
+          "$ref": "#/$defs/noiseRow"
+        }
+      }
+    },
+    "byMention": {
+      "type": "object",
+      "required": ["labeled", "bare"],
+      "additionalProperties": false,
+      "properties": {
+        "labeled": {
+          "$ref": "#/$defs/row"
+        },
+        "bare": {
+          "$ref": "#/$defs/row"
+        }
+      }
+    },
+    "pairs": {
+      "type": "object",
+      "required": ["paired", "cleanRedacted", "lost", "lostRate"],
+      "additionalProperties": false,
+      "properties": {
+        "paired": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cleanRedacted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lost": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lostRate": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "required": ["passed", "failures"],
+      "additionalProperties": false,
+      "properties": {
+        "passed": {
+          "type": "boolean"
+        },
+        "failures": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["check", "required", "actual"],
+            "additionalProperties": false,
+            "properties": {
+              "check": {
+                "type": "string",
+                "minLength": 1
+              },
+              "required": {
+                "type": "number"
+              },
+              "actual": {
+                "type": ["number", "null"]
+              }
+            }
+          }
+        }
+      }
+    },
+    "leaks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["doc", "entity", "type", "outcome", "coverage", "variant", "mention", "noise"],
+        "additionalProperties": false,
+        "properties": {
+          "doc": {
+            "type": "string",
+            "minLength": 1
+          },
+          "entity": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "outcome": {
+            "enum": ["partial", "missed"]
+          },
+          "coverage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "variant": {
+            "enum": ["clean", "noisy", null]
+          },
+          "mention": {
+            "enum": ["labeled", "bare", null]
+          },
+          "noise": {
+            "type": "array",
+            "items": {
+              "enum": ["confusable", "label-split", "linebreak", "regroup"]
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "row": {
+      "type": "object",
+      "required": [
+        "entities",
+        "redacted",
+        "partial",
+        "missed",
+        "recall",
+        "recallInterval",
+        "charRecall"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "entities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "redacted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "partial": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recall": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "recallInterval": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        "charRecall": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "noiseRow": {
+      "type": "object",
+      "required": [
+        "entities",
+        "redacted",
+        "partial",
+        "missed",
+        "recall",
+        "recallInterval",
+        "charRecall",
+        "paired",
+        "cleanRedacted",
+        "lost",
+        "lostRate"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "entities": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "redacted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "partial": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "missed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recall": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "recallInterval": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          ]
+        },
+        "charRecall": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "paired": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cleanRedacted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lost": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "lostRate": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}

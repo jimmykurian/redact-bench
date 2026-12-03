@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmykurian/redact-bench/blob/main/schemas/prediction.schema.json",
+  "title": "redact-bench prediction",
+  "description": "One line of predictions.jsonl: the spans a redactor would remove from one document, in code points, or the error it ended in.",
+  "oneOf": [
+    {
+      "type": "object",
+      "required": ["id", "spans"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["start", "end"],
+            "additionalProperties": false,
+            "properties": {
+              "start": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "end": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "label": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "required": ["id", "error", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "error": {
+          "enum": [
+            "redactor-error",
+            "timeout",
+            "crashed",
+            "protocol",
+            "malformed-span",
+            "unalignable",
+            "length-mismatch",
+            "sentinel-in-text"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    }
+  ]
+}
