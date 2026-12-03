@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmykurian/redact-bench/blob/main/schemas/doctor.schema.json",
+  "title": "redact-bench doctor report",
+  "description": "What `redact-bench doctor --format json` prints: one check per line of the text output. It carries names, units and counts, never a probe value.",
+  "type": "object",
+  "required": ["format", "verdict", "redactor", "checks"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "verdict": {
+      "enum": ["PASS", "FAIL"]
+    },
+    "redactor": {
+      "type": "object",
+      "required": ["name", "version", "offsets", "mode"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": ["string", "null"]
+        },
+        "offsets": {
+          "enum": ["codepoint", "utf16", "utf8"]
+        },
+        "mode": {
+          "enum": ["spans", "redacted", "masked", "mixed", "none"]
+        }
+      }
+    },
+    "checks": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 5,
+      "items": {
+        "type": "object",
+        "required": ["name", "status", "detail"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "enum": ["handshake", "results", "offsets", "determinism", "latency"]
+          },
+          "status": {
+            "enum": ["PASS", "FAIL", "INFO"],
+            "description": "INFO for a check that judges nothing."
+          },
+          "detail": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

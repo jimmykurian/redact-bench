@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "verdict": "FAIL",
+  "redactor": {
+    "name": "lies-about-offsets",
+    "version": "0.3.1",
+    "offsets": "codepoint",
+    "mode": "spans"
+  },
+  "checks": [
+    {
+      "name": "handshake",
+      "status": "PASS",
+      "detail": "name lies-about-offsets, version 0.3.1, offsets codepoint, mode spans"
+    },
+    {
+      "name": "results",
+      "status": "PASS",
+      "detail": "16 of 16 answers are well formed, in range and alignable"
+    },
+    {
+      "name": "offsets",
+      "status": "FAIL",
+      "detail": "the offsets look like utf16, not the declared codepoint: 12 span(s) sit on a probe value read as utf16 and 10 read as codepoint; declare \"utf16\" or convert the offsets"
+    },
+    {
+      "name": "determinism",
+      "status": "PASS",
+      "detail": "every probe answered the same twice"
+    },
+    {
+      "name": "latency",
+      "status": "INFO",
+      "detail": "median 0.3 ms, slowest 4.2 ms (probe-large)"
+    }
+  ]
+}

@@ -91,8 +91,13 @@ export interface DoctorCheck {
   readonly detail: string;
 }
 
+/** The format of the JSON `doctor --format json` prints. */
+export const DOCTOR_FORMAT = 1;
+
 /** What doctor found. */
 export interface DoctorReport {
+  /** What the redactor declared at the handshake, and the mode its answers came in. */
+  readonly redactor: RedactorReady & { readonly mode: RunMode };
   readonly checks: readonly DoctorCheck[];
   readonly passed: boolean;
 }
@@ -235,7 +240,11 @@ export function diagnose(ready: RedactorReady, records: readonly ProbeRecord[]):
     checkDeterminism(records),
     checkLatency(records),
   ];
-  return { checks, passed: checks.every((check) => check.passed !== false) };
+  return {
+    redactor: { ...ready, mode: modeOf(records) },
+    checks,
+    passed: checks.every((check) => check.passed !== false),
+  };
 }
 
 /** One line per check, in words: `name: PASS; detail`, `name: FAIL; detail` or `name: detail`. */
@@ -246,4 +255,27 @@ export function doctorLines(report: DoctorReport): string[] {
     ),
     `verdict: ${report.passed ? "PASS" : "FAIL"}`,
   ];
+}
+
+function verdict(passed: boolean): "PASS" | "FAIL" {
+  return passed ? "PASS" : "FAIL";
+}
+
+/**
+ * Everything {@link doctorLines} shows, as JSON: two spaces, LF. A check that judges
+ * nothing has the status `INFO`.
+ */
+export function doctorJson(report: DoctorReport): string {
+  const { name, version, offsets, mode } = report.redactor;
+  const ordered = {
+    format: DOCTOR_FORMAT,
+    verdict: verdict(report.passed),
+    redactor: { name, version, offsets, mode },
+    checks: report.checks.map((check) => ({
+      name: check.name,
+      status: check.passed === null ? "INFO" : verdict(check.passed),
+      detail: check.detail,
+    })),
+  };
+  return `${JSON.stringify(ordered, null, 2)}\n`;
 }

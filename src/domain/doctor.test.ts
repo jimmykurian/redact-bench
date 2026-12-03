@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import {
   diagnose,
+  doctorJson,
   doctorLines,
   doctorProbes,
   LARGE_PROBE_SIZE,
@@ -276,6 +277,41 @@ describe("diagnose", () => {
     // Assert
     expect(report.passed).toBe(true);
     expect(performance.now() - before).toBeLessThan(2000);
+  });
+
+  it("carries in JSON everything the text shows, with INFO for a check that judges nothing", () => {
+    // Arrange
+    const report = diagnose(
+      READY,
+      records((probe) => answered(spansIn(probe, "utf16"))),
+    );
+
+    // Act
+    const text = doctorJson(report);
+    const parsed = JSON.parse(text) as {
+      checks: { name: string; status: string; detail: string }[];
+    };
+
+    // Assert
+    expect(Object.keys(parsed)).toEqual(["format", "verdict", "redactor", "checks"]);
+    expect(parsed).toMatchObject({
+      format: 1,
+      verdict: "FAIL",
+      redactor: { name: "my-redactor", version: "0.3.1", offsets: "codepoint", mode: "spans" },
+    });
+    expect(parsed.checks.map(({ name, status }) => `${name} ${status}`)).toEqual([
+      "handshake PASS",
+      "results PASS",
+      "offsets FAIL",
+      "determinism PASS",
+      "latency INFO",
+    ]);
+    const lines = doctorLines(report);
+    for (const [index, check] of parsed.checks.entries()) {
+      expect(lines[index]?.endsWith(check.detail)).toBe(true);
+    }
+    expect(text.endsWith("}\n")).toBe(true);
+    expect(text).not.toContain("\r");
   });
 
   it("writes every line without a probe value", () => {

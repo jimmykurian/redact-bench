@@ -38,6 +38,7 @@ describe("the schemas", () => {
     "prediction",
     "report",
     "run",
+    "doctor",
     "protocol-hello",
     "protocol-ready",
     "protocol-redact",
@@ -65,6 +66,7 @@ describe("the schemas", () => {
       ),
       ...validate(json("goldens/handmade-mixed.report.json"), schema("report")),
       ...validate(json("runs/handmade-mixed/run.json"), schema("run")),
+      ...validate(json("doctor/lies-about-offsets.doctor.json"), schema("doctor")),
       ...lines("goldens/node-regex.predictions.jsonl").flatMap((line) =>
         validate(line, schema("prediction")),
       ),
@@ -160,6 +162,25 @@ describe("the schemas", () => {
         return rest;
       },
       says: '$ must have "startedAt"',
+    },
+    {
+      name: "a doctor report with a status that is not a word it knows",
+      kind: "doctor",
+      value: () => {
+        const report = json("doctor/lies-about-offsets.doctor.json");
+        const [first, ...rest] = report.checks as Record<string, unknown>[];
+        return { ...report, checks: [{ ...first, status: "OK" }, ...rest] };
+      },
+      says: "$.checks[0].status must be one of",
+    },
+    {
+      name: "a doctor report with a check missing",
+      kind: "doctor",
+      value: () => {
+        const report = json("doctor/lies-about-offsets.doctor.json");
+        return { ...report, checks: (report.checks as unknown[]).slice(1) };
+      },
+      says: "$.checks must have at least 5 item(s)",
     },
     {
       name: "a ready message without offsets",

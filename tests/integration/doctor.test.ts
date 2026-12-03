@@ -1,5 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cli, double, fixture, inlineScript, NODE_EXAMPLE } from "../support/cli.js";
 
@@ -114,6 +115,52 @@ describe("doctor", () => {
     );
   });
 
+  it("prints the same findings as JSON with --format json, and keeps the exit code", async () => {
+    // Act
+    const text = await cli(["doctor", ...double("lies-about-offsets")]);
+    const json = await cli(["doctor", "--format", "json", ...double("lies-about-offsets")]);
+    const parsed = JSON.parse(json.stdout) as {
+      verdict: string;
+      redactor: object;
+      checks: { name: string; status: string; detail: string }[];
+    };
+
+    // Assert
+    expect(json.code).toBe(1);
+    expect(json.stderr).toBe("");
+    expect(parsed.verdict).toBe("FAIL");
+    expect(parsed.redactor).toEqual({
+      name: "lies-about-offsets",
+      version: "0.3.1",
+      offsets: "codepoint",
+      mode: "spans",
+    });
+    const shown = text.stdout.split("\n");
+    for (const check of parsed.checks.filter(({ name }) => name !== "latency")) {
+      const status = check.status === "INFO" ? "" : `${check.status}; `;
+      expect(shown).toContain(`${check.name}: ${status}${check.detail}`);
+    }
+    expect(parsed.checks.at(-1)).toMatchObject({ name: "latency", status: "INFO" });
+  });
+
+  it("prints JSON that matches the fixture, apart from the latency", async () => {
+    // Arrange
+    const fixed = JSON.parse(
+      readFileSync(fixture("doctor/lies-about-offsets.doctor.json"), "utf8"),
+    ) as { checks: { name: string }[] };
+
+    // Act
+    const json = await cli(["doctor", "--format", "json", ...double("lies-about-offsets")]);
+    const parsed = JSON.parse(json.stdout) as { checks: { name: string }[] };
+
+    // Assert
+    const withoutLatencyCheck = (report: { checks: { name: string }[] }) => ({
+      ...report,
+      checks: report.checks.filter(({ name }) => name !== "latency"),
+    });
+    expect(withoutLatencyCheck(parsed)).toEqual(withoutLatencyCheck(fixed));
+  });
+
   it("never judges recall: a redactor that finds nothing passes", async () => {
     // Act
     const result = await cli(["doctor", "--redactor", "noop"]);
@@ -164,6 +211,11 @@ describe("doctor", () => {
       says: "speaks protocol 1",
     },
     { name: "no redactor", argv: [], says: "No redactor was given" },
+    {
+      name: "the markdown format",
+      argv: ["--redactor", "noop", "--format", "markdown"],
+      says: "--format must be one of: text, json.",
+    },
     {
       name: "a flag doctor does not take",
       argv: ["--corpus", fixture("corpus-handmade"), "--redactor", "noop"],

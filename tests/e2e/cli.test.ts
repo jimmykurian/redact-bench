@@ -634,6 +634,7 @@ describe("the packed tarball", () => {
     expect(files).toContain("dist/adapters/worker-entry.js");
     expect(files).toContain("schemas/report.schema.json");
     expect(files).toContain("schemas/run.schema.json");
+    expect(files).toContain("schemas/doctor.schema.json");
     expect(files).toContain("schemas/protocol-ready.schema.json");
     expect(files).toContain("LICENSE");
     expect(files).toContain("README.md");
