@@ -32,16 +32,25 @@ function lines(path: string): Record<string, unknown>[] {
 }
 
 describe("the schemas", () => {
-  it.each(["manifest", "document", "prediction", "report"])(
-    "%s uses only keywords the validator checks",
-    (name) => {
-      // Act
-      const act = () => checkSchema(schema(name));
+  it.each([
+    "manifest",
+    "document",
+    "prediction",
+    "report",
+    "run",
+    "protocol-hello",
+    "protocol-ready",
+    "protocol-redact",
+    "protocol-result",
+    "protocol-error",
+    "protocol-bye",
+  ])("%s uses only keywords the validator checks", (name) => {
+    // Act
+    const act = () => checkSchema(schema(name));
 
-      // Assert
-      expect(act).not.toThrow();
-    },
-  );
+    // Assert
+    expect(act).not.toThrow();
+  });
 
   it("accept the fixtures and the goldens", () => {
     // Act
@@ -55,6 +64,16 @@ describe("the schemas", () => {
         validate(line, schema("prediction")),
       ),
       ...validate(json("goldens/handmade-mixed.report.json"), schema("report")),
+      ...validate(json("runs/handmade-mixed/run.json"), schema("run")),
+      ...lines("goldens/node-regex.predictions.jsonl").flatMap((line) =>
+        validate(line, schema("prediction")),
+      ),
+      ...["hello", "ready", "redact", "error", "bye"].flatMap((message) =>
+        validate(json(`protocol/${message}.json`), schema(`protocol-${message}`)),
+      ),
+      ...["spans", "redacted", "masked"].flatMap((mode) =>
+        validate(json(`protocol/result-${mode}.json`), schema("protocol-result")),
+      ),
     ];
 
     // Assert
@@ -117,6 +136,66 @@ describe("the schemas", () => {
       kind: "prediction",
       value: () => ({ id: "intake-000003", error: "exploded", message: "It broke." }),
       says: "$.error must be one of",
+    },
+    {
+      name: "a run with a key it should not have",
+      kind: "run",
+      value: () => ({ ...json("runs/handmade-mixed/run.json"), predictions: [] }),
+      says: '$ must not have "predictions"',
+    },
+    {
+      name: "a run with an unknown mode",
+      kind: "run",
+      value: () => {
+        const run = json("runs/handmade-mixed/run.json");
+        return { ...run, redactor: { ...(run.redactor as object), mode: "labels" } };
+      },
+      says: "$.redactor.mode must be one of",
+    },
+    {
+      name: "a run without its start time",
+      kind: "run",
+      value: () => {
+        const { startedAt: _, ...rest } = json("runs/handmade-mixed/run.json");
+        return rest;
+      },
+      says: '$ must have "startedAt"',
+    },
+    {
+      name: "a ready message without offsets",
+      kind: "protocol-ready",
+      value: () => ({ type: "ready", protocol: 1, name: "my-redactor" }),
+      says: '$ must have "offsets"',
+    },
+    {
+      name: "a ready message in another protocol",
+      kind: "protocol-ready",
+      value: () => ({ ...json("protocol/ready.json"), protocol: 2 }),
+      says: "$.protocol must be 1",
+    },
+    {
+      name: "a result with two modes",
+      kind: "protocol-result",
+      value: () => ({ ...json("protocol/result-spans.json"), masked: "####" }),
+      says: "$ matches 2 of the alternatives",
+    },
+    {
+      name: "a result with no mode",
+      kind: "protocol-result",
+      value: () => ({ type: "result", id: "intake-000003.noisy" }),
+      says: "$ matches none of the alternatives",
+    },
+    {
+      name: "a redacted result without its sentinel",
+      kind: "protocol-result",
+      value: () => ({ type: "result", id: "letter-000001", redacted: "Email" }),
+      says: "$ matches none of the alternatives",
+    },
+    {
+      name: "a redact message without text",
+      kind: "protocol-redact",
+      value: () => ({ type: "redact", id: "letter-000001" }),
+      says: '$ must have "text"',
     },
     {
       name: "a report with a key missing",

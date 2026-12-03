@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmykurian/redact-bench/blob/main/schemas/run.schema.json",
+  "title": "redact-bench run",
+  "description": "run.json of a run directory: the redactor, the corpus it ran on, counts, timing and the environment. It is the only file with wall-clock data.",
+  "type": "object",
+  "required": [
+    "format",
+    "corpus",
+    "redactor",
+    "documents",
+    "errors",
+    "timing",
+    "environment",
+    "startedAt"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "corpus": {
+      "type": "object",
+      "required": ["name", "digest"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "redactor": {
+      "type": "object",
+      "required": ["name", "version", "kind", "options", "offsets", "mode"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": ["string", "null"]
+        },
+        "kind": {
+          "enum": ["builtin", "adapter", "command"]
+        },
+        "options": {
+          "type": "object"
+        },
+        "offsets": {
+          "enum": ["codepoint", "utf16", "utf8"],
+          "description": "The unit the redactor declared. predictions.jsonl is always in code points."
+        },
+        "mode": {
+          "enum": ["spans", "redacted", "masked", "mixed", "none"],
+          "description": "The mode the results came in: mixed when they differ, none when every document errored."
+        }
+      }
+    },
+    "documents": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "errors": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "timing": {
+      "type": "object",
+      "required": ["totalMs", "p50Ms", "p95Ms"],
+      "additionalProperties": false,
+      "properties": {
+        "totalMs": {
+          "type": "number",
+          "minimum": 0
+        },
+        "p50Ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "p95Ms": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "environment": {
+      "type": "object",
+      "required": ["node", "platform", "arch"],
+      "additionalProperties": false,
+      "properties": {
+        "node": {
+          "type": "string",
+          "minLength": 1
+        },
+        "platform": {
+          "type": "string",
+          "minLength": 1
+        },
+        "arch": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "startedAt": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An ISO 8601 date and time."
+    }
+  }
+}

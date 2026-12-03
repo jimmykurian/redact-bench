@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmykurian/redact-bench/blob/main/schemas/protocol-bye.schema.json",
+  "title": "redact-bench protocol: bye",
+  "description": "A message of the process protocol (SPEC 7.2), one JSON object per line. Unknown fields are ignored. The last line redact-bench sends. It then closes stdin, and the redactor exits 0.",
+  "type": "object",
+  "required": ["type"],
+  "properties": {
+    "type": {
+      "const": "bye"
+    }
+  }
+}

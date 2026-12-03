@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmykurian/redact-bench/blob/main/schemas/protocol-error.schema.json",
+  "title": "redact-bench protocol: error",
+  "description": "A message of the process protocol (SPEC 7.2), one JSON object per line. Unknown fields are ignored. What a redactor sends instead of a result when it cannot redact a document.",
+  "type": "object",
+  "required": ["type", "id"],
+  "properties": {
+    "type": {
+      "const": "error"
+    },
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message": {
+      "type": "string"
+    }
+  }
+}
