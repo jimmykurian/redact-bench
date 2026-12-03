@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadCorpus } from "../app/load-corpus.js";
 import type { Storage } from "../app/ports.js";
@@ -47,6 +47,14 @@ export const fileStorage: Storage = {
     }
   },
   removeFiles: remove,
+  async exists(path) {
+    try {
+      await access(path);
+      return true;
+    } catch {
+      return false;
+    }
+  },
 };
 
 async function remove(dir: string, names: readonly string[]): Promise<void> {

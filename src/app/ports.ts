@@ -23,6 +23,8 @@ export interface Storage {
   readCorpus(dir: string): Promise<CorpusFiles>;
   /** Rejects with an `io` error that names the missing file. */
   readRun(dir: string): Promise<RunFiles>;
+  /** Whether a file or a directory is already at this path. */
+  exists(path: string): Promise<boolean>;
   /** Writes text files into a directory, creating it when needed. */
   writeFiles(dir: string, files: Readonly<Record<string, string>>): Promise<void>;
   /** Removes files from a directory. A file that is not there is not an error. */
