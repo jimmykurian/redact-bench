@@ -1,9 +1,12 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 import type { PackageInfo } from "../adapters/package-info.js";
+import type { CorpusPorts } from "../app/load-corpus.js";
 import type { USE_CASES } from "../app/use-cases.js";
 import { RedactBenchError } from "../domain/errors.js";
 import { EXIT_OK, exitCodeFor } from "./exit-codes.js";
+import { scoreCommand } from "./score.js";
+import { validateCommand } from "./validate.js";
 
 /** Every command, in the order SPEC 12 lists them. */
 export const COMMANDS = [
@@ -21,6 +24,15 @@ export const COMMANDS = [
 
 type Command = (typeof COMMANDS)[number];
 
+/** The commands that do their work in this pre-release. */
+export const IMPLEMENTED: readonly Command[] = ["validate", "score", "version"];
+
+/** What the CLI needs from the outside. */
+export interface CliContext {
+  readonly packageInfo: () => PackageInfo;
+  readonly ports: CorpusPorts;
+}
+
 /** Where the CLI writes. Each call is one line, without its newline. */
 export interface CliIo {
   stdout(line: string): void;
@@ -31,8 +43,8 @@ function isCommand(name: string): name is Command {
   return (COMMANDS as readonly string[]).includes(name);
 }
 
-function dispatch(argv: readonly string[], io: CliIo, packageInfo: () => PackageInfo): void {
-  const name = argv[0];
+async function dispatch(argv: readonly string[], io: CliIo, context: CliContext): Promise<number> {
+  const [name, ...rest] = argv;
   const list = COMMANDS.join(", ");
   if (name === undefined) {
     throw new RedactBenchError("usage", `No command was given. Use one of: ${list}.`);
@@ -44,24 +56,29 @@ function dispatch(argv: readonly string[], io: CliIo, packageInfo: () => Package
     );
   }
   if (name === "version") {
-    const info = packageInfo();
+    const info = context.packageInfo();
     io.stdout(`${info.name} ${info.version}`);
-    return;
+    return EXIT_OK;
   }
+  if (name === "validate") return validateCommand(rest, io, context.ports);
+  if (name === "score") return scoreCommand(rest, io, context.ports);
   throw new RedactBenchError(
     "not-implemented",
-    `The command "${name}" is not implemented in this pre-release. Only "version" works so far.`,
+    `The command "${name}" is not implemented in this pre-release. So far these work: ${IMPLEMENTED.join(", ")}.`,
   );
 }
 
 /**
- * Runs one command and returns its exit code. Errors go to stderr as one sentence each;
- * nothing is thrown.
+ * Runs one command and resolves to its exit code. Errors go to stderr as one sentence
+ * each; nothing is thrown.
  */
-export function runCli(argv: readonly string[], io: CliIo, packageInfo: () => PackageInfo): number {
+export async function runCli(
+  argv: readonly string[],
+  io: CliIo,
+  context: CliContext,
+): Promise<number> {
   try {
-    dispatch(argv, io, packageInfo);
-    return EXIT_OK;
+    return await dispatch(argv, io, context);
   } catch (error) {
     io.stderr(error instanceof Error ? error.message : String(error));
     return exitCodeFor(error);

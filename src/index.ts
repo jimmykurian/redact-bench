@@ -1,5 +1,19 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The public API of redact-bench: re-exports only, exactly the names SPEC 14 lists. Each
-// phase adds its exports here as it builds them; nothing in src/ imports this file.
-export {};
+// The public API (SPEC 14): re-exports only. The rest of the list arrives phase by phase.
+
+export { readCorpus } from "./adapters/storage.js";
+export type {
+  Corpus,
+  CorpusDocument,
+  Entity,
+  ValidationIssue,
+} from "./domain/corpus.js";
+export { validateCorpus } from "./domain/corpus-validate.js";
+export type { GateConfig } from "./domain/gate.js";
+export { evaluateGate } from "./domain/gate.js";
+export type { GateResult, Report } from "./domain/report.js";
+export type { Run } from "./domain/run.js";
+export type { ScoreOptions } from "./domain/scoring.js";
+export { scoreRun } from "./domain/scoring.js";
+export type { Span } from "./domain/spans.js";
