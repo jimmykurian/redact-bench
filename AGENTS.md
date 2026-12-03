@@ -33,7 +33,7 @@ same on Windows, macOS and Linux.
 
 ## Decisions already made (do not relitigate)
 
-- Node 22 or later, ESM only. One package, `redact-bench`, with one bin, `redact-bench`.
+- Node 22.13 or later, ESM only. One package, `redact-bench`, with one bin, `redact-bench`.
   TypeScript current stable with `strict`, `noUncheckedIndexedAccess`,
   `exactOptionalPropertyTypes`, `verbatimModuleSyntax` and `erasableSyntaxOnly`. Built with
   `tsc`; no bundler.
