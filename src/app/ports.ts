@@ -25,6 +25,8 @@ export interface Storage {
   readRun(dir: string): Promise<RunFiles>;
   /** Writes text files into a directory, creating it when needed. */
   writeFiles(dir: string, files: Readonly<Record<string, string>>): Promise<void>;
+  /** Removes files from a directory. A file that is not there is not an error. */
+  removeFiles(dir: string, names: readonly string[]): Promise<void>;
 }
 
 /** The digest of some bytes, as `sha256:` and 64 hex digits. */

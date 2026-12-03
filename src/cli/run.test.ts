@@ -19,6 +19,7 @@ const storage: Storage = {
   readCorpus: () => Promise.reject(new Error("not used")),
   readRun: () => Promise.reject(new Error("not used")),
   writeFiles: () => Promise.reject(new Error("not used")),
+  removeFiles: () => Promise.reject(new Error("not used")),
 };
 const unused = () => {
   throw new Error("not used");

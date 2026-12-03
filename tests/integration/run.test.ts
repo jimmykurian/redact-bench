@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -243,6 +243,57 @@ describe("bench", () => {
     expect(again.code).toBe(0);
     expect(runJson(out).redactor.name).toBe("noop");
     expect(JSON.parse(readFileSync(join(out, "report.json"), "utf8")).redactor.name).toBe("noop");
+  });
+
+  it("removes the report of an earlier bench when run writes a new run there", async () => {
+    // Arrange
+    const out = outDir();
+    await cli(["bench", ...CORPUS, "--out", out, ...NODE_EXAMPLE]);
+    writeFileSync(join(out, "notes.txt"), "kept\n");
+
+    // Act
+    const again = await cli(["run", ...CORPUS, "--out", out, "--redactor", "noop"]);
+
+    // Assert
+    expect(again.code).toBe(0);
+    expect(readdirSync(out).sort()).toEqual(["notes.txt", "predictions.jsonl", "run.json"]);
+  });
+
+  it("leaves no report beside a new run when bench cannot score it", async () => {
+    // Arrange
+    const out = outDir();
+    await cli(["bench", ...CORPUS, "--out", out, ...NODE_EXAMPLE]);
+
+    // Act: the type is not in the corpus, so the run is written and scoring exits 2.
+    const again = await cli([
+      "bench",
+      ...CORPUS,
+      "--out",
+      out,
+      "--types",
+      "IBAN",
+      "--redactor",
+      "noop",
+    ]);
+
+    // Assert
+    expect(again.code).toBe(2);
+    expect(readdirSync(out).sort()).toEqual(["predictions.jsonl", "run.json"]);
+    expect(runJson(out).redactor.name).toBe("noop");
+  });
+
+  it("keeps the earlier run and report when the new run cannot start", async () => {
+    // Arrange
+    const out = outDir();
+    await cli(["bench", ...CORPUS, "--out", out, ...NODE_EXAMPLE]);
+
+    // Act
+    const again = await cli(["bench", ...CORPUS, "--out", out, "--redactor", "nope"]);
+
+    // Assert
+    expect(again.code).toBe(2);
+    expect(readdirSync(out).sort()).toEqual(["predictions.jsonl", "report.json", "run.json"]);
+    expect(runJson(out).redactor.name).toBe("node-regex");
   });
 
   it.each([
