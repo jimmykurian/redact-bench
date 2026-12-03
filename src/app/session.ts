@@ -1,0 +1,210 @@
+// Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+// The supervisor (SPEC 7.1, 7.2): one redactor behind two timeouts and a restart budget,
+// whether it runs in a child process, in a worker thread or as a live object.
+
+import { RedactBenchError } from "../domain/errors.js";
+import type { RedactorReady } from "../domain/protocol.js";
+import {
+  describeRedactor,
+  type Redactor,
+  type RedactorResult,
+  type ResultMode,
+  readResult,
+} from "../domain/redactor.js";
+import type { ErrorKind } from "../domain/run.js";
+import { LinkFailure, type RedactorLink } from "./ports.js";
+
+/** The default of `--timeout`, in seconds. */
+export const DEFAULT_TIMEOUT_S = 30;
+/** The default of `--startup-timeout`, in seconds. */
+export const DEFAULT_STARTUP_TIMEOUT_S = 120;
+/** How many times one run starts a redactor again. One more exits 2. */
+export const MAX_RESTARTS = 3;
+// How long a redactor gets to end after `bye` before it is stopped.
+const CLOSE_GRACE_MS = 5000;
+
+/** The two timeouts, in milliseconds. */
+export interface Limits {
+  readonly timeoutMs: number;
+  readonly startupTimeoutMs: number;
+}
+
+/** What one document got: a result in one mode, or the error it ends in (SPEC 7.4). */
+export type SessionAnswer =
+  | { readonly ok: true; readonly mode: ResultMode; readonly result: RedactorResult }
+  | {
+      readonly ok: false;
+      readonly error: ErrorKind;
+      /** A sentence without text or values, for `predictions.jsonl`. */
+      readonly message: string;
+      /** What the redactor itself said, for the terminal only. */
+      readonly detail?: string;
+    };
+
+/** A started redactor. */
+export interface RedactorSession {
+  /** What the redactor declared when it last started. */
+  ready(): RedactorReady;
+  /** Never rejects for one bad document; rejects when the run cannot go on. */
+  redact(id: string, text: string): Promise<SessionAnswer>;
+  close(): Promise<void>;
+}
+
+type Settled<T> = { readonly done: true; readonly value: T } | { readonly done: false };
+
+function seconds(ms: number): string {
+  const value = ms / 1000;
+  return `${value} second${value === 1 ? "" : "s"}`;
+}
+
+/** Waits for a promise for at most `ms`. A promise that settles later is ignored. */
+async function within<T>(promise: Promise<T>, ms: number): Promise<Settled<T>> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const expired = new Promise<Settled<T>>((resolve) => {
+    timer = setTimeout(() => resolve({ done: false }), ms);
+  });
+  promise.catch(() => undefined);
+  try {
+    return await Promise.race([promise.then((value) => ({ done: true as const, value })), expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function notReady(limits: Limits): RedactBenchError {
+  return new RedactBenchError(
+    "redactor-failed",
+    `The redactor was not ready within ${seconds(limits.startupTimeoutMs)}; check that it starts, or raise --startup-timeout.`,
+  );
+}
+
+function checked(raw: unknown): SessionAnswer {
+  const read = readResult(raw);
+  return read.ok ? read : { ok: false, error: read.error, message: read.message };
+}
+
+function timedOut(limits: Limits): SessionAnswer {
+  return {
+    ok: false,
+    error: "timeout",
+    message: `No result arrived within ${seconds(limits.timeoutMs)}.`,
+  };
+}
+
+function refused(detail: string): SessionAnswer {
+  return {
+    ok: false,
+    error: "redactor-error",
+    message: "The redactor answered this document with an error.",
+    ...(detail === "" ? {} : { detail }),
+  };
+}
+
+async function startLink(link: RedactorLink, limits: Limits): Promise<RedactorReady> {
+  let started: Settled<RedactorReady>;
+  try {
+    started = await within(link.start(), limits.startupTimeoutMs);
+  } catch (error) {
+    await link.stop();
+    throw error;
+  }
+  if (started.done) return started.value;
+  await link.stop();
+  throw notReady(limits);
+}
+
+/**
+ * Starts a redactor behind a link and supervises it. After a `timeout`, `crashed` or
+ * `protocol` error the redactor is stopped, and started again before the next document;
+ * a fourth restart rejects with a `redactor-failed` error.
+ */
+export async function superviseLink(link: RedactorLink, limits: Limits): Promise<RedactorSession> {
+  let ready = await startLink(link, limits);
+  let down = false;
+  let restarts = 0;
+
+  async function broken(answer: SessionAnswer): Promise<SessionAnswer> {
+    await link.stop();
+    down = true;
+    return answer;
+  }
+
+  return {
+    ready: () => ready,
+    async redact(id, text) {
+      if (down) {
+        if (restarts === MAX_RESTARTS) {
+          throw new RedactBenchError(
+            "redactor-failed",
+            `The redactor "${ready.name}" needed a fourth restart in one run: ${MAX_RESTARTS + 1} documents ended in a timeout, a crash or a protocol error; fix the redactor and run again.`,
+          );
+        }
+        restarts += 1;
+        ready = await startLink(link, limits);
+        down = false;
+      }
+      try {
+        const reply = await within(link.request(id, text), limits.timeoutMs);
+        if (!reply.done) return await broken(timedOut(limits));
+        if (reply.value.kind === "error") return refused(reply.value.message);
+        const answer = checked(reply.value.result);
+        return !answer.ok && answer.error === "protocol" ? await broken(answer) : answer;
+      } catch (error) {
+        if (!(error instanceof LinkFailure)) throw error;
+        return await broken({ ok: false, error: error.kind, message: error.message });
+      }
+    },
+    async close() {
+      if (down) return;
+      down = true;
+      const closed = await within(link.close(), CLOSE_GRACE_MS);
+      if (!closed.done) await link.stop();
+    },
+  };
+}
+
+/**
+ * Supervises a live object in the caller's thread. The timeout bounds a result that
+ * arrives as a promise; a synchronous `redact` that never returns cannot be interrupted.
+ */
+export async function superviseObject(
+  redactor: Redactor,
+  limits: Limits,
+): Promise<RedactorSession> {
+  const described = describeRedactor(redactor);
+  if (!described.ok) throw new RedactBenchError("usage", `The redactor ${described.message}`);
+  const { ready } = described;
+  let started: Settled<void>;
+  try {
+    started = await within(
+      Promise.resolve().then(() => redactor.init?.()),
+      limits.startupTimeoutMs,
+    );
+  } catch (error) {
+    if (error instanceof RedactBenchError) throw error;
+    throw new RedactBenchError(
+      "redactor-failed",
+      `The redactor "${ready.name}" failed in init: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  if (!started.done) throw notReady(limits);
+
+  return {
+    ready: () => ready,
+    async redact(_id, text) {
+      try {
+        const reply = await within(
+          Promise.resolve().then(() => redactor.redact(text)),
+          limits.timeoutMs,
+        );
+        return reply.done ? checked(reply.value) : timedOut(limits);
+      } catch (error) {
+        return refused(error instanceof Error ? error.message : String(error));
+      }
+    },
+    async close() {
+      await redactor.close?.();
+    },
+  };
+}
