@@ -28,6 +28,24 @@ function node(script: string, args: readonly string[], cwd: string) {
   return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
+const handmade = ["--corpus", join(fixtures, "corpus-handmade")];
+const doubles = join(fixtures, "redactors");
+const nodeExample = ["--", "node", join("examples", "node-regex", "redactor.mjs")];
+// The Python example runs only where `python3` exists.
+const python =
+  spawnSync("python3", ["--version"], { encoding: "utf8" }).status === 0 ? "python3" : undefined;
+
+function readJson(path: string): Record<string, unknown> {
+  return JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
+}
+
+function predictionLines(dir: string): Record<string, unknown>[] {
+  return readFileSync(join(dir, "predictions.jsonl"), "utf8")
+    .trimEnd()
+    .split("\n")
+    .map((line) => JSON.parse(line) as Record<string, unknown>);
+}
+
 // npm is a .cmd shim on Windows, which only starts through a shell.
 function npm(args: readonly string[], cwd: string) {
   const quoted = windows ? args.map((arg) => `"${arg}"`) : [...args];
@@ -61,7 +79,7 @@ describe("the built CLI", () => {
     expect(result.status).toBe(2);
     expect(result.stdout).toBe("");
     expect(result.stderr).toBe(
-      'The command "generate" is not implemented in this pre-release. So far these work: validate, score, version.\n',
+      'The command "generate" is not implemented in this pre-release. So far these work: validate, run, score, bench, doctor, version.\n',
     );
   });
 
@@ -130,6 +148,361 @@ describe("the built CLI", () => {
   });
 });
 
+describe("the built CLI, with redactors", () => {
+  const cli = join(root, "dist", "cli", "main.js");
+  const work = mkdtempSync(join(tmpdir(), "redact-bench-e2e-run-"));
+  afterAll(() => rmSync(work, { recursive: true, force: true }));
+
+  it("benches the Node example into redact-bench-out/ in the current directory, and exits 0", () => {
+    // Arrange: the acceptance line of Phase 2, run from a copy of the example's folder.
+    const cwd = mkdtempSync(join(work, "cwd-"));
+    const example = join(root, "examples", "node-regex", "redactor.mjs");
+
+    // Act
+    const result = node(cli, ["bench", ...handmade, "--", "node", example], cwd);
+
+    // Assert
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toMatch(/^verdict: PASS\nredactor: node-regex 1\.0\.0\n/);
+    expect(readdirSync(join(cwd, "redact-bench-out")).sort()).toEqual([
+      "predictions.jsonl",
+      "report.json",
+      "run.json",
+    ]);
+    expect(readFileSync(join(cwd, "redact-bench-out", "predictions.jsonl"), "utf8")).toBe(
+      readFileSync(join(fixtures, "goldens", "node-regex.predictions.jsonl"), "utf8"),
+    );
+  });
+
+  it("benches the example by the relative path the README gives", () => {
+    // Act
+    const result = node(
+      cli,
+      ["bench", ...handmade, "--out", join(work, "relative"), ...nodeExample],
+      root,
+    );
+
+    // Assert
+    expect(result.status).toBe(0);
+    expect(readJson(join(work, "relative", "run.json")).redactor).toMatchObject({
+      name: "node-regex",
+      kind: "command",
+      offsets: "utf16",
+    });
+  });
+
+  it.skipIf(python === undefined)(
+    "gives the same report with the Python example, including on the astral document",
+    () => {
+      // Arrange
+      const example = join(root, "examples", "python-regex", "redactor.py");
+      const out = { node: join(work, "node"), python: join(work, "python") };
+
+      // Act
+      const viaNode = node(
+        cli,
+        ["bench", ...handmade, "--out", out.node, "--format", "json", ...nodeExample],
+        root,
+      );
+      const viaPython = node(
+        cli,
+        [
+          "bench",
+          ...handmade,
+          "--out",
+          out.python,
+          "--format",
+          "json",
+          "--",
+          python ?? "",
+          example,
+        ],
+        root,
+      );
+
+      // Assert: the two declare different units, and the reports differ only in the name.
+      const { redactor: nodeRedactor, ...nodeReport } = JSON.parse(viaNode.stdout);
+      const { redactor: pythonRedactor, ...pythonReport } = JSON.parse(viaPython.stdout);
+      expect(viaPython.stderr).toBe("");
+      expect(viaPython.status).toBe(0);
+      expect(pythonReport).toEqual(nodeReport);
+      expect(nodeRedactor.name).toBe("node-regex");
+      expect(pythonRedactor.name).toBe("python-regex");
+      expect(readJson(join(out.python, "run.json")).redactor).toMatchObject({
+        offsets: "codepoint",
+      });
+      expect(readJson(join(out.node, "run.json")).redactor).toMatchObject({ offsets: "utf16" });
+      expect(predictionLines(out.python)).toEqual(predictionLines(out.node));
+      expect(predictionLines(out.python)[0]).toEqual({
+        id: "letter-000001",
+        spans: [{ start: 6, end: 17, label: "SSN" }],
+      });
+    },
+  );
+
+  it.skipIf(python === undefined)("passes doctor with the Python example", () => {
+    // Act
+    const result = node(
+      cli,
+      ["doctor", "--", python ?? "", join("examples", "python-regex", "redactor.py")],
+      root,
+    );
+
+    // Assert
+    expect(result.stdout).toContain(
+      "handshake: PASS; name python-regex, version 1.0.0, offsets codepoint, mode spans\n",
+    );
+    expect(result.stdout).toContain(
+      "offsets: PASS; 12 span(s) sit on a probe value read as codepoint\n",
+    );
+    expect(result.status).toBe(0);
+  });
+
+  it("names the real unit of the double that lies about its offsets", () => {
+    // Act
+    const result = node(
+      cli,
+      ["doctor", "--", "node", join(doubles, "lies-about-offsets.mjs")],
+      root,
+    );
+
+    // Assert
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(
+      "offsets: FAIL; the offsets look like utf16, not the declared codepoint",
+    );
+    expect(result.stdout).toMatch(/verdict: FAIL\n$/);
+  });
+
+  it("runs a built-in redactor in the worker thread", () => {
+    // Act
+    const out = join(work, "baseline");
+    const result = node(
+      cli,
+      ["bench", ...handmade, "--out", out, "--format", "json", "--redactor", "regex-baseline"],
+      root,
+    );
+
+    // Assert
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(readJson(join(out, "run.json")).redactor).toEqual({
+      name: "regex-baseline",
+      version: manifest.version,
+      kind: "builtin",
+      options: {},
+      offsets: "utf16",
+      mode: "spans",
+    });
+    expect(JSON.parse(result.stdout).summary.errors).toBe(0);
+  });
+
+  it("gives noop recall 0 and redact-all recall 1 through the worker thread", () => {
+    // Act
+    const floor = node(
+      cli,
+      ["bench", ...handmade, "--out", join(work, "noop"), "--format", "json", "--redactor", "noop"],
+      root,
+    );
+    const ceiling = node(
+      cli,
+      [
+        "bench",
+        ...handmade,
+        "--out",
+        join(work, "all"),
+        "--format",
+        "json",
+        "--redactor",
+        "redact-all",
+      ],
+      root,
+    );
+
+    // Assert
+    expect(JSON.parse(floor.stdout).summary).toMatchObject({ recall: 0, overRedaction: 0 });
+    expect(JSON.parse(ceiling.stdout).summary).toMatchObject({ recall: 1, overRedaction: 1 });
+  });
+
+  it.each(["openredaction", "redactpii"])(
+    "runs %s in the worker thread and records its version",
+    (name) => {
+      // Act
+      const out = join(work, name);
+      const result = node(cli, ["run", ...handmade, "--out", out, "--redactor", name], root);
+
+      // Assert
+      expect(result.stderr).toBe("");
+      expect(result.status).toBe(0);
+      expect(readJson(join(out, "run.json"))).toMatchObject({
+        errors: 0,
+        redactor: {
+          name,
+          kind: "builtin",
+          version: expect.stringMatching(/^[0-9]+\.[0-9]+\.[0-9]+$/),
+        },
+      });
+    },
+  );
+
+  it("records timeout for the documents the hanging double hangs on, and the run still finishes", () => {
+    // Act
+    const out = join(work, "hangs");
+    const result = node(
+      cli,
+      [
+        "run",
+        ...handmade,
+        "--out",
+        out,
+        "--timeout",
+        "1",
+        "--",
+        "node",
+        join(doubles, "hangs.mjs"),
+        "intake-000003",
+      ],
+      root,
+    );
+
+    // Assert
+    expect(result.status).toBe(0);
+    expect(predictionLines(out).map((line) => line.error ?? "spans")).toEqual([
+      "spans",
+      "spans",
+      "timeout",
+      "timeout",
+      "spans",
+    ]);
+  });
+
+  it("exits 2 when the hanging double needs a fourth restart", () => {
+    // Act
+    const result = node(
+      cli,
+      [
+        "run",
+        ...handmade,
+        "--out",
+        join(work, "hangs-all"),
+        "--timeout",
+        "0.5",
+        "--",
+        "node",
+        join(doubles, "hangs.mjs"),
+      ],
+      root,
+    );
+
+    // Assert
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toMatch(/^The redactor "hangs" needed a fourth restart in one run/);
+  });
+
+  it("stops an adapter whose synchronous redact never returns, and the run still finishes", () => {
+    // Act: the adapter hangs on the three documents that name the facility.
+    const out = join(work, "sync-hang");
+    const result = node(
+      cli,
+      [
+        "run",
+        ...handmade,
+        "--out",
+        out,
+        "--timeout",
+        "1",
+        "--adapter",
+        join(doubles, "sync-hang-adapter.mjs"),
+        "--opt",
+        "contains=Lakeshore",
+      ],
+      root,
+    );
+
+    // Assert
+    expect(result.status).toBe(0);
+    expect(predictionLines(out).map((line) => line.error ?? "spans")).toEqual([
+      "spans",
+      "spans",
+      "timeout",
+      "timeout",
+      "timeout",
+    ]);
+    expect(readJson(join(out, "run.json")).redactor).toMatchObject({
+      name: "sync-hang-adapter",
+      kind: "adapter",
+      options: { contains: "Lakeshore" },
+    });
+  });
+
+  it("exits 2 when that adapter needs a fourth restart", () => {
+    // Act
+    const result = node(
+      cli,
+      [
+        "run",
+        ...handmade,
+        "--out",
+        join(work, "sync-hang-all"),
+        "--timeout",
+        "0.5",
+        "--adapter",
+        join(doubles, "sync-hang-adapter.mjs"),
+      ],
+      root,
+    );
+
+    // Assert
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(
+      /^The redactor "sync-hang-adapter" needed a fourth restart in one run/,
+    );
+  });
+
+  it("exits 2 for an option the redactor does not list, raised in the worker thread", () => {
+    // Act
+    const result = node(cli, ["doctor", "--redactor", "redactpii", "--opt", "apiKey=x"], root);
+
+    // Assert
+    expect(result.status).toBe(2);
+    expect(result.stderr).toBe(
+      'The redactor "redactpii" has no option "apiKey"; its options are: aggressive, rules.\n',
+    );
+  });
+
+  it("keeps what an adapter prints on stdout out of the report", () => {
+    // Arrange
+    const adapter = join(work, "chatty-adapter.mjs");
+    writeFileSync(
+      adapter,
+      'export default { name: "chatty", redact: (text) => { console.log("loading"); return { spans: [] }; } };\n',
+    );
+
+    // Act
+    const result = node(
+      cli,
+      [
+        "bench",
+        ...handmade,
+        "--out",
+        join(work, "chatty"),
+        "--format",
+        "json",
+        "--adapter",
+        adapter,
+      ],
+      root,
+    );
+
+    // Assert
+    expect(result.status).toBe(0);
+    expect(JSON.parse(result.stdout).redactor.name).toBe("chatty");
+    expect(result.stderr).toContain("loading");
+  });
+});
+
 describe("the packed tarball", () => {
   const project = mkdtempSync(join(tmpdir(), "redact-bench-e2e-"));
   afterAll(() => rmSync(project, { recursive: true, force: true }));
@@ -177,6 +550,55 @@ describe("the packed tarball", () => {
     expect(result.stdout).toContain("gate recall: FAIL; required 50.0%, actual 33.3%\n");
   });
 
+  it("exits 2 and names the install command when an optional peer is missing", () => {
+    // Arrange: the temp project has redact-bench and nothing else.
+    const installed = join(project, "node_modules", "redact-bench");
+    const cli = join(installed, "dist", "cli", "main.js");
+
+    // Act
+    const results = [
+      ["openredaction", "@openredaction/core@2.0.2"],
+      ["redactpii", "@redactpii/node@1.0.19"],
+    ].map(([name, install]) => ({
+      install,
+      name,
+      ...node(
+        cli,
+        ["bench", ...handmade, "--out", join(project, "out"), "--redactor", name ?? ""],
+        project,
+      ),
+    }));
+
+    // Assert
+    for (const { name, install, status, stdout, stderr } of results) {
+      expect(status).toBe(2);
+      expect(stdout).toBe("");
+      expect(stderr).toBe(
+        `The redactor "${name}" needs the optional package ${install?.replace(/@[0-9.]+$/, "")}, which is not installed; install it with "npm install ${install}".\n`,
+      );
+    }
+  });
+
+  it("runs a built-in redactor in the worker thread of the installed package", () => {
+    // Arrange
+    const installed = join(project, "node_modules", "redact-bench");
+
+    // Act
+    const result = node(
+      join(installed, "dist", "cli", "main.js"),
+      ["bench", ...handmade, "--redactor", "regex-baseline"],
+      project,
+    );
+
+    // Assert
+    expect(result.status).toBe(0);
+    expect(readdirSync(join(project, "redact-bench-out")).sort()).toEqual([
+      "predictions.jsonl",
+      "report.json",
+      "run.json",
+    ]);
+  });
+
   it("exports the public API that exists so far", async () => {
     // Arrange
     const installed = join(project, "node_modules", "redact-bench");
@@ -187,8 +609,10 @@ describe("the packed tarball", () => {
 
     // Assert
     expect(Object.keys(api).sort()).toEqual([
+      "builtinRedactor",
       "evaluateGate",
       "readCorpus",
+      "runRedactor",
       "scoreRun",
       "validateCorpus",
     ]);
@@ -207,7 +631,10 @@ describe("the packed tarball", () => {
     expect(files).toContain("dist/index.js");
     expect(files).toContain("dist/index.d.ts");
     expect(files).toContain("dist/cli/main.js");
+    expect(files).toContain("dist/adapters/worker-entry.js");
     expect(files).toContain("schemas/report.schema.json");
+    expect(files).toContain("schemas/run.schema.json");
+    expect(files).toContain("schemas/protocol-ready.schema.json");
     expect(files).toContain("LICENSE");
     expect(files).toContain("README.md");
     expect(files.filter((name) => name.includes(".test."))).toEqual([]);
