@@ -1,6 +1,8 @@
 # redact-bench
 
-> **Pre-release.** Nothing is published to npm yet, and only `redact-bench version` works.
+> **Pre-release.** Nothing is published to npm yet. So far `redact-bench validate` checks
+> a corpus, `redact-bench score` scores a run directory against it, and `redact-bench
+> version` prints the version; the generator and the redactor runners are not built yet.
 > The tool is being built in phases; [docs/SPEC.md](docs/SPEC.md) says what it will do and
 > [docs/PLAN.md](docs/PLAN.md) says in what order.
 

@@ -21,3 +21,5 @@ Copy [0000-template.md](0000-template.md), take the next number, and add a row h
 | [0003](0003-the-baseline-records-its-scope.md) | Accepted | The baseline file records the scope it was taken with |
 | [0004](0004-the-lockfile-comes-from-a-public-runner.md) | Accepted | `pnpm-lock.yaml` is resolved by the `lock` workflow, not on a developer machine |
 | [0005](0005-the-node-floor-the-tests-run-on.md) | Accepted | The supported Node floor is 22.13, the oldest the tests run on |
+| [0006](0006-a-small-schema-validator-in-scripts.md) | Accepted | `task lint:schemas` uses a small validator in `scripts/`, not a dependency |
+| [0007](0007-score-refuses-a-type-the-corpus-does-not-have.md) | Accepted | `--types` naming a type no entity has exits 2 |

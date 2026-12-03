@@ -67,27 +67,27 @@ tarball, installed into a temp directory, runs `redact-bench version`.
 
 ## Phase 1: text, corpus format, scoring
 
-- [ ] `domain`: code points, the three offset units and conversion both ways, significant
+- [x] `domain`: code points, the three offset units and conversion both ways, significant
       characters (SPEC 4). Property tests: round trips, and every invalid offset rejected
-- [ ] `domain`: span sets, union, coverage
-- [ ] Corpus types, loader and validator (SPEC 5); the `validate` command. The serializer
+- [x] `domain`: span sets, union, coverage
+- [x] Corpus types, loader and validator (SPEC 5); the `validate` command. The serializer
       for `documents.jsonl` in `domain`; the digest port, implemented with `node:crypto`;
       the digest check in the loader
-- [ ] Fixtures: `corpus-spec-example` (only the SPEC 5 document) with a hand-written run
+- [x] Fixtures: `corpus-spec-example` (only the SPEC 5 document) with a hand-written run
       directory holding the SPEC 6.3 spans; `corpus-handmade` (a document with an astral
       character, one with a discontinuous entity, one clean and noisy pair, one with no
       entities) with hand-written run directories; one small invalid corpus per
       validation rule
-- [ ] Run directory reader (SPEC 10.1): `run.json` and `predictions.jsonl`, including
+- [x] Run directory reader (SPEC 10.1): `run.json` and `predictions.jsonl`, including
       error lines
-- [ ] Scoring (SPEC 6.1, 6.2) and the Wilson interval. SPEC 6.3 is a test with the SPEC's
+- [x] Scoring (SPEC 6.1, 6.2) and the Wilson interval. SPEC 6.3 is a test with the SPEC's
       numbers. The invariants in SPEC 6.5 are property tests
-- [ ] Breakdowns (SPEC 6.4): type, variant, noise, mention, pairs
-- [ ] `score` with `--format json|text`, `--types`, `--min-recall`, `--min-precision`,
+- [x] Breakdowns (SPEC 6.4): type, variant, noise, mention, pairs
+- [x] `score` with `--format json|text`, `--types`, `--min-recall`, `--min-precision`,
       `--max-errors`, `--out`; exit codes. `report.json` has every key of SPEC 10.2 in
       the documented order from this phase on: `gate` holds the `recall`, `precision` and
       `errors` checks, and `leaks` is capped at the default
-- [ ] Schemas for the manifest, a document, a prediction and the report;
+- [x] Schemas for the manifest, a document, a prediction and the report;
       `task lint:schemas`
 
 Acceptance: `redact-bench score` on `corpus-spec-example` with its hand-written run
