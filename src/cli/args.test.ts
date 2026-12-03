@@ -2,7 +2,14 @@
 
 import { describe, expect, it } from "vitest";
 import { RedactBenchError } from "../domain/errors.js";
-import { choiceFlag, countFlag, type FlagSpec, ratioFlag, readFlags } from "./args.js";
+import {
+  choiceFlag,
+  countFlag,
+  type FlagSpec,
+  ratioFlag,
+  readArguments,
+  readFlags,
+} from "./args.js";
 
 const SPEC: FlagSpec = {
   usage: "redact-bench score --corpus C --run DIR [--format F]",
@@ -109,5 +116,48 @@ describe("typed flags", () => {
 
     // Assert
     expect(error.message).toContain("--format must be one of: text, json.");
+  });
+});
+
+describe("readArguments", () => {
+  const WITH_COMMAND: FlagSpec = {
+    usage: "redact-bench run --corpus C <redactor> --out DIR",
+    flags: ["corpus", "out"],
+    repeated: ["opt"],
+    command: true,
+  };
+
+  it("collects a repeated flag in the order given", () => {
+    // Act
+    const parsed = readArguments(["--opt", "a=1", "--corpus", "c", "--opt=b=2"], WITH_COMMAND);
+
+    // Assert
+    expect(parsed).toEqual({ flags: { corpus: "c" }, repeated: { opt: ["a=1", "b=2"] } });
+  });
+
+  it("splits off the command after the first --", () => {
+    // Act
+    const parsed = readArguments(
+      ["--corpus", "c", "--", "node", "r.mjs", "--out", "x"],
+      WITH_COMMAND,
+    );
+
+    // Assert
+    expect(parsed).toEqual({
+      flags: { corpus: "c" },
+      repeated: {},
+      command: ["node", "r.mjs", "--out", "x"],
+    });
+  });
+
+  it("refuses -- on a command that takes no redactor", () => {
+    // Arrange
+    const plain: FlagSpec = { usage: "redact-bench validate --corpus C", flags: ["corpus"] };
+
+    // Act
+    const act = () => readArguments(["--corpus", "c", "--", "node"], plain);
+
+    // Assert
+    expect(act).toThrow(/Usage: redact-bench validate/);
   });
 });

@@ -20,8 +20,16 @@ const storage: Storage = {
   readRun: () => Promise.reject(new Error("not used")),
   writeFiles: () => Promise.reject(new Error("not used")),
 };
-const ports = { storage, digest: () => "sha256:unused" };
-const info = { packageInfo: () => ({ name: "redact-bench", version: "9.9.9" }), ports };
+const unused = () => {
+  throw new Error("not used");
+};
+const ports = {
+  storage,
+  digest: () => "sha256:unused",
+  surroundings: { now: unused, startedAt: unused, environment: unused },
+};
+const links = { inProcess: unused, command: unused };
+const info = { packageInfo: () => ({ name: "redact-bench", version: "9.9.9" }), ports, links };
 
 describe("runCli", () => {
   it("lists the ten commands of SPEC 12 in order", () => {
@@ -66,7 +74,7 @@ describe("runCli", () => {
       expect(code).toBe(2);
       expect(out).toEqual([]);
       expect(err).toEqual([
-        `The command "${name}" is not implemented in this pre-release. So far these work: validate, score, version.`,
+        `The command "${name}" is not implemented in this pre-release. So far these work: validate, run, score, bench, doctor, version.`,
       ]);
     },
   );
@@ -98,6 +106,7 @@ describe("runCli", () => {
     const { io, err } = capture();
     const broken = {
       ports,
+      links,
       packageInfo: () => {
         throw new Error("The package.json beside redact-bench has no name or version.");
       },

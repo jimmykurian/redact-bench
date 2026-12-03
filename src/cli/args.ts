@@ -16,6 +16,19 @@ export interface FlagSpec {
   readonly later?: readonly string[];
   /** Flags that must be given. */
   readonly required?: readonly string[];
+  /** Flags that may be given more than once. */
+  readonly repeated?: readonly string[];
+  /** Whether a redactor command may follow `--`. */
+  readonly command?: boolean;
+}
+
+/** Everything a command line holds. */
+export interface Arguments {
+  readonly flags: Flags;
+  /** The values of each repeated flag, in the order given. */
+  readonly repeated: Readonly<Record<string, readonly string[]>>;
+  /** The argument vector after `--`, when there is one. */
+  readonly command?: readonly string[];
 }
 
 /** The value of each flag that was given. */
@@ -27,6 +40,18 @@ function usage(spec: FlagSpec, message: string): RedactBenchError {
 
 /** Parses `--flag value` and `--flag=value` pairs. Throws a usage error on anything else. */
 export function readFlags(argv: readonly string[], spec: FlagSpec): Flags {
+  return readArguments(argv, spec).flags;
+}
+
+/**
+ * Parses the flags of a command, its repeated flags, and the redactor command after
+ * `--` when the command takes one. Throws a usage error on anything else.
+ */
+export function readArguments(all: readonly string[], spec: FlagSpec): Arguments {
+  const split = spec.command === true ? all.indexOf("--") : -1;
+  const argv = split === -1 ? all : all.slice(0, split);
+  const command = split === -1 ? undefined : all.slice(split + 1);
+  const known = [...spec.flags, ...(spec.repeated ?? [])];
   for (const token of argv) {
     if (!token.startsWith("-")) continue;
     const name = token.replace(/^--/, "").split("=", 1)[0] ?? "";
@@ -36,15 +61,20 @@ export function readFlags(argv: readonly string[], spec: FlagSpec): Flags {
         `The flag --${name} is not implemented in this pre-release; leave it out for now.`,
       );
     }
-    if (!token.startsWith("--") || !spec.flags.includes(name)) {
+    if (!token.startsWith("--") || !known.includes(name)) {
       throw usage(spec, `"${token.split("=", 1)[0]}" is not a flag of this command.`);
     }
   }
-  let values: Record<string, string | boolean | undefined>;
+  let values: Record<string, string | boolean | (string | boolean)[] | undefined>;
   try {
     ({ values } = parseArgs({
       args: [...argv],
-      options: Object.fromEntries(spec.flags.map((flag) => [flag, { type: "string" as const }])),
+      options: Object.fromEntries(
+        known.map((flag) => [
+          flag,
+          { type: "string" as const, multiple: spec.repeated?.includes(flag) === true },
+        ]),
+      ),
       strict: true,
       allowPositionals: false,
     }));
@@ -52,13 +82,31 @@ export function readFlags(argv: readonly string[], spec: FlagSpec): Flags {
     throw usage(spec, "The flags could not be read: give each flag once, followed by its value.");
   }
   const flags: Record<string, string> = {};
+  const repeated: Record<string, string[]> = {};
   for (const [name, value] of Object.entries(values)) {
     if (typeof value === "string") flags[name] = value;
+    if (Array.isArray(value)) repeated[name] = value.map(String);
   }
   for (const name of spec.required ?? []) {
     if (flags[name] === undefined) throw usage(spec, `The flag --${name} is required.`);
   }
-  return flags;
+  return { flags, repeated, ...(command === undefined ? {} : { command }) };
+}
+
+/** A flag that holds a number of seconds above zero, or `undefined` when it was not given. */
+export function secondsFlag(flags: Flags, name: string, spec: FlagSpec): number | undefined {
+  const text = flags[name];
+  if (text === undefined) return undefined;
+  const value = Number(text);
+  if (text.trim() === "" || !Number.isFinite(value) || value <= 0) {
+    throw usage(spec, `--${name} must be a number of seconds above zero, such as 30.`);
+  }
+  return value;
+}
+
+/** A usage error for this command: the message, then the usage line. */
+export function usageError(spec: FlagSpec, message: string): RedactBenchError {
+  return usage(spec, message);
 }
 
 /** A flag that holds a ratio from 0 to 1, or `undefined` when it was not given. */
