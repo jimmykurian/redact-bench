@@ -43,12 +43,93 @@ export function stripComments(text: string): string {
     .join("\n");
 }
 
+// A slash starts a regular expression, not a division, after one of these or at the start.
+const BEFORE_REGEX = /[(,=:[!&|?{};+\-*%<>~^]$/;
+
 /**
- * Empties every double-quoted string, so a label such as "Statement Date" in a word list
- * is not read as a use of the clock.
+ * Empties every string literal, so a label such as "Statement Date" in a word list is not
+ * read as a use of the clock. It walks the code: quoted strings and the text of template
+ * literals are emptied, the expressions inside `${}` are kept, and a regular expression
+ * is kept whole so that a quote inside it starts nothing. Whatever it cannot read as a
+ * closed string on one line stays, so a doubt is checked as code.
  */
 export function stripStrings(code: string): string {
-  return code.replace(/"(?:[^"\\\n]|\\.)*"/g, '""');
+  return scan(code, 0, false).out;
+}
+
+function scan(code: string, from: number, untilBrace: boolean): { out: string; next: number } {
+  let out = "";
+  let at = from;
+  let depth = 0;
+  while (at < code.length) {
+    const character = code[at] ?? "";
+    if (untilBrace && character === "}" && depth === 0) return { out, next: at + 1 };
+    if (character === "{") depth += 1;
+    if (character === "}") depth -= 1;
+    if (character === '"' || character === "'") {
+      const end = closing(code, at, character);
+      // An unclosed quote, as in a trailing comment: leave the rest of the line as code.
+      out += end === -1 ? character : character + character;
+      at = end === -1 ? at + 1 : end + 1;
+    } else if (character === "`") {
+      const template = scanTemplate(code, at + 1);
+      out += template.out;
+      at = template.next;
+    } else if (character === "/" && !"/*".includes(code[at + 1] ?? "") && startsRegex(out)) {
+      const end = closingRegex(code, at);
+      out += end === -1 ? character : code.slice(at, end + 1);
+      at = end === -1 ? at + 1 : end + 1;
+    } else {
+      out += character;
+      at += 1;
+    }
+  }
+  return { out, next: at };
+}
+
+function startsRegex(before: string): boolean {
+  const code = before.trimEnd();
+  return code === "" || BEFORE_REGEX.test(code) || /\b(return|typeof|case|in|of)$/.test(code);
+}
+
+// The index of the quote that closes the one at `from`, on the same line, or -1.
+function closing(code: string, from: number, quote: string): number {
+  for (let at = from + 1; at < code.length; at += 1) {
+    if (code[at] === "\\") at += 1;
+    else if (code[at] === quote) return at;
+    else if (code[at] === "\n") return -1;
+  }
+  return -1;
+}
+
+// The index of the slash that closes the regular expression at `from`, or -1.
+function closingRegex(code: string, from: number): number {
+  let inClass = false;
+  for (let at = from + 1; at < code.length; at += 1) {
+    const character = code[at];
+    if (character === "\\") at += 1;
+    else if (character === "\n") return -1;
+    else if (character === "[") inClass = true;
+    else if (character === "]") inClass = false;
+    else if (character === "/" && !inClass) return at;
+  }
+  return -1;
+}
+
+// A template literal from just after its backtick: the text goes, each `${}` stays.
+function scanTemplate(code: string, from: number): { out: string; next: number } {
+  let out = "`";
+  let at = from;
+  while (at < code.length) {
+    if (code[at] === "\\") at += 2;
+    else if (code[at] === "`") return { out: `${out}\``, next: at + 1 };
+    else if (code[at] === "$" && code[at + 1] === "{") {
+      const inner = scan(code, at + 2, true);
+      out += `\${${inner.out}}`;
+      at = inner.next;
+    } else at += 1;
+  }
+  return { out, next: at };
 }
 
 /** Every module specifier a file imports, re-exports, requires or loads dynamically. */
