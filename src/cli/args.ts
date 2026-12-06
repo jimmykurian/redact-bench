@@ -20,6 +20,8 @@ export interface FlagSpec {
   readonly repeated?: readonly string[];
   /** Whether a redactor command may follow `--`. */
   readonly command?: boolean;
+  /** Flags that take no value: given or not. */
+  readonly switches?: readonly string[];
 }
 
 /** Everything a command line holds. */
@@ -29,6 +31,8 @@ export interface Arguments {
   readonly repeated: Readonly<Record<string, readonly string[]>>;
   /** The argument vector after `--`, when there is one. */
   readonly command?: readonly string[];
+  /** The switches that were given. */
+  readonly switches: readonly string[];
 }
 
 /** The value of each flag that was given. */
@@ -51,7 +55,8 @@ export function readArguments(all: readonly string[], spec: FlagSpec): Arguments
   const split = spec.command === true ? all.indexOf("--") : -1;
   const argv = split === -1 ? all : all.slice(0, split);
   const command = split === -1 ? undefined : all.slice(split + 1);
-  const known = [...spec.flags, ...(spec.repeated ?? [])];
+  const valued = [...spec.flags, ...(spec.repeated ?? [])];
+  const known = [...valued, ...(spec.switches ?? [])];
   for (const token of argv) {
     if (!token.startsWith("-")) continue;
     const name = token.replace(/^--/, "").split("=", 1)[0] ?? "";
@@ -69,12 +74,17 @@ export function readArguments(all: readonly string[], spec: FlagSpec): Arguments
   try {
     ({ values } = parseArgs({
       args: [...argv],
-      options: Object.fromEntries(
-        known.map((flag) => [
-          flag,
-          { type: "string" as const, multiple: spec.repeated?.includes(flag) === true },
-        ]),
-      ),
+      options: {
+        ...Object.fromEntries(
+          valued.map((flag) => [
+            flag,
+            { type: "string" as const, multiple: spec.repeated?.includes(flag) === true },
+          ]),
+        ),
+        ...Object.fromEntries(
+          (spec.switches ?? []).map((flag) => [flag, { type: "boolean" as const }]),
+        ),
+      },
       strict: true,
       allowPositionals: false,
     }));
@@ -90,7 +100,10 @@ export function readArguments(all: readonly string[], spec: FlagSpec): Arguments
   for (const name of spec.required ?? []) {
     if (flags[name] === undefined) throw usage(spec, `The flag --${name} is required.`);
   }
-  return { flags, repeated, ...(command === undefined ? {} : { command }) };
+  const switches = Object.entries(values)
+    .filter(([, value]) => value === true)
+    .map(([name]) => name);
+  return { flags, repeated, switches, ...(command === undefined ? {} : { command }) };
 }
 
 /** A flag that holds a number of seconds above zero, or `undefined` when it was not given. */

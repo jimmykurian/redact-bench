@@ -7,6 +7,7 @@ import { RedactBenchError } from "../domain/errors.js";
 import { benchCommand, runCommand } from "./bench.js";
 import { doctorCommand } from "./doctor.js";
 import { EXIT_OK, exitCodeFor } from "./exit-codes.js";
+import { generateCommand } from "./generate.js";
 import type { RedactorLinks } from "./redactor-args.js";
 import { scoreCommand } from "./score.js";
 import { validateCommand } from "./validate.js";
@@ -29,6 +30,7 @@ type Command = (typeof COMMANDS)[number];
 
 /** The commands that do their work in this pre-release. */
 export const IMPLEMENTED: readonly Command[] = [
+  "generate",
   "validate",
   "run",
   "score",
@@ -70,6 +72,12 @@ async function dispatch(argv: readonly string[], io: CliIo, context: CliContext)
     const info = context.packageInfo();
     io.stdout(`${info.name} ${info.version}`);
     return EXIT_OK;
+  }
+  if (name === "generate") {
+    return generateCommand(rest, io, {
+      ports: context.ports,
+      version: () => context.packageInfo().version,
+    });
   }
   if (name === "validate") return validateCommand(rest, io, context.ports);
   if (name === "score") return scoreCommand(rest, io, context.ports);

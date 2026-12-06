@@ -73,13 +73,13 @@ describe("the built CLI", () => {
 
   it("exits 2 on a command that is not implemented, with the reason on stderr", () => {
     // Act
-    const result = node(cli, ["generate", "--seed", "1", "--out", "somewhere"], root);
+    const result = node(cli, ["compare", "--corpus", "somewhere", "--run", "elsewhere"], root);
 
     // Assert
     expect(result.status).toBe(2);
     expect(result.stdout).toBe("");
     expect(result.stderr).toBe(
-      'The command "generate" is not implemented in this pre-release. So far these work: validate, run, score, bench, doctor, version.\n',
+      'The command "compare" is not implemented in this pre-release. So far these work: generate, validate, run, score, bench, doctor, version.\n',
     );
   });
 
@@ -503,6 +503,147 @@ describe("the built CLI, with redactors", () => {
   });
 });
 
+describe("the built CLI, generating", () => {
+  const cli = join(root, "dist", "cli", "main.js");
+  const work = mkdtempSync(join(tmpdir(), "redact-bench-e2e-generate-"));
+  afterAll(() => rmSync(work, { recursive: true, force: true }));
+
+  it("gives the same bytes twice, and another digest for another seed", () => {
+    // Act
+    const first = node(
+      cli,
+      ["generate", "--seed", "dev", "--docs", "40", "--out", join(work, "a")],
+      root,
+    );
+    const second = node(
+      cli,
+      ["generate", "--seed", "dev", "--docs", "40", "--out", join(work, "b")],
+      root,
+    );
+    const other = node(
+      cli,
+      ["generate", "--seed", "dev2", "--docs", "40", "--out", join(work, "c")],
+      root,
+    );
+
+    // Assert
+    expect(first.stderr).toBe("");
+    expect(first.status).toBe(0);
+    expect(readFileSync(join(work, "b", "documents.jsonl"))).toEqual(
+      readFileSync(join(work, "a", "documents.jsonl")),
+    );
+    expect(second.stdout).toBe(first.stdout.replace(join(work, "a"), join(work, "b")));
+    expect(other.stdout.split("\n").at(-2)).not.toBe(first.stdout.split("\n").at(-2));
+  });
+
+  it("generates a corpus that validate passes, and that the floor and the ceiling score as they must", () => {
+    // Arrange
+    const corpus = join(work, "a");
+
+    // Act
+    const validated = node(cli, ["validate", "--corpus", corpus], root);
+    const floor = node(
+      cli,
+      [
+        "bench",
+        "--corpus",
+        corpus,
+        "--out",
+        join(work, "noop"),
+        "--format",
+        "json",
+        "--redactor",
+        "noop",
+      ],
+      root,
+    );
+    const ceiling = node(
+      cli,
+      [
+        "bench",
+        "--corpus",
+        corpus,
+        "--out",
+        join(work, "all"),
+        "--format",
+        "json",
+        "--redactor",
+        "redact-all",
+      ],
+      root,
+    );
+
+    // Assert
+    expect(validated.status).toBe(0);
+    expect(validated.stdout).toMatch(/^verdict: PASS\ncorpus: us-medical-dev\ndocuments: 80\n/);
+    expect(JSON.parse(floor.stdout).summary).toMatchObject({ recall: 0, errors: 0 });
+    expect(JSON.parse(ceiling.stdout).summary).toMatchObject({
+      recall: 1,
+      overRedaction: 1,
+      errors: 0,
+    });
+  });
+
+  it("runs the example redactor on a generated corpus", () => {
+    // Act
+    const result = node(
+      cli,
+      [
+        "bench",
+        "--corpus",
+        join(work, "a"),
+        "--out",
+        join(work, "example"),
+        "--format",
+        "json",
+        ...nodeExample,
+      ],
+      root,
+    );
+
+    // Assert
+    const report = JSON.parse(result.stdout);
+    expect(result.status).toBe(0);
+    expect(report.summary.errors).toBe(0);
+    expect(report.byType.EMAIL.recall).toBeGreaterThan(0.8);
+    expect(report.byVariant.noisy.recall).toBeLessThan(report.byVariant.clean.recall);
+  });
+
+  it("refuses an existing --out with exit 2", () => {
+    // Act
+    const result = node(cli, ["generate", "--seed", "dev", "--out", join(work, "a")], root);
+
+    // Assert
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("already exists; choose another --out, or pass --force");
+  });
+
+  it("writes eight sample documents as plain text with the sample script", () => {
+    // Arrange
+    const cwd = mkdtempSync(join(work, "sample-"));
+
+    // Act
+    const result = node(join(root, "scripts", "corpus-sample.mjs"), [], cwd);
+    const files = readdirSync(join(cwd, "artifacts", "sample")).sort();
+
+    // Assert
+    expect(result.status).toBe(0);
+    expect(files).toEqual([
+      "card-000004.clean.txt",
+      "card-000004.noisy.txt",
+      "intake-000002.clean.txt",
+      "intake-000002.noisy.txt",
+      "letter-000003.clean.txt",
+      "letter-000003.noisy.txt",
+      "statement-000001.clean.txt",
+      "statement-000001.noisy.txt",
+    ]);
+    expect(
+      readFileSync(join(cwd, "artifacts", "sample", "letter-000003.clean.txt"), "utf8"),
+    ).toMatch(/\nDear Dr\. /);
+  });
+});
+
 describe("the packed tarball", () => {
   const project = mkdtempSync(join(tmpdir(), "redact-bench-e2e-"));
   afterAll(() => rmSync(project, { recursive: true, force: true }));
@@ -611,10 +752,12 @@ describe("the packed tarball", () => {
     expect(Object.keys(api).sort()).toEqual([
       "builtinRedactor",
       "evaluateGate",
+      "generateCorpus",
       "readCorpus",
       "runRedactor",
       "scoreRun",
       "validateCorpus",
+      "writeCorpus",
     ]);
   });
 

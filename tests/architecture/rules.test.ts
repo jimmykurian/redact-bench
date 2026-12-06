@@ -9,6 +9,7 @@ import {
   checkRings,
   importsOf,
   type SourceFile,
+  stripStrings,
 } from "./rules.js";
 
 // Each rule is shown to fail on a deliberate violation and to pass on the allowed case
@@ -159,6 +160,103 @@ describe("the purity rule", () => {
 
     // Assert
     expect(violations).toEqual([]);
+  });
+});
+
+describe("stripStrings", () => {
+  it.each([
+    {
+      name: "a double-quoted string",
+      code: 'const label = "Statement Date"; const now = new Date();',
+      stripped: 'const label = ""; const now = new Date();',
+    },
+    {
+      name: "a single-quoted string",
+      code: "const label = 'Due Date';",
+      stripped: "const label = '';",
+    },
+    {
+      name: "an escaped quote",
+      code: 'pick(["a \\" Date", "b"]); Date.now();',
+      stripped: 'pick(["", ""]); Date.now();',
+    },
+    {
+      name: "the text of a template literal, keeping its expressions",
+      code: "const line = `Statement Date: ${format(day)} and ${Date.now()}`;",
+      stripped: "const line = `${format(day)}${Date.now()}`;",
+    },
+    {
+      name: "a template literal inside an expression of another",
+      code: 'const line = `a ${list.map((x) => `Date ${x}`).join("Date")} b`;',
+      stripped: 'const line = `${list.map((x) => `${x}`).join("")}`;',
+    },
+    {
+      name: "a single-quoted string that holds a double quote",
+      code: "const b = '\"' + Date.now() + '\"';",
+      stripped: "const b = '' + Date.now() + '';",
+    },
+    {
+      name: "a regular expression that holds a quote, kept whole",
+      code: 'const a = /"/.test(x) ? new Date() : "x";',
+      stripped: 'const a = /"/.test(x) ? new Date() : "";',
+    },
+    {
+      name: "a division, which is not a regular expression",
+      code: 'const half = total / 2; const label = "Date / Time";',
+      stripped: 'const half = total / 2; const label = "";',
+    },
+    {
+      name: "an apostrophe in a trailing comment, left as code",
+      code: "const now = 1; // don't call Date here",
+      stripped: "const now = 1; // don't call Date here",
+    },
+  ])("empties $name", ({ code, stripped }) => {
+    // Act
+    const result = stripStrings(code);
+
+    // Assert
+    expect(result).toBe(stripped);
+  });
+
+  it.each([
+    { name: "a label in double quotes", text: 'export const LABEL = "Due Date";', flagged: false },
+    { name: "a label in single quotes", text: "export const LABEL = 'Due Date';", flagged: false },
+    {
+      name: "a label in a template literal",
+      text: "export const l = `Statement Date: ${x}`;",
+      flagged: false,
+    },
+    {
+      name: "the clock beside a string",
+      text: 'export const at = "x" + Date.now();',
+      flagged: true,
+    },
+    {
+      name: "the clock inside a template expression",
+      text: "export const c = `${Date.now()}`;",
+      flagged: true,
+    },
+    {
+      name: "the clock after a regular expression that holds a quote",
+      text: 'export const a = /"/.test(x) ? new Date() : "x";',
+      flagged: true,
+    },
+    {
+      name: "the clock between single-quoted strings that hold quotes",
+      text: "export const b = '\"' + Date.now() + '\"';",
+      flagged: true,
+    },
+    {
+      name: "the clock named in a trailing comment with an apostrophe",
+      text: "export const n = 1; // don't call Date",
+      flagged: true,
+    },
+  ])("lets the purity rule read $name: flagged $flagged", ({ text, flagged }) => {
+    // Act
+    const violations = checkPurity([{ path: "src/corpus/sample.ts", text: `${text}\n` }]);
+
+    // Assert
+    expect(violations.length > 0).toBe(flagged);
   });
 });
 

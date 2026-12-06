@@ -1,10 +1,10 @@
 # redact-bench
 
-> **Pre-release.** Nothing is published to npm yet. So far `redact-bench validate` checks
-> a corpus, `run` runs a redactor over one, `score` scores that run, `bench` does both in
-> one step, and `doctor` checks a redactor before anyone trusts its numbers. The generator
-> is not built yet, so there is no corpus to download: the commands work on a corpus
-> directory you already have. The tool is being built in phases;
+> **Pre-release.** Nothing is published to npm yet. So far `redact-bench generate` writes
+> a synthetic corpus from a seed, `validate` checks one, `run` runs a redactor over it,
+> `score` scores that run, `bench` does both in one step, and `doctor` checks a redactor
+> before anyone trusts its numbers. The markdown report, the config file, the baseline and
+> the frozen corpus are not built yet. The tool is being built in phases;
 > [docs/SPEC.md](docs/SPEC.md) says what it will do and [docs/PLAN.md](docs/PLAN.md) says in
 > what order.
 
@@ -39,11 +39,13 @@ Two complete ones, about thirty lines each, are in
 [examples/python-regex](examples/python-regex/redactor.py):
 
 ```
+redact-bench generate --seed 1 --docs 200 --out corpus
 redact-bench doctor -- node examples/node-regex/redactor.mjs
-redact-bench bench --corpus CORPUS -- node examples/node-regex/redactor.mjs
+redact-bench bench --corpus corpus -- node examples/node-regex/redactor.mjs
 ```
 
-`doctor` sends eight probe documents and says, in words, whether the answers are well
+`generate` writes each document twice, clean and with OCR noise, and the same seed gives
+the same bytes on every machine. `doctor` sends eight probe documents and says, in words, whether the answers are well
 formed, whether the offsets are in the unit the redactor declared, and whether it answers
 the same twice; `--format json` gives the same findings to a script. `bench` writes the run and the report to `redact-bench-out/`.
 

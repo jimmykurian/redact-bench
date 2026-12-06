@@ -2,6 +2,8 @@
 
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { generateCorpus } from "../../src/adapters/generate.js";
+import { serializeDocument, serializeManifest } from "../../src/domain/corpus-serialize.js";
 import { fixture } from "../support/cli.js";
 
 // The schemas in schemas/, and the small validator `task lint:schemas` runs them with.
@@ -75,6 +77,22 @@ describe("the schemas", () => {
       ),
       ...["spans", "redacted", "masked"].flatMap((mode) =>
         validate(json(`protocol/result-${mode}.json`), schema("protocol-result")),
+      ),
+    ];
+
+    // Assert
+    expect(problems).toEqual([]);
+  });
+
+  it("accept a generated corpus", () => {
+    // Arrange
+    const corpus = generateCorpus({ seed: "schemas", docs: 12 });
+
+    // Act
+    const problems = [
+      ...validate(JSON.parse(serializeManifest(corpus)), schema("manifest")),
+      ...corpus.documents.flatMap((document) =>
+        validate(JSON.parse(serializeDocument(document)), schema("document")),
       ),
     ];
 

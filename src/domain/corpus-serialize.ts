@@ -3,7 +3,7 @@
 // Fixes the bytes of documents.jsonl (SPEC 5): one document per line, keys in the
 // documented order, LF, final newline. The digest is taken over the UTF-8 of this text.
 
-import type { CorpusDocument, Entity, Marker } from "./corpus.js";
+import type { Corpus, CorpusDocument, Entity, Marker } from "./corpus.js";
 import type { Span } from "./spans.js";
 
 function spans(list: readonly Span[]) {
@@ -44,4 +44,38 @@ export function serializeDocument(document: CorpusDocument): string {
 /** The text of `documents.jsonl` for a list of documents. */
 export function serializeDocuments(documents: readonly CorpusDocument[]): string {
   return documents.map((document) => `${serializeDocument(document)}\n`).join("");
+}
+
+/**
+ * The text of `manifest.json` for a corpus: keys in the order of SPEC 5, two spaces, LF.
+ * Absent fields stay absent.
+ */
+export function serializeManifest(corpus: Corpus): string {
+  const { generator, counts } = corpus;
+  const ordered = {
+    format: corpus.format,
+    name: corpus.name,
+    synthetic: corpus.synthetic,
+    offsets: corpus.offsets,
+    generator:
+      generator === undefined
+        ? undefined
+        : {
+            version: generator.version,
+            generatorVersion: generator.generatorVersion,
+            profile: generator.profile,
+            seed: generator.seed,
+            docs: generator.docs,
+            templates: generator.templates,
+            noise: generator.noise,
+          },
+    counts: {
+      documents: counts.documents,
+      entities: counts.entities,
+      decoys: counts.decoys,
+      byType: counts.byType,
+    },
+    digest: corpus.digest,
+  };
+  return `${JSON.stringify(ordered, null, 2)}\n`;
 }
