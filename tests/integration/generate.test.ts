@@ -15,8 +15,8 @@ import { cli } from "../support/cli.js";
 // on Linux, macOS and Windows: a change to either means the generator's output changed,
 // and GENERATOR_VERSION has to be bumped in the same pull request.
 
-const PIN_A = "sha256:ffef4be13ad4f9bfec68276b939d5a4743fe31bd1d0d2c6b919ab21d524a2deb";
-const PIN_B = "sha256:40a9057a95f29c46244829f5a8fc74cea15c9746095d1c1ab9c437676467fed6";
+const PIN_A = "sha256:1b6e89983cd0d35e2fd2aba0ef9fecd3ba12383d4421fe728e6f607916214978";
+const PIN_B = "sha256:0c55de200afaf7a4742de157b29be21d6cb5f0e2b7e2d261a644290d7f934c33";
 
 const temp = mkdtempSync(join(tmpdir(), "redact-bench-generate-"));
 afterAll(() => rmSync(temp, { recursive: true, force: true }));

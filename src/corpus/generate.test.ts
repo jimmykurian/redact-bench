@@ -19,7 +19,7 @@ import {
 } from "./generate.js";
 import { canBreak, canConfuse, canRegroup, DEFAULT_NOISE, type NoiseLevels } from "./noise.js";
 import { streamFor } from "./prng.js";
-import { card } from "./templates/card.js";
+import { COPAYS, card } from "./templates/card.js";
 import { intake } from "./templates/intake.js";
 import { letter } from "./templates/letter.js";
 import { LABELS } from "./templates/shared.js";
@@ -351,6 +351,27 @@ describe("the templates", () => {
       expect(served.length).toBeGreaterThanOrEqual(2);
       expect(served.every((day) => day >= first && day <= last)).toBe(true);
       expect(served).toEqual([...served].sort((a, b) => a - b));
+    }
+  });
+
+  it("writes copays that rise from primary care to a specialist to the emergency room", () => {
+    // Arrange
+    const cards = of("card").filter((document) => !types(document).includes("MEDICARE_MBI"));
+
+    // Assert
+    expect(cards.length).toBeGreaterThan(0);
+    for (const document of cards) {
+      const [office, specialist, emergency, ...others] = marked(
+        document,
+        document.decoys,
+        "amount",
+      ).map((written) => Number(written.replace("$", "")));
+      expect(others).toEqual([]);
+      expect(COPAYS.office).toContain(office);
+      expect(COPAYS.specialist).toContain(specialist);
+      expect(COPAYS.emergency).toContain(emergency);
+      expect(Math.max(...COPAYS.office)).toBeLessThan(Math.min(...COPAYS.specialist));
+      expect(Math.max(...COPAYS.specialist)).toBeLessThan(Math.min(...COPAYS.emergency));
     }
   });
 
