@@ -132,7 +132,7 @@ A corpus is a directory:
   "offsets": "codepoint",
   "generator": {
     "version": "0.1.0",
-    "generatorVersion": 1,
+    "generatorVersion": 2,
     "profile": "us-medical",
     "seed": "1",
     "docs": 500,
@@ -481,6 +481,11 @@ share a `ref`. Recall on `bare` person mentions is the measure of name propagati
 
 Service descriptions and letter prose are written fresh and kept generic. Codes are random
 strings in the right shape, not entries copied from a code set.
+
+The values of one document agree with each other. A statement's services are dated 7 to 90
+days before the statement, the earliest first, and payment is due a month after it. A
+card's copays rise from primary care to a specialist to the emergency room. A facility's
+address has a suite where a home's has an apartment or a unit.
 
 `--docs N` is the number of base documents. Each is written as a clean and a noisy
 document, so the corpus has 2N documents, or N with `--no-noise`.
