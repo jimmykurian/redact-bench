@@ -56,7 +56,7 @@ describe("generateCorpusWith", () => {
       digest: DIGEST,
       generator: {
         version: "9.9.9",
-        generatorVersion: 1,
+        generatorVersion: 2,
         profile: "us-medical",
         seed: "1",
         docs: 200,

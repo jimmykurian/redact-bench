@@ -18,8 +18,15 @@ import { dayMark, field, nameMark, patient, payer, recentDay } from "./shared.js
 
 const LAYOUTS = ["front-then-back", "codes-first", "compact"] as const;
 
-function copay(random: Random): string {
-  return `$${random.pick([10, 15, 20, 25, 30, 35, 40, 50, 75, 100, 150, 250])}`;
+/** What a visit costs the member, in dollars: every amount of one kind is below the next kind's. */
+export const COPAYS = {
+  office: [10, 15, 20, 25, 30, 35],
+  specialist: [40, 45, 50, 60, 70, 75],
+  emergency: [100, 150, 200, 250, 300, 350],
+} as const;
+
+function copay(random: Random, visit: keyof typeof COPAYS): string {
+  return `$${random.pick(COPAYS[visit])}`;
 }
 
 /** Builds the text of one insurance card. */
@@ -74,9 +81,9 @@ export function card(random: Random): DocumentModel {
     field(random, "rxGroup", decoy("plan-code", codes.group)),
   );
   const copays = fields(
-    field(random, "officeCopay", decoy("amount", copay(random))),
-    field(random, "specialistCopay", decoy("amount", copay(random))),
-    field(random, "emergencyCopay", decoy("amount", copay(random))),
+    field(random, "officeCopay", decoy("amount", copay(random, "office"))),
+    field(random, "specialistCopay", decoy("amount", copay(random, "specialist"))),
+    field(random, "emergencyCopay", decoy("amount", copay(random, "emergency"))),
   );
   const back = lines(
     [

@@ -10,14 +10,17 @@ import {
   creditCard,
   DATE_FORMS,
   dateOfBirth,
+  daysBefore,
   diagnosisCode,
   email,
+  facilityAddress,
   formatDay,
   isAccountNumber,
   isCity,
   isCreditCard,
   isDateOfBirth,
   isEmail,
+  isFacilityAddress,
   isMedicareNumber,
   isMemberId,
   isMrn,
@@ -82,6 +85,10 @@ describe("every generated value passes its validator", () => {
 
   it("STREET_ADDRESS", () => {
     always(streetAddress, (value) => expect(isStreetAddress(value)).toBe(true));
+  });
+
+  it("a facility's address", () => {
+    always(facilityAddress, (value) => expect(isFacilityAddress(value)).toBe(true));
   });
 
   it("CITY and ZIP_CODE, with the ZIP in the range of the city's state", () => {
@@ -176,7 +183,21 @@ describe("every form and scheme turns up", () => {
     // Assert
     expect([...zips].sort()).toEqual([10, 5]);
     expect(streets.some((value) => value.startsWith("PO Box "))).toBe(true);
-    expect(streets.some((value) => /, (Apt|Unit|Suite|#)/.test(value))).toBe(true);
+    for (const unit of [", Apt ", ", Unit ", ", #"]) {
+      expect(streets.some((value) => value.includes(unit))).toBe(true);
+    }
+  });
+
+  it("gives a home an apartment or a unit and a facility a suite, never the other way round", () => {
+    // Act
+    const homes = many(streetAddress);
+    const facilities = many(facilityAddress);
+
+    // Assert
+    expect(homes.some((value) => value.includes("Suite"))).toBe(false);
+    expect(facilities.some((value) => /, Suite [1-9]00$/.test(value))).toBe(true);
+    expect(facilities.some((value) => value.startsWith("PO Box "))).toBe(true);
+    expect(facilities.some((value) => /Apt|Unit|#/.test(value))).toBe(false);
   });
 
   it("writes Medicare numbers plain and as 4-3-4, and member ids in every scheme", () => {
@@ -269,6 +290,12 @@ describe("the validators refuse", () => {
     expect(isDateOfBirth(value)).toBe(false);
   });
 
+  it("accepts an apartment on a home and a suite on a facility, on the same street", () => {
+    // Assert
+    expect(isStreetAddress("7245 Old Mill Pl, Apt 9C")).toBe(true);
+    expect(isFacilityAddress("7245 Old Mill Pl, Suite 600")).toBe(true);
+  });
+
   it("accepts February 29 in a leap year, in every form", () => {
     // Act
     const written = DATE_FORMS.map((form) => formatDay({ year: 1964, month: 2, day: 29 }, form));
@@ -291,6 +318,14 @@ describe("the validators refuse", () => {
       what: "an address on a street that is not on the list",
       check: () => isStreetAddress("12 Main St"),
     },
+    {
+      what: "a home address with a suite",
+      check: () => isStreetAddress("7245 Old Mill Pl, Suite 600"),
+    },
+    {
+      what: "a facility address with an apartment",
+      check: () => isFacilityAddress("7245 Old Mill Pl, Apt 9C"),
+    },
     { what: "an email on a reserved example domain", check: () => isEmail("jane.doe@example.com") },
     { what: "a name that is not on the lists", check: () => isPersonName("Zaphod Beeblebrox") },
     { what: "a city that is not on the list", check: () => isCity("Gotham") },
@@ -301,6 +336,29 @@ describe("the validators refuse", () => {
   ])("$what", ({ check }) => {
     // Assert
     expect(check()).toBe(false);
+  });
+});
+
+describe("daysBefore", () => {
+  it.each([
+    { what: "no days", from: [2024, 6, 15], count: 0, to: [2024, 6, 15] },
+    { what: "days inside a month", from: [2024, 6, 15], count: 14, to: [2024, 6, 1] },
+    { what: "into a month of 30 days", from: [2024, 7, 1], count: 1, to: [2024, 6, 30] },
+    { what: "into a month of 31 days", from: [2024, 6, 1], count: 1, to: [2024, 5, 31] },
+    { what: "into February of a leap year", from: [2024, 3, 1], count: 1, to: [2024, 2, 29] },
+    { what: "into February of another year", from: [2023, 3, 1], count: 1, to: [2023, 2, 28] },
+    { what: "into the year before", from: [2023, 1, 5], count: 5, to: [2022, 12, 31] },
+    { what: "across three months", from: [2025, 3, 31], count: 90, to: [2024, 12, 31] },
+    { what: "across a whole leap year", from: [2025, 1, 1], count: 366, to: [2024, 1, 1] },
+  ])("goes back $what", ({ from, count, to }) => {
+    // Arrange
+    const day = ([year = 0, month = 0, date = 0]: number[]) => ({ year, month, day: date });
+
+    // Act
+    const reached = daysBefore(day(from), count);
+
+    // Assert
+    expect(reached).toEqual(day(to));
   });
 });
 
