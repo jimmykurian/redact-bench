@@ -20,6 +20,7 @@ import {
   amount,
   claimNumber,
   creditCard,
+  daysBefore,
   groupNumber,
   memberId,
   mrn,
@@ -41,6 +42,8 @@ import {
 } from "./shared.js";
 
 const LAYOUTS = ["facility-first", "summary-first", "patient-first"] as const;
+/** How many days before the statement a service it bills was given: at least and at most. */
+export const SERVICE_DAYS_AGO = { least: 7, most: 90 } as const;
 const STUB_LINES = [
   "Detach this portion and return it with your payment.",
   "PLEASE DETACH AND RETURN WITH PAYMENT",
@@ -91,12 +94,20 @@ export function statement(random: Random): DocumentModel {
     field(random, "claim", neutral("claim-number", claimNumber(random))),
   );
 
+  // The statement bills services of the three months before it, the earliest first.
+  const visits = random
+    .sample(SERVICES, random.between(2, 5))
+    .map((service) => ({
+      service,
+      daysAgo: random.between(SERVICE_DAYS_AGO.least, SERVICE_DAYS_AGO.most),
+    }))
+    .sort((a, b) => b.daysAgo - a.daysAgo);
   let charged = 0;
-  const rows = random.sample(SERVICES, random.between(2, 5)).map((service) => {
+  const rows = visits.map(({ service, daysAgo }) => {
     const cents = random.between(18, 640) * 100 + random.pick([0, 0, 0, 50, 75, 95]);
     charged += cents;
     return [
-      [dayMark(recentDay(random))],
+      [dayMark(daysBefore(issued, daysAgo))],
       [decoy("procedure-code", procedureCode(random))],
       [service],
       [decoy("amount", amount(cents))],

@@ -142,6 +142,22 @@ export function dayBetween(random: Random, firstYear: number, lastYear: number):
   return { year, month, day: random.between(1, daysIn(year, month)) };
 }
 
+/** The day that many days before a date. */
+export function daysBefore(date: Day, count: number): Day {
+  let { year, month, day } = date;
+  for (let left = count; left > 0; left -= 1) {
+    day -= 1;
+    if (day >= 1) continue;
+    month -= 1;
+    if (month < 1) {
+      month = 12;
+      year -= 1;
+    }
+    day = daysIn(year, month);
+  }
+  return { year, month, day };
+}
+
 /** A random date of birth: 1930 to 2020. */
 export function dateOfBirth(random: Random): Day {
   return dayBetween(random, 1930, 2020);

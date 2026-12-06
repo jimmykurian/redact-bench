@@ -6,7 +6,7 @@
 import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { corpusOf } from "../../tests/support/builders.js";
-import type { CorpusDocument, Entity, NoiseModel } from "../domain/corpus.js";
+import type { CorpusDocument, Entity, Marker, NoiseModel } from "../domain/corpus.js";
 import { serializeDocuments } from "../domain/corpus-serialize.js";
 import { validateCorpus } from "../domain/corpus-validate.js";
 import {
@@ -23,7 +23,8 @@ import { card } from "./templates/card.js";
 import { intake } from "./templates/intake.js";
 import { letter } from "./templates/letter.js";
 import { LABELS } from "./templates/shared.js";
-import { statement } from "./templates/statement.js";
+import { SERVICE_DAYS_AGO, statement } from "./templates/statement.js";
+import { type Day, daysBefore, parseDay } from "./values.js";
 
 const DEV: GenerateRequest = { seed: "dev", profile: PROFILE, docs: 500, noise: DEFAULT_NOISE };
 const ALL: NoiseLevels = { "label-split": 1, linebreak: 1, regroup: 1, confusable: 1 };
@@ -210,6 +211,13 @@ describe("the templates", () => {
   const types = (document: CorpusDocument) => document.entities.map((entity) => entity.type);
   const kinds = (document: CorpusDocument) =>
     [...document.decoys, ...document.neutral].map((span) => span.kind);
+  /** The text under every decoy or neutral span of one kind, in the order of the text. */
+  const marked = (document: CorpusDocument, markers: readonly Marker[], kind: string) =>
+    markers
+      .filter((marker) => marker.kind === kind)
+      .flatMap((marker) => marker.spans)
+      .sort((a, b) => a.start - b.start)
+      .map((span) => [...document.text].slice(span.start, span.end).join(""));
 
   it("writes a statement with its facility, patient, account, insurance, service lines, totals and stub", () => {
     // Assert
@@ -324,6 +332,26 @@ describe("the templates", () => {
       /^[^a-z]+, [^a-z]+$/.test(document.entities[0]?.canonical ?? ""),
     ).length;
     expect(upper / cards.length).toBeGreaterThan(0.45);
+  });
+
+  it("dates a statement's services in the three months before it, the earliest first", () => {
+    // Arrange
+    const order = (day: Day | undefined) =>
+      day === undefined ? Number.NaN : day.year * 10000 + day.month * 100 + day.day;
+
+    // Assert
+    for (const document of of("statement")) {
+      // In every layout the statement date and the due date come before the service lines.
+      const [issued, due, ...services] = marked(document, document.neutral, "date").map(parseDay);
+      if (issued === undefined) throw new Error(`${document.id} has no statement date.`);
+      const first = order(daysBefore(issued, SERVICE_DAYS_AGO.most));
+      const last = order(daysBefore(issued, SERVICE_DAYS_AGO.least));
+      const served = services.map(order);
+      expect(order(due)).toBeGreaterThan(order(issued));
+      expect(served.length).toBeGreaterThanOrEqual(2);
+      expect(served.every((day) => day >= first && day <= last)).toBe(true);
+      expect(served).toEqual([...served].sort((a, b) => a - b));
+    }
   });
 
   it("uses every label variant of every field, and at least four of each", () => {

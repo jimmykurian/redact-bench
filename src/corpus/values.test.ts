@@ -10,6 +10,7 @@ import {
   creditCard,
   DATE_FORMS,
   dateOfBirth,
+  daysBefore,
   diagnosisCode,
   email,
   formatDay,
@@ -301,6 +302,29 @@ describe("the validators refuse", () => {
   ])("$what", ({ check }) => {
     // Assert
     expect(check()).toBe(false);
+  });
+});
+
+describe("daysBefore", () => {
+  it.each([
+    { what: "no days", from: [2024, 6, 15], count: 0, to: [2024, 6, 15] },
+    { what: "days inside a month", from: [2024, 6, 15], count: 14, to: [2024, 6, 1] },
+    { what: "into a month of 30 days", from: [2024, 7, 1], count: 1, to: [2024, 6, 30] },
+    { what: "into a month of 31 days", from: [2024, 6, 1], count: 1, to: [2024, 5, 31] },
+    { what: "into February of a leap year", from: [2024, 3, 1], count: 1, to: [2024, 2, 29] },
+    { what: "into February of another year", from: [2023, 3, 1], count: 1, to: [2023, 2, 28] },
+    { what: "into the year before", from: [2023, 1, 5], count: 5, to: [2022, 12, 31] },
+    { what: "across three months", from: [2025, 3, 31], count: 90, to: [2024, 12, 31] },
+    { what: "across a whole leap year", from: [2025, 1, 1], count: 366, to: [2024, 1, 1] },
+  ])("goes back $what", ({ from, count, to }) => {
+    // Arrange
+    const day = ([year = 0, month = 0, date = 0]: number[]) => ({ year, month, day: date });
+
+    // Act
+    const reached = daysBefore(day(from), count);
+
+    // Assert
+    expect(reached).toEqual(day(to));
   });
 });
 
