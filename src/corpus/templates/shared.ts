@@ -12,6 +12,7 @@ import {
   type Day,
   dateOfBirth,
   dayBetween,
+  facilityAddress,
   formatDay,
   type NameForm,
   type Person,
@@ -119,7 +120,7 @@ export function facility(random: Random): Facility {
   const place = city(random);
   return {
     name: `${random.pick(FACILITY_PLACES)} ${random.pick(FACILITY_KINDS)}`,
-    street: streetAddress(random),
+    street: facilityAddress(random),
     place,
     zip: zipCode(random, place),
     phone: phone(random, place.areaCode),

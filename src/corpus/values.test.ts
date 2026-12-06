@@ -13,12 +13,14 @@ import {
   daysBefore,
   diagnosisCode,
   email,
+  facilityAddress,
   formatDay,
   isAccountNumber,
   isCity,
   isCreditCard,
   isDateOfBirth,
   isEmail,
+  isFacilityAddress,
   isMedicareNumber,
   isMemberId,
   isMrn,
@@ -83,6 +85,10 @@ describe("every generated value passes its validator", () => {
 
   it("STREET_ADDRESS", () => {
     always(streetAddress, (value) => expect(isStreetAddress(value)).toBe(true));
+  });
+
+  it("a facility's address", () => {
+    always(facilityAddress, (value) => expect(isFacilityAddress(value)).toBe(true));
   });
 
   it("CITY and ZIP_CODE, with the ZIP in the range of the city's state", () => {
@@ -177,7 +183,21 @@ describe("every form and scheme turns up", () => {
     // Assert
     expect([...zips].sort()).toEqual([10, 5]);
     expect(streets.some((value) => value.startsWith("PO Box "))).toBe(true);
-    expect(streets.some((value) => /, (Apt|Unit|Suite|#)/.test(value))).toBe(true);
+    for (const unit of [", Apt ", ", Unit ", ", #"]) {
+      expect(streets.some((value) => value.includes(unit))).toBe(true);
+    }
+  });
+
+  it("gives a home an apartment or a unit and a facility a suite, never the other way round", () => {
+    // Act
+    const homes = many(streetAddress);
+    const facilities = many(facilityAddress);
+
+    // Assert
+    expect(homes.some((value) => value.includes("Suite"))).toBe(false);
+    expect(facilities.some((value) => /, Suite [1-9]00$/.test(value))).toBe(true);
+    expect(facilities.some((value) => value.startsWith("PO Box "))).toBe(true);
+    expect(facilities.some((value) => /Apt|Unit|#/.test(value))).toBe(false);
   });
 
   it("writes Medicare numbers plain and as 4-3-4, and member ids in every scheme", () => {
@@ -270,6 +290,12 @@ describe("the validators refuse", () => {
     expect(isDateOfBirth(value)).toBe(false);
   });
 
+  it("accepts an apartment on a home and a suite on a facility, on the same street", () => {
+    // Assert
+    expect(isStreetAddress("7245 Old Mill Pl, Apt 9C")).toBe(true);
+    expect(isFacilityAddress("7245 Old Mill Pl, Suite 600")).toBe(true);
+  });
+
   it("accepts February 29 in a leap year, in every form", () => {
     // Act
     const written = DATE_FORMS.map((form) => formatDay({ year: 1964, month: 2, day: 29 }, form));
@@ -291,6 +317,14 @@ describe("the validators refuse", () => {
     {
       what: "an address on a street that is not on the list",
       check: () => isStreetAddress("12 Main St"),
+    },
+    {
+      what: "a home address with a suite",
+      check: () => isStreetAddress("7245 Old Mill Pl, Suite 600"),
+    },
+    {
+      what: "a facility address with an apartment",
+      check: () => isFacilityAddress("7245 Old Mill Pl, Apt 9C"),
     },
     { what: "an email on a reserved example domain", check: () => isEmail("jane.doe@example.com") },
     { what: "a name that is not on the lists", check: () => isPersonName("Zaphod Beeblebrox") },

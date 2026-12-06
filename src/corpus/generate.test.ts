@@ -24,7 +24,7 @@ import { intake } from "./templates/intake.js";
 import { letter } from "./templates/letter.js";
 import { LABELS } from "./templates/shared.js";
 import { SERVICE_DAYS_AGO, statement } from "./templates/statement.js";
-import { type Day, daysBefore, parseDay } from "./values.js";
+import { type Day, daysBefore, isFacilityAddress, isStreetAddress, parseDay } from "./values.js";
 
 const DEV: GenerateRequest = { seed: "dev", profile: PROFILE, docs: 500, noise: DEFAULT_NOISE };
 const ALL: NoiseLevels = { "label-split": 1, linebreak: 1, regroup: 1, confusable: 1 };
@@ -373,6 +373,25 @@ describe("the templates", () => {
       expect(Math.max(...COPAYS.office)).toBeLessThan(Math.min(...COPAYS.specialist));
       expect(Math.max(...COPAYS.specialist)).toBeLessThan(Math.min(...COPAYS.emergency));
     }
+  });
+
+  it("gives a facility a suite and a home an apartment or a unit, never the other way round", () => {
+    // Arrange: a letterhead is the facility's street line, then its city line.
+    const letterheads = [...of("statement"), ...of("letter")].map(
+      (document) => marked(document, document.neutral, "facility-address")[0] ?? "",
+    );
+    const homes = clean(dev).flatMap((document) =>
+      document.entities
+        .filter((entity) => entity.type === "STREET_ADDRESS")
+        .map((entity) => under(document, entity)),
+    );
+
+    // Assert
+    expect(letterheads.every(isFacilityAddress)).toBe(true);
+    expect(letterheads.some((street) => street.includes(", Suite "))).toBe(true);
+    expect(letterheads.some((street) => /Apt|Unit|#/.test(street))).toBe(false);
+    expect(homes.every(isStreetAddress)).toBe(true);
+    expect(homes.some((street) => street.includes("Suite"))).toBe(false);
   });
 
   it("uses every label variant of every field, and at least four of each", () => {

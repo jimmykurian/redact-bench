@@ -217,27 +217,47 @@ export function isDateOfBirth(value: string): boolean {
 
 // ---------------------------------------------------------- STREET_ADDRESS, CITY, ZIP
 
-/** A street address: a number, an invented street and a suffix, sometimes a unit; or a PO box. */
-export function streetAddress(random: Random): string {
+// A number, an invented street and a suffix, with a unit in about a third; or a PO box.
+function addressLine(random: Random, unit: (random: Random) => string): string {
   if (random.chance(0.08)) return `PO Box ${random.between(100, 9999)}`;
   const line = `${random.between(1, 9899)} ${random.pick(STREET_NAMES)} ${random.pick(STREET_SUFFIXES)}`;
-  if (!random.chance(0.3)) return line;
-  const unit = random.pick([
-    `Apt ${random.between(1, 40)}${random.pick(["", "A", "B", "C"])}`,
-    `Unit ${random.between(1, 220)}`,
-    `Suite ${random.between(1, 9) * 100}`,
-    `#${random.between(1, 60)}`,
-  ]);
-  return `${line}, ${unit}`;
+  return random.chance(0.3) ? `${line}, ${unit(random)}` : line;
 }
 
-const STREET = new RegExp(
-  `^[1-9][0-9]{0,3} (${STREET_NAMES.join("|")}) (${STREET_SUFFIXES.join("|")})(, (Apt [0-9]{1,2}[ABC]?|Unit [0-9]{1,3}|Suite [1-9]00|#[0-9]{1,2}))?$`,
+function homeUnit(random: Random): string {
+  const kind = random.pick(["Apt", "Unit", "#"] as const);
+  if (kind === "Apt") return `Apt ${random.between(1, 40)}${random.pick(["", "A", "B", "C"])}`;
+  return kind === "Unit" ? `Unit ${random.between(1, 220)}` : `#${random.between(1, 60)}`;
+}
+
+/**
+ * A home's street address: a number, an invented street and a suffix, sometimes an
+ * apartment or a unit; or a PO box.
+ */
+export function streetAddress(random: Random): string {
+  return addressLine(random, homeUnit);
+}
+
+/** A facility's street address: as a home's, with a suite where a home has an apartment. */
+export function facilityAddress(random: Random): string {
+  return addressLine(random, (from) => `Suite ${from.between(1, 9) * 100}`);
+}
+
+const STREET = `[1-9][0-9]{0,3} (${STREET_NAMES.join("|")}) (${STREET_SUFFIXES.join("|")})`;
+const PO_BOX = /^PO Box [1-9][0-9]{2,3}$/;
+const HOME_STREET = new RegExp(
+  `^${STREET}(, (Apt [0-9]{1,2}[ABC]?|Unit [0-9]{1,3}|#[0-9]{1,2}))?$`,
 );
+const FACILITY_STREET = new RegExp(`^${STREET}(, Suite [1-9]00)?$`);
 
 /** Whether a value is a street address or a PO box as {@link streetAddress} writes them. */
 export function isStreetAddress(value: string): boolean {
-  return STREET.test(value) || /^PO Box [1-9][0-9]{2,3}$/.test(value);
+  return HOME_STREET.test(value) || PO_BOX.test(value);
+}
+
+/** Whether a value is a street address or a PO box as {@link facilityAddress} writes them. */
+export function isFacilityAddress(value: string): boolean {
+  return FACILITY_STREET.test(value) || PO_BOX.test(value);
 }
 
 /** A random city from the list of real city and state pairs. */
