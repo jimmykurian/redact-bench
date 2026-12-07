@@ -11,8 +11,28 @@ actions are pinned to a full commit SHA with a version comment.
 | `ci.yml` | Every pull request, and every push to `main` | One job on Ubuntu with one step per task (format, types, headers, workflow lint, schemas, build, each test group, pack, package checks, scoreboard check, scrub) and a gitleaks scan of the history; `task test` on Windows, on macOS, and on Ubuntu with the oldest supported Node; ci-parity; and a job that posts a table of every check on the pull request |
 | `lock.yml` | A push that changes `package.json`, or on demand | Resolves `pnpm-lock.yaml` against the public npm registry and uploads it as an artifact |
 | `adapters.yml` | On demand and nightly; never required to merge | Starts the Presidio analyzer image as a service, runs the `presidio` adapter tests against it, benches it on the frozen corpus and uploads that scoreboard row |
-| `labeler.yml` | Every pull request | Labels it by the paths it changes |
+| `labeler.yml` | Every pull request | Labels it by the paths it changes (`.github/labeler.yml`) |
+| `pr-assign-author.yml` | A pull request is opened or reopened | Assigns it to whoever opened it, or to the repository owner when a bot opened it, unless someone is already assigned |
 | `release.yml` | Every push to `main` | Release Please, then the publish described below |
+
+## Repository settings
+
+These live in GitHub, not in this tree, so they are written down here.
+
+- **The ruleset "Protect main"** applies to the default branch, with no one allowed to
+  bypass it: no direct pushes, no force pushes, no deletion, linear history, signed
+  commits, squash merge only, review threads resolved, and the branch up to date with
+  `main` before it merges. The required checks are `Checks`, `Tests (Linux, oldest
+  Node)`, `Tests (Windows)`, `Tests (macOS)` and `ci-parity`, each from GitHub Actions.
+  No approval is required: the only maintainer cannot approve their own pull request.
+- **The ruleset "Copilot reviews every pull request"** requests a Copilot review when a
+  pull request is opened and again on each push, except on drafts. It does not block a
+  merge.
+- **Merge settings:** squash merge only, with the pull request's title as the commit
+  title and an empty body; head branches are deleted after a merge; the "Update branch"
+  button is on.
+- **Actions** may create pull requests, which Release Please needs. The default workflow
+  token is read-only.
 
 ## The lockfile
 

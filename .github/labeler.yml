@@ -41,6 +41,15 @@ scoreboard:
           - "docs/scoreboard/**"
           - "scripts/scoreboard.mjs"
 
+release:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "scripts/release.mjs"
+          - "scripts/lint-package.mjs"
+          - ".github/workflows/release.yml"
+          - ".github/release-please-config.json"
+          - "CHANGELOG.md"
+
 # Contracts and docs
 
 spec:
