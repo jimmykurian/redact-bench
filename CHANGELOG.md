@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.1.0 (2026-12-07)
+
+
+### Features
+
+* add markdown reports, the config file, the full gate, the baseline, compare and explain ([#8](https://github.com/jimmykurian/redact-bench/issues/8)) ([ac68885](https://github.com/jimmykurian/redact-bench/commit/ac68885e223fc51ff23b25e29ffafbd4582f0ad6))
+* add redactors, the process protocol, run, bench and doctor ([#5](https://github.com/jimmykurian/redact-bench/issues/5)) ([f24b621](https://github.com/jimmykurian/redact-bench/commit/f24b621e47d5fd243cc58e479c9cf66f83683dd0))
+* add text and offsets, the corpus format, scoring, validate and score ([#4](https://github.com/jimmykurian/redact-bench/issues/4)) ([14c5794](https://github.com/jimmykurian/redact-bench/commit/14c5794a6304c5e8790dd70ef1474ea44420797f))
+* add the generator and the generate command ([#6](https://github.com/jimmykurian/redact-bench/issues/6)) ([69292e1](https://github.com/jimmykurian/redact-bench/commit/69292e15d9080a6271b2f5bae93088c8833436e5))
+* freeze us-medical-v1 and add the scoreboard ([#9](https://github.com/jimmykurian/redact-bench/issues/9)) ([8c02185](https://github.com/jimmykurian/redact-bench/commit/8c02185eea14ab8611ad4c4eb87e9d56efb841d6))
+* graduate the spec into docs, add release plumbing and set version 0.1.0 ([#10](https://github.com/jimmykurian/redact-bench/issues/10)) ([9f41e8e](https://github.com/jimmykurian/redact-bench/commit/9f41e8e0c961ca33a2dfe14dd7bc6139fd98ca40))
+* scaffold the package, the CLI and the repo plumbing ([#2](https://github.com/jimmykurian/redact-bench/issues/2)) ([892d351](https://github.com/jimmykurian/redact-bench/commit/892d351ae93c7d18a25dbab7219bbfcd7e70cb09))
+
+
+### Bug Fixes
+
+* **corpus:** make a document's dates, copays and addresses agree (generator version 2) ([#7](https://github.com/jimmykurian/redact-bench/issues/7)) ([170614b](https://github.com/jimmykurian/redact-bench/commit/170614b8199952449e1995f6fd59150018293ffa))
+* **release:** give npm publish a path it reads as a file, not a GitHub repository ([#25](https://github.com/jimmykurian/redact-bench/issues/25)) ([16f6597](https://github.com/jimmykurian/redact-bench/commit/16f659704b7c539632473745e2f1670807ac4fb9))
+* **release:** start releases at 0.1.0 ([#11](https://github.com/jimmykurian/redact-bench/issues/11)) ([5b2e85d](https://github.com/jimmykurian/redact-bench/commit/5b2e85d736f6b3cd2c180cfafcb5ee8b5a763016))
+
+## Changelog
+
 Every release, newest first. Release Please writes this file from the Conventional Commits
 on `main`: a pull request is squash merged, so its title is the line that appears here.
 A change that alters what the generator writes says so in its title, with the new
