@@ -22,7 +22,8 @@ const tarballs = readdirSync("artifacts").filter((name) => /^redact-bench-.*\.tg
 if (tarballs.length !== 1) {
   fail(`expected one tarball in ./artifacts/ and found ${tarballs.length}; run "task pack".`);
 }
-const tarball = join("artifacts", tarballs[0]);
+// The leading ./ matters: npm reads "artifacts/name.tgz" as a GitHub repository.
+const tarball = `./${join("artifacts", tarballs[0])}`;
 
 function run(program, args) {
   const result = spawnSync(program, args, { stdio: "inherit" });
