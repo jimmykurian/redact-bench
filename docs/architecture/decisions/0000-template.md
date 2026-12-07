@@ -5,8 +5,8 @@
 
 ## Context
 
-What made a decision necessary. The facts, and the rule in `AGENTS.md` or the section of
-`docs/SPEC.md` it touches.
+What made a decision necessary. The facts, and the earlier record or the page of
+`docs/reference/` it touches.
 
 ## Decision
 
@@ -15,7 +15,7 @@ What was decided, in the present tense.
 ## Consequences
 
 What follows: what gets easier, what gets harder, and what has to change with it (the
-spec, the plan, tests, the changelog).
+reference, tests, the changelog).
 
 ## Alternatives
 
