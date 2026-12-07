@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// Spans and sets of spans (SPEC 4). A span is half-open, [start, end), in code points
+// Spans and sets of spans (docs/reference/corpus-format.md). A span is half-open, [start, end), in code points
 // unless a function says otherwise.
 
 import { boundaries, type OffsetUnit, toCodePointOffset } from "./text.js";

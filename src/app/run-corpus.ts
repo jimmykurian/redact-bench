@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The run use case (SPEC 10.1): hands every document of a corpus to a started redactor,
+// The run use case (docs/reference/reports.md): hands every document of a corpus to a started redactor,
 // one at a time, and records what came back.
 
 import type { Corpus } from "../domain/corpus.js";

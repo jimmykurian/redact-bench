@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// `--format markdown` (SPEC 10.3): the pull request summary. Its structure is frozen by
+// `--format markdown` (docs/reference/reports.md): the pull request summary. Its structure is frozen by
 // goldens. Tables have header rows, the verdict is a word, and there is no text or value
 // from a document.
 

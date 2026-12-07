@@ -176,7 +176,7 @@ describe("resolveResult, spans mode", () => {
 });
 
 describe("resolveResult, redacted mode", () => {
-  it("recovers the spans of the SPEC 7.3 example: [6, 29) and [38, 52)", () => {
+  it("recovers the spans of the docs/reference/redactors.md example: [6, 29) and [38, 52)", () => {
     // Arrange
     const redacted = `Email ${S} or call ${S}.`;
 

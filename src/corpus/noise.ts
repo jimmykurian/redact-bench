@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The three character noise models (SPEC 9.4), as functions from a value to the value
+// The three character noise models (docs/reference/noise-models.md), as functions from a value to the value
 // OCR might have read, and the rules that say which entities each one can change.
 
 import { NOISE_MODELS, type NoiseModel } from "../domain/corpus.js";
@@ -9,7 +9,7 @@ import type { Random } from "./prng.js";
 /** The probability of each noise model. */
 export type NoiseLevels = Readonly<Record<NoiseModel, number>>;
 
-/** The defaults of SPEC 9.4. */
+/** The defaults of docs/reference/noise-models.md. */
 export const DEFAULT_NOISE: NoiseLevels = {
   "label-split": 0.3,
   linebreak: 0.12,
@@ -89,7 +89,7 @@ export function regroup(value: string, random: Random): string {
   return form === undefined ? value : form();
 }
 
-// What OCR commonly reads instead (SPEC 9.4), in both directions where the spec says so.
+// What OCR commonly reads instead (docs/reference/noise-models.md), in both directions where that page says so.
 const CONFUSABLE: Readonly<Record<string, readonly string[]>> = {
   "0": ["O"],
   O: ["0"],

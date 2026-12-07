@@ -25,7 +25,7 @@ export interface Explained {
 }
 
 /**
- * The explain use case (SPEC 10.5): reads a corpus and a run, checks one against the
+ * The explain use case (docs/reference/reports.md): reads a corpus and a run, checks one against the
  * other as `score` does, and explains one document.
  */
 export async function explainDirectories(

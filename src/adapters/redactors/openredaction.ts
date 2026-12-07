@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The adapter for @openredaction/core, written against 2.0.2 (SPEC 8).
+// The adapter for @openredaction/core, written against 2.0.2 (docs/reference/redactors.md).
 
 import type { Redactor } from "../../domain/redactor.js";
 import { checkOptions, type RedactorOptions } from "./options.js";

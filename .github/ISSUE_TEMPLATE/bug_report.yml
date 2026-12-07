@@ -1,0 +1,95 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+name: Bug Report
+description: redact-bench crashes, rejects a valid corpus or redactor, or behaves wrongly
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report a crash, an error on valid input, or wrong behavior. If a number in a
+        report is wrong, use the "Wrong Score" template instead. Security issues go
+        through SECURITY.md. Use synthetic values only: never paste a real document.
+
+  - type: dropdown
+    id: command
+    attributes:
+      label: Command
+      options:
+        - generate
+        - validate
+        - run
+        - score
+        - bench
+        - compare
+        - baseline
+        - explain
+        - doctor
+        - The library API
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `npx redact-bench version`.
+      placeholder: "redact-bench 0.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: runtime
+    attributes:
+      label: Node and Operating System
+      placeholder: "Node 22.13.0, ubuntu-latest"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: redactor
+    attributes:
+      label: Redactor
+      options:
+        - A built-in (--redactor)
+        - An adapter module (--adapter)
+        - A command (after --)
+        - None
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce
+      description: |
+        The exact command, the config if there is one, and the smallest corpus or
+        redactor that shows the problem. A seed for `generate` is the easiest corpus to
+        share.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: What it did, with the message on stderr and the exit code.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional Context
+    validations:
+      required: false

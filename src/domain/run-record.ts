@@ -1,7 +1,7 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 // Builds a run from what a redactor answered, and writes the two files of a run
-// directory (SPEC 10.1). The clock readings are handed in; nothing here reads a clock.
+// directory (docs/reference/reports.md). The clock readings are handed in; nothing here reads a clock.
 
 import type { ResultMode } from "./redactor.js";
 import { type Prediction, type RedactorKind, RUN_FORMAT, type Run, type RunMode } from "./run.js";
@@ -41,7 +41,7 @@ export function percentile(values: readonly number[], fraction: number): number 
   return sorted[rank - 1] ?? 0;
 }
 
-/** The mode a run's results came in (SPEC 10.1). */
+/** The mode a run's results came in (docs/reference/reports.md). */
 export function runMode(modes: readonly ResultMode[]): RunMode {
   const [first] = modes;
   if (first === undefined) return "none";
@@ -71,7 +71,7 @@ export function buildRun(header: RunHeader, records: readonly DocumentRecord[]):
   };
 }
 
-/** The text of `run.json`: keys in the order of SPEC 10.1, two spaces, LF. */
+/** The text of `run.json`: keys in the order of docs/reference/reports.md, two spaces, LF. */
 export function serializeRun(run: Run): string {
   const { name, version, kind, options, offsets, mode } = run.redactor;
   const ordered = {

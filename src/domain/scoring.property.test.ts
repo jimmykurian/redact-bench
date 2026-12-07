@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The invariants of SPEC 6.5, over generated documents and predictions.
+// The invariants of docs/reference/scoring.md, over generated documents and predictions.
 
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -87,7 +87,7 @@ function comparable(score: DocumentScore) {
   };
 }
 
-describe("the scoring invariants of SPEC 6.5", () => {
+describe("the scoring invariants of docs/reference/scoring.md", () => {
   it("1: redacting the whole text makes every entity redacted", () => {
     fc.assert(
       fc.property(sample, ({ document, length }) => {

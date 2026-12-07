@@ -25,7 +25,7 @@ async function ask(
 }
 
 /**
- * The doctor use case (SPEC 13): starts the redactor, sends each of the eight probes
+ * The doctor use case (docs/reference/doctor.md): starts the redactor, sends each of the eight probes
  * twice and reads the answers. Rejects when the redactor cannot start or keeps crashing.
  */
 export async function examineRedactor(

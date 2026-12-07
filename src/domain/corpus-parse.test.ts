@@ -19,7 +19,7 @@ function issuesOf(manifest: unknown, documents: string) {
 }
 
 describe("parseCorpus", () => {
-  it("reads the document of SPEC 5 and fills in the counts and the digest", () => {
+  it("reads the document of docs/reference/corpus-format.md and fills in the counts and the digest", () => {
     // Arrange
     const documents = serializeDocuments([SPEC_DOCUMENT]);
 
@@ -45,7 +45,7 @@ describe("parseCorpus", () => {
     });
   });
 
-  it("writes a document back as the same line, keys in the order of SPEC 5", () => {
+  it("writes a document back as the same line, keys in the order of docs/reference/corpus-format.md", () => {
     // Act
     const written = serializeDocument(SPEC_DOCUMENT);
 
@@ -85,7 +85,7 @@ describe("parseCorpus", () => {
     { unit: "utf8", start: 9, end: 20 },
     { unit: "codepoint", start: 6, end: 17 },
   ])("converts spans declared in $unit to code points", ({ unit, start, end }) => {
-    // Arrange: the text of SPEC 4.
+    // Arrange: the text of docs/reference/corpus-format.md.
     const text = "\u{1F600} SSN 536-48-1297";
     const documents = line({
       id: "letter-000001",

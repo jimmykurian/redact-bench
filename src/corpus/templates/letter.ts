@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// A referral letter, in prose (SPEC 9.1): letterhead, a reference line with name, date
+// A referral letter, in prose (docs/reference/generator.md): letterhead, a reference line with name, date
 // of birth and record number, at least three later mentions of the patient, a phone
 // number, and diagnosis codes. The prose is written for this repo and kept generic.
 

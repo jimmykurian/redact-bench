@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// doctor (SPEC 13): eight fixed probe documents, and what a redactor's answers to them
+// doctor (docs/reference/doctor.md): eight fixed probe documents, and what a redactor's answers to them
 // say about its results, its offsets and its determinism. It never judges recall.
 
 import type { RedactorReady } from "./protocol.js";
@@ -40,7 +40,7 @@ function probe(id: string, parts: readonly Part[]): Probe {
   return { id, text, values };
 }
 
-// The synthetic values of the SPEC's worked examples (tests/fixtures/README.md).
+// The synthetic values of the reference's worked examples (tests/fixtures/README.md).
 const EMAIL = { value: "jane.doe@harborlink.net" };
 const SSN = { value: "536-48-1297" };
 const FILLER = "The clinic is open on weekdays and closed on public holidays.\n";

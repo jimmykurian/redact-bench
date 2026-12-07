@@ -12,7 +12,8 @@
       "!**/*.md",
       "!tests/fixtures/goldens",
       "!corpora",
-      "!docs/scoreboard"
+      "!docs/scoreboard",
+      "!.github/.release-please-manifest.json"
     ]
   },
   "formatter": {

@@ -14,7 +14,7 @@ const SPEC: FlagSpec = {
 /** How many problems `validate` prints before it only counts the rest. */
 export const MAX_PRINTED_ISSUES = 20;
 
-/** `validate`: checks a corpus directory against SPEC 5. Exits 2 when it is not valid. */
+/** `validate`: checks a corpus directory against docs/reference/corpus-format.md. Exits 2 when it is not valid. */
 export async function validateCommand(
   argv: readonly string[],
   io: CliIo,

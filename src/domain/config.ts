@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The config file (SPEC 11): what a command falls back on when a flag is not given. An
+// The config file (docs/reference/gate.md): what a command falls back on when a flag is not given. An
 // unknown key is an error that names it, so a misspelled threshold never passes quietly.
 
 import { RedactBenchError } from "./errors.js";

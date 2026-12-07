@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// A patient billing statement (SPEC 9.1): facility block, patient block, account and
+// A patient billing statement (docs/reference/generator.md): facility block, patient block, account and
 // insurance fields, a table of service lines, totals, and a payment stub that repeats
 // the name, the address and the account number.
 

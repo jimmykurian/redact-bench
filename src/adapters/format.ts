@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The pieces every renderer shares (SPEC 10.3): percentages with one decimal, the word
+// The pieces every renderer shares (docs/reference/reports.md): percentages with one decimal, the word
 // for a ratio that does not exist, the short digest, and the verdict as a word.
 
 import type { Report, Row } from "../domain/report.js";
@@ -68,7 +68,7 @@ export function code(text: string): string {
   return `${fence}${pad}${text}${pad}${fence}`;
 }
 
-/** A redactor for markdown: the name and each option as code, as SPEC 10.3 shows it. */
+/** A redactor for markdown: the name and each option as code, as docs/reference/reports.md shows it. */
 export function redactorMarkdown(redactor: Report["redactor"]): string {
   const pairs = optionPairs(redactor.options).map(code);
   return [

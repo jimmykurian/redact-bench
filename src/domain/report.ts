@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// report.json in memory (SPEC 10.2). Every key is always present, in the order written
+// report.json in memory (docs/reference/reports.md). Every key is always present, in the order written
 // here; a report never holds document text or entity values.
 
 import type { Mention, NoiseModel, Variant } from "./corpus.js";

@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// Scoring (SPEC 6): per document, then pooled into the report's rows.
+// Scoring (docs/reference/scoring.md): per document, then pooled into the report's rows.
 
 import type { Baseline } from "./baseline.js";
 import {
@@ -47,13 +47,13 @@ export interface ScoreOptions {
 export interface EntityScore {
   readonly entity: Entity;
   readonly outcome: Outcome;
-  /** The significant positions of the entity that were covered: c in SPEC 6.1. */
+  /** The significant positions of the entity that were covered: c in docs/reference/scoring.md. */
   readonly covered: number;
-  /** The significant positions of the entity: the size of S in SPEC 6.1. */
+  /** The significant positions of the entity: the size of S in docs/reference/scoring.md. */
   readonly size: number;
 }
 
-/** The counts of one document (SPEC 6.1). */
+/** The counts of one document (docs/reference/scoring.md). */
 export interface DocumentScore {
   readonly entities: readonly EntityScore[];
   readonly tp: number;
@@ -243,7 +243,7 @@ function predictionsOf(corpus: Corpus, run: Run): Map<string, readonly Span[] | 
       found.set(prediction.id, undefined);
       continue;
     }
-    // A span that cannot be placed makes the document an error (malformed-span, SPEC 4).
+    // A span that cannot be placed makes the document an error (malformed-span, docs/reference/corpus-format.md).
     const converted = toCodePointSpans(text, prediction.spans, "codepoint");
     found.set(prediction.id, converted.ok ? converted.spans : undefined);
   }
@@ -257,7 +257,7 @@ function predictionsOf(corpus: Corpus, run: Run): Map<string, readonly Span[] | 
 }
 
 /**
- * Scores a run against its corpus (SPEC 6) and evaluates the gate. Throws a `run-mismatch`
+ * Scores a run against its corpus (docs/reference/scoring.md) and evaluates the gate. Throws a `run-mismatch`
  * error when the run was made on another corpus or does not have exactly one prediction
  * per document. The same corpus, run and options always give the same report.
  */

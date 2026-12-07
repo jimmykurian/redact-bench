@@ -19,7 +19,7 @@ async function read(dir: string, name: string, fix: string): Promise<Uint8Array>
   }
 }
 
-/** The frozen corpora that ship in the package, by name (SPEC 9.7). They never change. */
+/** The frozen corpora that ship in the package, by name (docs/reference/generator.md). They never change. */
 export const FROZEN_CORPORA = ["us-medical-v1"] as const;
 
 /**
@@ -113,7 +113,7 @@ export const corpusPorts = { storage: fileStorage, digest: sha256 };
 
 /**
  * Reads a corpus from a directory, or the frozen corpus of that name (`us-medical-v1`),
- * checks the digest against the bytes of `documents.jsonl` and validates it (SPEC 5).
+ * checks the digest against the bytes of `documents.jsonl` and validates it (docs/reference/corpus-format.md).
  * Spans are converted to code points. Rejects with an error whose message names the
  * document and the broken rule.
  */

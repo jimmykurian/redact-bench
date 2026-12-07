@@ -26,7 +26,7 @@ function decode(bytes: Uint8Array): string | undefined {
 
 /**
  * The validate use case: reads a corpus directory, checks the digest against the bytes
- * on disk, and runs every rule of SPEC 5.
+ * on disk, and runs every rule of docs/reference/corpus-format.md.
  */
 export async function checkCorpusDirectory(dir: string, ports: CorpusPorts): Promise<CorpusCheck> {
   const files = await ports.storage.readCorpus(dir);

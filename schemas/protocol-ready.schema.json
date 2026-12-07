@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/jimmykurian/redact-bench/blob/main/schemas/protocol-ready.schema.json",
   "title": "redact-bench protocol: ready",
-  "description": "A message of the process protocol (SPEC 7.2), one JSON object per line. Unknown fields are ignored. The redactor's answer to hello. offsets has no default.",
+  "description": "A message of the process protocol (docs/reference/protocol.md), one JSON object per line. Unknown fields are ignored. The redactor's answer to hello. offsets has no default.",
   "type": "object",
   "required": ["type", "protocol", "name", "offsets"],
   "properties": {

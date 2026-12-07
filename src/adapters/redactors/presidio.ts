@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The adapter for a running Presidio analyzer (SPEC 8). It is the only code in this
+// The adapter for a running Presidio analyzer (docs/reference/redactors.md). It is the only code in this
 // package that opens a network connection, and only to the URL it was given.
 
 import { RedactBenchError } from "../../domain/errors.js";

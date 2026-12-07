@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// Properties of the three result modes (SPEC 7.3), over generated texts and spans.
+// Properties of the three result modes (docs/reference/redactors.md), over generated texts and spans.
 
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";

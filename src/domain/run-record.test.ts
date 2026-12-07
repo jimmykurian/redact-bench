@@ -136,7 +136,7 @@ describe("buildRun", () => {
 });
 
 describe("the files of a run directory", () => {
-  it("writes run.json with the keys of SPEC 10.1 in order, two spaces and LF", () => {
+  it("writes run.json with the keys of docs/reference/reports.md in order, two spaces and LF", () => {
     // Act
     const text = serializeRun(buildRun(HEADER, RECORDS));
 

@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The public API (SPEC 14): re-exports only.
+// The public API (docs/reference/api.md): re-exports only.
 
 export { generateCorpus, writeCorpus } from "./adapters/generate.js";
 export { builtinRedactor } from "./adapters/redactors/index.js";

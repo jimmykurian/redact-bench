@@ -82,7 +82,7 @@ describe("score, against the goldens", () => {
     await expect(result.stdout).toMatchFileSnapshot(fixture(`goldens/${golden}`));
   });
 
-  it("reproduces SPEC 6.3 on corpus-spec-example", async () => {
+  it("reproduces docs/reference/scoring.md on corpus-spec-example", async () => {
     // Act
     const result = await cli(["score", ...SPEC, "--format", "json"]);
     const report = JSON.parse(result.stdout) as Report;

@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The validation rules of SPEC 5, over a corpus in memory. Messages name the document id
+// The validation rules of docs/reference/corpus-format.md, over a corpus in memory. Messages name the document id
 // and the fix, and never quote text or values.
 
 import {
@@ -18,7 +18,7 @@ import { type Span, spansOverlap } from "./spans.js";
 import { codePointLength, hasLoneSurrogate, significantMask } from "./text.js";
 
 /**
- * Checks every rule of SPEC 5 except the digest, which only the reader can check against
+ * Checks every rule of docs/reference/corpus-format.md except the digest, which only the reader can check against
  * the file. An empty list means the corpus is valid.
  */
 export function validateCorpus(corpus: Corpus): ValidationIssue[] {

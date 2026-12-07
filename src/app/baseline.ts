@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The baseline use case (SPEC 11): records the recall of a report, and refuses to lower
+// The baseline use case (docs/reference/gate.md): records the recall of a report, and refuses to lower
 // a number an earlier report recorded unless it is told to.
 
 import {

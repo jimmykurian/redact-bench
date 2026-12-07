@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The redactor interface (SPEC 7.1), the three result modes (SPEC 7.3) and the step that
+// The redactor interface (docs/reference/redactors.md), the three result modes (docs/reference/redactors.md) and the step that
 // turns any of them into code point spans. No message here carries text or a value.
 
 import type { RedactorReady } from "./protocol.js";
@@ -19,7 +19,7 @@ export interface Redactor {
   close?(): void | Promise<void>;
 }
 
-/** What a redactor answers for one document, in one of three modes (SPEC 7.3). */
+/** What a redactor answers for one document, in one of three modes (docs/reference/redactors.md). */
 export type RedactorResult =
   | { spans: { start: number; end: number; label?: string }[] }
   | { redacted: string; sentinel: string }
@@ -164,7 +164,7 @@ export function resolveResult(
 }
 
 /**
- * Recovers the removed stretches of a `redacted` result (SPEC 7.3), as spans in UTF-16
+ * Recovers the removed stretches of a `redacted` result (docs/reference/redactors.md), as spans in UTF-16
  * units, or `undefined` when the output cannot be aligned. The output is split on the
  * sentinel into kept pieces: the first must be a prefix of the text and the last a
  * suffix, and each piece between is matched at its leftmost position that leaves a

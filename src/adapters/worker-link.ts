@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// An in-process redactor in a worker thread (SPEC 7.1), behind the same link as a child
+// An in-process redactor in a worker thread (docs/reference/redactors.md), behind the same link as a child
 // process, so one supervisor serves both.
 
 import { Worker } from "node:worker_threads";

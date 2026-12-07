@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// A registration form (SPEC 9.1): name, date of birth, SSN, address, two phones, email,
+// A registration form (docs/reference/generator.md): name, date of birth, SSN, address, two phones, email,
 // emergency contact, insurance member, and a Medicare number in about a quarter.
 
 import { type DocumentModel, entity, FIELD_STYLES, fields, lines, neutral } from "../model.js";

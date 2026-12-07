@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The floor, the ceiling and the line to beat (SPEC 8). None of them takes an option.
+// The floor, the ceiling and the line to beat (docs/reference/redactors.md). None of them takes an option.
 
 import type { Redactor } from "../../domain/redactor.js";
 

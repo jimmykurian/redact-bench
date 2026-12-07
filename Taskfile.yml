@@ -86,9 +86,10 @@ tasks:
       - node scripts/lint-schemas.mjs
 
   lint:package:
-    desc: Run publint and are-the-types-wrong on the tarball (arrives in Phase 6)
+    desc: Pack, then run publint and are-the-types-wrong on the tarball
     cmds:
-      - node scripts/stub.mjs lint:package 6
+      - task: pack
+      - node scripts/lint-package.mjs
 
   fmt:
     desc: Format and apply safe lint fixes (Biome)
@@ -125,6 +126,16 @@ tasks:
     cmds:
       - task: build
       - node scripts/scoreboard.mjs --presidio
+
+  release:publish:
+    desc: Publish the tarball in ./artifacts/ to npm with provenance (the release workflow runs this)
+    cmds:
+      - node scripts/release.mjs publish
+
+  release:attach:
+    desc: Attach the tarball to a GitHub Release (pass the tag after --)
+    cmds:
+      - node scripts/release.mjs attach {{.CLI_ARGS}}
 
   scrub:
     desc: Grep the tree for the private terms in $SCRUB_TERMS_FILE

@@ -27,11 +27,11 @@ const BUILTINS: Readonly<
   presidio,
 };
 
-/** The names `--redactor` takes, in the order of SPEC 8. */
+/** The names `--redactor` takes, in the order of docs/reference/redactors.md. */
 export const BUILTIN_REDACTORS: readonly string[] = Object.keys(BUILTINS);
 
 /**
- * Builds one of the built-in redactors of SPEC 8 by name. Rejects with an error whose
+ * Builds one of the built-in redactors of docs/reference/redactors.md by name. Rejects with an error whose
  * message names the fix when the name or an option is unknown, or when the optional
  * package an adapter needs is not installed.
  */

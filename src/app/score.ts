@@ -7,7 +7,7 @@ import { type ScoreOptions, scoreRun } from "../domain/scoring.js";
 import { type CorpusPorts, loadCorpus } from "./load-corpus.js";
 import type { Storage } from "./ports.js";
 
-/** Reads a run directory (SPEC 10.1). Rejects with an `invalid-run` error on a bad file. */
+/** Reads a run directory (docs/reference/reports.md). Rejects with an `invalid-run` error on a bad file. */
 export async function loadRun(dir: string, storage: Storage): Promise<Run> {
   const files = await storage.readRun(dir);
   const decoder = new TextDecoder("utf-8", { fatal: true });

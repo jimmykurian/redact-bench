@@ -9,7 +9,7 @@ export const EXIT_FAILED = 1;
 /** No score was possible: a usage or config error, an invalid corpus, a redactor that would not start. */
 export const EXIT_NO_SCORE = 2;
 
-// The one place an error code becomes an exit code (SPEC 12).
+// The one place an error code becomes an exit code (docs/reference/cli.md).
 const EXIT_BY_CODE: Record<ErrorCode, number> = {
   usage: EXIT_NO_SCORE,
   io: EXIT_NO_SCORE,

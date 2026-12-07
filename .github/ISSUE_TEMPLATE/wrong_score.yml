@@ -1,0 +1,65 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+name: Wrong Score
+description: A number in a report, the gate, the scoreboard or an explain output is wrong
+title: "[Score]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Report an outcome, a count, a ratio or a gate result that is not what the
+        reference says it should be. `redact-bench explain` shows what was counted for
+        one document; its output is the most useful thing to attach. Use synthetic values
+        only.
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options:
+        - An entity's outcome or coverage
+        - Recall, precision or over-redaction
+        - Decoys
+        - The clean, noisy or lost-to-noise numbers
+        - A breakdown (by type, noise or mention)
+        - The gate or the baseline
+        - Offsets (the redactor's spans land in the wrong place)
+        - The scoreboard
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `npx redact-bench version`, and the redactor with its version.
+      placeholder: "redact-bench 0.1.0, @openredaction/core 2.0.2"
+    validations:
+      required: true
+
+  - type: input
+    id: corpus
+    attributes:
+      label: Corpus
+      description: The corpus name and digest from the report, or the seed and flags given to `generate`.
+      placeholder: "us-medical-v1, sha256:48fc85cd"
+    validations:
+      required: true
+
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The report lines, or the output of `redact-bench explain` for one document.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Number
+      description: What it should be, and which page of the reference says so.
+    validations:
+      required: true

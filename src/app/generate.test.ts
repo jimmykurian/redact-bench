@@ -45,7 +45,7 @@ function storage(existing: readonly string[] = []) {
 }
 
 describe("generateCorpusWith", () => {
-  it("defaults to 200 base documents of us-medical with the noise of SPEC 9.4", () => {
+  it("defaults to 200 base documents of us-medical with the noise of docs/reference/noise-models.md", () => {
     // Act
     const corpus = generateCorpusWith({ seed: "1" }, ports);
 
@@ -99,7 +99,7 @@ describe("generateCorpusWith", () => {
     );
   });
 
-  it("passes every rule of SPEC 5", () => {
+  it("passes every rule of docs/reference/corpus-format.md", () => {
     // Act
     const issues = validateCorpus(generateCorpusWith({ seed: "1", docs: 40 }, ports));
 
@@ -199,7 +199,7 @@ describe("generateCorpusWith", () => {
 });
 
 describe("the files of a generated corpus", () => {
-  it("writes manifest.json with the keys of SPEC 5 in order, and reads back to the same corpus", () => {
+  it("writes manifest.json with the keys of docs/reference/corpus-format.md in order, and reads back to the same corpus", () => {
     // Arrange
     const corpus = generateCorpusWith({ seed: "1", docs: 6 }, ports);
 

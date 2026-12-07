@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// compare (SPEC 10.4): several reports on one corpus as one leaderboard. It holds names
+// compare (docs/reference/reports.md): several reports on one corpus as one leaderboard. It holds names
 // and numbers, never text or values.
 
 import { byName, type NoiseModel } from "./corpus.js";

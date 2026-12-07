@@ -47,7 +47,7 @@ export const FIELD_STYLES = ["colon", "aligned", "dash"] as const;
 /** One of {@link FIELD_STYLES}. */
 export type FieldStyle = (typeof FIELD_STYLES)[number];
 
-/** The three forms of the label-split noise model (SPEC 9.4). */
+/** The three forms of the label-split noise model (docs/reference/noise-models.md). */
 export const SPLIT_FORMS = ["value-after", "labels-then-values", "value-before"] as const;
 /** One of {@link SPLIT_FORMS}. */
 export type SplitForm = (typeof SPLIT_FORMS)[number];

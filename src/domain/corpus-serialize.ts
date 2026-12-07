@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// Fixes the bytes of documents.jsonl (SPEC 5): one document per line, keys in the
+// Fixes the bytes of documents.jsonl (docs/reference/corpus-format.md): one document per line, keys in the
 // documented order, LF, final newline. The digest is taken over the UTF-8 of this text.
 
 import type { Corpus, CorpusDocument, Entity, Marker } from "./corpus.js";
@@ -47,7 +47,7 @@ export function serializeDocuments(documents: readonly CorpusDocument[]): string
 }
 
 /**
- * The text of `manifest.json` for a corpus: keys in the order of SPEC 5, two spaces, LF.
+ * The text of `manifest.json` for a corpus: keys in the order of docs/reference/corpus-format.md, two spaces, LF.
  * Absent fields stay absent.
  */
 export function serializeManifest(corpus: Corpus): string {

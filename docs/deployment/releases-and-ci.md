@@ -1,0 +1,57 @@
+# Releases and CI
+
+Every `run:` step in every workflow calls `task`, and
+[ci-parity](https://github.com/jimmykurian/ci-parity) checks that in CI. Third-party
+actions are pinned to a full commit SHA with a version comment.
+
+## Workflows
+
+| Workflow | When | What it does |
+| --- | --- | --- |
+| `ci.yml` | Every pull request, and every push to `main` | One job on Ubuntu with one step per task (format, types, headers, workflow lint, schemas, build, each test group, pack, package checks, scoreboard check, scrub) and a gitleaks scan of the history; `task test` on Windows, on macOS, and on Ubuntu with the oldest supported Node; ci-parity; and a job that posts a table of every check on the pull request |
+| `lock.yml` | A push that changes `package.json`, or on demand | Resolves `pnpm-lock.yaml` against the public npm registry and uploads it as an artifact |
+| `adapters.yml` | On demand and nightly; never required to merge | Starts the Presidio analyzer image as a service, runs the `presidio` adapter tests against it, benches it on the frozen corpus and uploads that scoreboard row |
+| `labeler.yml` | Every pull request | Labels it by the paths it changes |
+| `release.yml` | Every push to `main` | Release Please, then the publish described below |
+
+## The lockfile
+
+`pnpm-lock.yaml` is never resolved on a developer machine
+([0004](../architecture/decisions/0004-the-lockfile-comes-from-a-public-runner.md)). When
+`package.json` changes: push, let the `lock` workflow run, download its artifact
+(`gh run download <id> --name pnpm-lock`) and commit that file.
+
+## The presidio row
+
+`task scoreboard` cannot produce the `presidio` row, because it needs the analyzer
+running. Run the adapters workflow on the branch, download its `scoreboard-presidio`
+artifact into `docs/scoreboard/us-medical-v1/`, and run `task scoreboard` to put the row
+on the page.
+
+## A release
+
+1. On every push to `main`, Release Please opens or updates one pull request,
+   `chore: release X.Y.Z`. It bumps the version in `package.json` and writes
+   `CHANGELOG.md` from the Conventional Commits since the last release. A pull request is
+   squash merged, so its title is the commit that the changelog shows.
+2. The release pull request is opened with `GITHUB_TOKEN`, so it does not start the other
+   workflows. Close and reopen it to run its checks.
+3. A version bump changes the version the three reference rows of the scoreboard name.
+   On the release branch, run `task scoreboard` and commit the result, or
+   `task scoreboard:check` fails.
+4. Merging the pull request creates the `vX.Y.Z` tag and the GitHub Release. The publish
+   job then checks out the tag, runs `task pack`, publishes the tarball to npm through
+   trusted publishing with provenance (a short-lived token from GitHub's OIDC token, no
+   stored secret), and attaches the tarball to the release.
+5. Afterwards, check that `npx redact-bench@X.Y.Z version` works from an empty directory
+   and that the package page on npm shows provenance.
+
+Publishing needs a trusted publisher set on npmjs.com for the package: this repository,
+the workflow `release.yml`. The first publish of a new package name cannot use trusted
+publishing until the package exists, so the maintainer publishes 0.1.0 once by hand, or
+with a granular token, and sets the trusted publisher after.
+
+## Package checks
+
+`task lint:package` packs the tarball and runs publint and are-the-types-wrong on it, so a
+wrong `exports` map or a declaration file that does not resolve fails before a release.

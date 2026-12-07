@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The gate (SPEC 11): the pass or fail rule over a report, and over a baseline when one
+// The gate (docs/reference/gate.md): the pass or fail rule over a report, and over a baseline when one
 // is set. Every comparison is in whole ten-thousandths, the precision a report holds.
 
 import { assertComparable, type Baseline, baselineChanges } from "./baseline.js";

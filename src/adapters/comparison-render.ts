@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The leaderboard of `compare` (SPEC 10.4) as text, markdown and JSON. Every format holds
+// The leaderboard of `compare` (docs/reference/reports.md) as text, markdown and JSON. Every format holds
 // the same rows in the same order: recall, then precision, then name.
 
 import type { Comparison, ComparisonRow } from "../domain/comparison.js";

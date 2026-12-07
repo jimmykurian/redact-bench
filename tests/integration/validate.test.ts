@@ -102,7 +102,7 @@ describe("validate, on the fixture corpora", () => {
 });
 
 describe("readCorpus", () => {
-  it("reads the SPEC 5 document, and the serializer writes the same bytes back", async () => {
+  it("reads the docs/reference/corpus-format.md document, and the serializer writes the same bytes back", async () => {
     // Arrange
     const bytes = readFileSync(fixture("corpus-spec-example/documents.jsonl"), "utf8");
 
@@ -119,7 +119,7 @@ describe("readCorpus", () => {
     // Act
     const corpus = await readCorpus(fixture("corpus-handmade"));
 
-    // Assert: [7, 18) in the file's utf16 offsets is [6, 17) in code points (SPEC 4).
+    // Assert: [7, 18) in the file's utf16 offsets is [6, 17) in code points (docs/reference/corpus-format.md).
     const astral = corpus.documents.find((document) => document.id === "letter-000001");
     expect(astral?.text.codePointAt(0)).toBe(0x1f600);
     expect(astral?.entities[0]?.spans).toEqual([{ start: 6, end: 17 }]);

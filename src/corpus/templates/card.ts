@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The text of an insurance card (SPEC 9.1): payer, member name, member id, group,
+// The text of an insurance card (docs/reference/generator.md): payer, member name, member id, group,
 // pharmacy plan codes, copay amounts; and a Medicare variant with the Medicare number.
 
 import {

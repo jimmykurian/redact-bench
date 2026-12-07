@@ -1,0 +1,67 @@
+# Testing strategy
+
+Four groups, one task each. `task test` runs them all, and `task ci` runs them with the
+lints, the pack, the scoreboard check and the scrub.
+
+| Group | Task | Where | What it is for |
+| --- | --- | --- | --- |
+| Unit | `task test:unit` | `src/**/*.test.ts`, beside the code | One module at a time, with no file system and no process |
+| Architecture | `task test:architecture` | `tests/architecture/` | The rules of the tree: dependencies point inward, `domain` and `corpus` are pure, nothing imports the entry point, the lockfile has no proxy URL |
+| Integration | `task test:integration` | `tests/integration/` | The CLI in this process, against the real file system and real child processes |
+| End-to-end | `task test:e2e` | `tests/e2e/` | The built CLI as a process, and the packed tarball installed into an empty project |
+
+## Conventions
+
+- Tests are tables where the cases are alike (`it.each`), with `// Arrange`, `// Act` and
+  `// Assert` sections.
+- Prefer a new fixture to a mock. The redactor doubles in `tests/fixtures/redactors/` are
+  real programs that misbehave in one way each.
+- Every identifier in a test is synthetic: from the generator, or from the short list in
+  [tests/fixtures/README.md](../../tests/fixtures/README.md).
+- Built-in redactors and adapter modules run inline in the integration tests, because a
+  worker thread cannot load a TypeScript file. The end-to-end tests run the real thread.
+
+## What is held still
+
+- **Goldens.** Every output format has goldens in `tests/fixtures/goldens/`: the bytes
+  `score`, `compare` and `explain` print, and the baseline file. `task test -- -u` rewrites
+  them; read the diff, because every changed line must be meant.
+- **Worked examples.** Every example in the reference is a test that asserts the page's
+  numbers: the scoring example, the config and baseline examples, the `explain` example.
+- **Pinned digests.** Two small corpora (`--seed pin-a --docs 8` and
+  `--seed pin-b --docs 8 --no-noise`) have their digests pinned, on Linux, macOS and
+  Windows. A change that alters generator output bumps `GENERATOR_VERSION` and the pins in
+  the same pull request, and its title says so, because the title becomes the changelog
+  entry.
+- **The frozen corpus.** The digest of `us-medical-v1` is pinned in a test as well as in
+  its manifest. While the generator is at the version that wrote it, another test checks
+  that the same seed still gives the same bytes.
+- **The scoreboard.** `task scoreboard:check` regenerates every row but `presidio`, the
+  page and the README block, and fails when a committed file differs.
+- **The public API.** The end-to-end tests snapshot the exported names and the emitted
+  declaration file (`tests/fixtures/goldens/public-api.d.ts.txt`), so a change to the
+  surface shows up in review.
+- **The schemas.** `task lint:schemas` validates every fixture, golden, scoreboard report
+  and the frozen corpus against `schemas/`. Tests hold the config and baseline schemas to
+  the parsers: both must accept and refuse the same files.
+
+## Property tests
+
+fast-check covers what examples cannot: offset conversion between the three units, the
+alignment of `redacted` and `masked` results, span remapping under every sequence of noise
+models, the value generators against their validators, and the seven
+[scoring invariants](../reference/scoring.md#invariants).
+
+## Third-party adapters
+
+`openredaction` and `redactpii` are tested against the exact version pinned in
+`devDependencies`. Each has one smoke assertion on easy text, so a mis-wired adapter fails
+a test instead of publishing a bad number for someone else's library. `presidio` is tested
+against a local stub on every run, and against the real analyzer image in the on-demand
+adapters workflow.
+
+## Privacy
+
+One integration test generates a corpus, runs every scoring command in every format,
+including the failure paths, and checks that nothing printed or written holds any entity's
+canonical value. `explain` is the one command it does not run, by design.

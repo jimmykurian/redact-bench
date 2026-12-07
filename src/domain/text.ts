@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// Text is a sequence of Unicode code points (SPEC 4). This module counts them, converts
+// Text is a sequence of Unicode code points (docs/reference/corpus-format.md). This module counts them, converts
 // offsets between the three units, and says which characters are significant.
 
 /** The offset units a corpus or a redactor can declare. */

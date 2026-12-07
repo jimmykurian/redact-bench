@@ -8,7 +8,7 @@ import { explainDocument, markText } from "./explain.js";
 const ALL = new Set(["PERSON", "US_SSN", "CREDIT_CARD"]);
 
 describe("explainDocument", () => {
-  it("explains the document of SPEC 5 under the spans of SPEC 6.3", () => {
+  it("explains the document of docs/reference/corpus-format.md under the spans of docs/reference/scoring.md", () => {
     // Arrange
     const spans = SPEC_SPANS.map((span, index) =>
       index === 1 ? { ...span, label: "NAME" } : span,

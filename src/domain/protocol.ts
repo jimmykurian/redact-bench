@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The messages of the process protocol (SPEC 7.2): one JSON object per line. Both sides
+// The messages of the process protocol (docs/reference/protocol.md): one JSON object per line. Both sides
 // ignore fields they do not know.
 
 import { isObject, parseJson } from "./json.js";

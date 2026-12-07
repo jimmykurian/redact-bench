@@ -28,8 +28,8 @@ describe("ratios", () => {
 
 describe("wilsonInterval", () => {
   it.each([
-    { name: "188 of 200 (SPEC 6.2)", k: 188, n: 200, expected: [0.8981, 0.9653] },
-    { name: "200 of 200 (SPEC 6.2)", k: 200, n: 200, expected: [0.9812, 1] },
+    { name: "188 of 200 (docs/reference/scoring.md)", k: 188, n: 200, expected: [0.8981, 0.9653] },
+    { name: "200 of 200 (docs/reference/scoring.md)", k: 200, n: 200, expected: [0.9812, 1] },
     { name: "0 of 200", k: 0, n: 200, expected: [0, 0.0188] },
     { name: "1 of 3", k: 1, n: 3, expected: [0.0615, 0.7923] },
   ])("gives the interval for $name", ({ k, n, expected }) => {

@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import type { Report } from "../../src/domain/report.js";
 import { cli, fixture, NODE_EXAMPLE } from "../support/cli.js";
 
-// The config file, the gate it holds, and the baseline ratchet (SPEC 11), through the CLI
+// The config file, the gate it holds, and the baseline ratchet (docs/reference/gate.md), through the CLI
 // on the real file system.
 
 const HANDMADE = ["--corpus", fixture("corpus-handmade")];
@@ -29,9 +29,8 @@ function configFile(config: unknown): string {
   return path;
 }
 
-describe("the examples of SPEC 11", () => {
-  const spec = readFileSync(new URL("../../docs/SPEC.md", import.meta.url), "utf8");
-  const section = spec.slice(spec.indexOf("## 11. Gate and baseline"), spec.indexOf("## 12. CLI"));
+describe("the examples of docs/reference/gate.md", () => {
+  const section = readFileSync(new URL("../../docs/reference/gate.md", import.meta.url), "utf8");
   const blocks = [...section.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => match[1] ?? "");
   const fixtureJson = (path: string) => JSON.parse(readFileSync(fixture(path), "utf8"));
 
@@ -39,7 +38,7 @@ describe("the examples of SPEC 11", () => {
     // Act
     const [config, baseline] = blocks.map((block) => JSON.parse(block));
 
-    // Assert: the spec elides the digest, and the fixture fills it in.
+    // Assert: the page elides the digest, and the fixture fills it in.
     expect(blocks).toHaveLength(2);
     expect(config).toEqual(fixtureJson("config/spec-example.config.json"));
     expect(baseline.corpus.digest).toBe("sha256:...");

@@ -1,0 +1,53 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+name: Feature Request
+description: A new profile, noise model, adapter, option or output
+title: "[Feature]: "
+labels: ["enhancement", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the issues labelled `roadmap` first. The reference in docs/reference/ is
+        the contract, so a feature is agreed there before any code is written.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - The corpus (a profile, a template, an identifier type)
+        - A noise model
+        - An adapter for a redaction library
+        - Scoring or a metric
+        - The gate or the baseline
+        - A report or an output format
+        - The CLI
+        - The library API
+        - Docs
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can't you measure or do today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should redact-bench do? Name the command, flag, field or page it changes.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: What you do instead today, or other ways to solve it.
+    validations:
+      required: false

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { byeLine, helloLine, parseReady, parseReply, redactLine } from "./protocol.js";
 
 describe("the lines redact-bench sends", () => {
-  it("writes the hello, redact and bye of SPEC 7.2, one JSON object per line", () => {
+  it("writes the hello, redact and bye of docs/reference/protocol.md, one JSON object per line", () => {
     // Act
     const lines = [
       helloLine(),
@@ -31,7 +31,7 @@ describe("the lines redact-bench sends", () => {
 });
 
 describe("parseReady", () => {
-  it("reads the ready line of SPEC 7.2", () => {
+  it("reads the ready line of docs/reference/protocol.md", () => {
     // Act
     const ready = parseReady(
       '{"type":"ready","protocol":1,"name":"my-redactor","version":"0.3.1","offsets":"codepoint"}',
