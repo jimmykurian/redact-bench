@@ -1,6 +1,6 @@
 {
   "name": "redact-bench",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Scores any PII or PHI redactor against synthetic documents with known ground truth, measures what OCR noise does to that score, and fails CI when recall drops.",
   "keywords": [
     "pii",
@@ -60,11 +60,13 @@
     }
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
     "@biomejs/biome": "2.6.9",
     "@openredaction/core": "2.0.2",
     "@redactpii/node": "1.0.19",
     "@types/node": "22.20.7",
     "fast-check": "4.11.0",
+    "publint": "0.3.25",
     "typescript": "7.0.2",
     "vite": "8.3.8",
     "vitest": "5.1.2"
