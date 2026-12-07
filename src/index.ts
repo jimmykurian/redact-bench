@@ -1,13 +1,17 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The public API (SPEC 14): re-exports only. The rest of the list arrives phase by phase.
+// The public API (SPEC 14): re-exports only.
 
 export { generateCorpus, writeCorpus } from "./adapters/generate.js";
 export { builtinRedactor } from "./adapters/redactors/index.js";
+export { renderMarkdown } from "./adapters/report-markdown.js";
 export type { RunOptions } from "./adapters/run-redactor.js";
 export { runRedactor } from "./adapters/run-redactor.js";
 export { readCorpus } from "./adapters/storage.js";
 export type { GenerateOptions } from "./app/generate.js";
+export type { Baseline } from "./domain/baseline.js";
+export type { Comparison } from "./domain/comparison.js";
+export { compareReports } from "./domain/comparison.js";
 export type {
   Corpus,
   CorpusDocument,
