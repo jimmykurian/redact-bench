@@ -1,0 +1,78 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+name: release
+
+# On every push to main, Release Please opens or updates one release PR that bumps the
+# version in package.json and writes CHANGELOG.md from the Conventional Commits since the
+# last release. Merging that PR creates the vX.Y.Z tag and the GitHub Release; the publish
+# job then packs the tarball, publishes it to npm with trusted publishing and provenance
+# (a short-lived token from GitHub's OIDC token, no stored secret), and attaches it to the
+# release.
+#
+# It runs with GITHUB_TOKEN, so the release PR doesn't start the other workflows: close and
+# reopen it to run its checks before merging. A tag created with GITHUB_TOKEN doesn't start
+# workflows either, which is why publishing happens here rather than on a tag push.
+#
+# Publishing needs a trusted publisher set on npmjs.com for the redact-bench package: this
+# repository and this workflow file. docs/deployment/releases-and-ci.md has the steps.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release Please
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the release commit, tag and GitHub Release
+      pull-requests: write # the release PR
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ github.token }}
+          config-file: .github/release-please-config.json
+          manifest-file: .github/.release-please-manifest.json
+
+  publish:
+    name: Publish
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # attaches the tarball to the GitHub Release
+      id-token: write # exchanged for a short-lived npm token, and signs the provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
+      - uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+        with:
+          version: 2026.10.21
+          install_args: task
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - run: task install
+      - run: task pack
+      - run: task release:publish
+      - name: Attach to the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: task release:attach -- "$TAG"
