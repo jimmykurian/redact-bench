@@ -13,12 +13,12 @@ actions are pinned to a full commit SHA with a version comment.
 | `adapters.yml` | On demand and nightly; never required to merge | Starts the Presidio analyzer image as a service, runs the `presidio` adapter tests against it, benches it on the frozen corpus and uploads that scoreboard row |
 | `labeler.yml` | Every pull request | Labels it by the paths it changes (`.github/labeler.yml`) |
 | `pr-assign-author.yml` | A pull request is opened or reopened | Assigns it to whoever opened it, or to the repository owner when a bot opened it, unless someone is already assigned |
+| `release.yml` | Every push to `main` | Release Please, then the publish described below |
 
 `labeler.yml` and `pr-assign-author.yml` run on `pull_request`, never `pull_request_target`,
 so their token never acts on code from a fork. The cost: a pull request from a fork, or
 one Dependabot opens, gets a read-only token, so both jobs skip it, and it has to be
 labelled and assigned by hand.
-| `release.yml` | Every push to `main` | Release Please, then the publish described below |
 
 ## Repository settings
 
