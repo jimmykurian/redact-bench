@@ -18,6 +18,13 @@ const SPEC = [
 ];
 const MIXED = ["--corpus", fixture("corpus-handmade"), "--run", fixture("runs/handmade-mixed")];
 const ALL = ["--corpus", fixture("corpus-handmade"), "--run", fixture("runs/handmade-all")];
+// The corpus, the scope and every threshold of the gate come from the config.
+const GATED = [
+  "--config",
+  fixture("config/handmade.config.json"),
+  "--run",
+  fixture("runs/handmade-mixed"),
+];
 
 const temp = mkdtempSync(join(tmpdir(), "redact-bench-score-"));
 afterAll(() => rmSync(temp, { recursive: true, force: true }));
@@ -49,6 +56,21 @@ describe("score, against the goldens", () => {
       code: 0,
     },
     { golden: "handmade-all.report.txt", args: [...ALL, "--min-recall", "1"], code: 0 },
+    { golden: "spec-example-6-3.report.md", args: [...SPEC, "--format", "markdown"], code: 0 },
+    {
+      golden: "spec-example-6-3.min-recall.report.md",
+      args: [...SPEC, "--format", "markdown", "--min-recall", "0.5", "--min-precision", "0.75"],
+      code: 1,
+    },
+    { golden: "handmade-mixed.report.md", args: [...MIXED, "--format", "markdown"], code: 1 },
+    {
+      golden: "handmade-all.report.md",
+      args: [...ALL, "--format", "markdown", "--min-recall", "1"],
+      code: 0,
+    },
+    { golden: "handmade-mixed.gate.report.json", args: [...GATED, "--format", "json"], code: 1 },
+    { golden: "handmade-mixed.gate.report.txt", args: GATED, code: 1 },
+    { golden: "handmade-mixed.gate.report.md", args: [...GATED, "--format", "markdown"], code: 1 },
   ])("writes $golden and exits $code", async ({ golden, args, code }) => {
     // Act
     const result = await cli(["score", ...args]);
@@ -93,9 +115,10 @@ describe("score, against the goldens", () => {
   it("never prints a value from the corpus", async () => {
     // Act
     const outputs = await Promise.all(
-      [SPEC, MIXED, ALL].flatMap((args) => [
+      [SPEC, MIXED, ALL, GATED].flatMap((args) => [
         cli(["score", ...args]),
         cli(["score", ...args, "--format", "json"]),
+        cli(["score", ...args, "--format", "markdown"]),
       ]),
     );
 
@@ -104,6 +127,25 @@ describe("score, against the goldens", () => {
       expect(stdout + stderr).not.toMatch(/Jane|Doe|536|1297|4539|6467|0142|Lakeshore|99213|184/);
     }
   });
+});
+
+describe("score --max-leaks", () => {
+  it.each([
+    { cap: "1", listed: 1 },
+    { cap: "0", listed: 0 },
+    { cap: "500", listed: 6 },
+  ])(
+    "lists $listed leak(s) under --max-leaks $cap, and counts the same",
+    async ({ cap, listed }) => {
+      // Act
+      const result = await cli(["score", ...MIXED, "--format", "json", "--max-leaks", cap]);
+      const report = JSON.parse(result.stdout) as Report;
+
+      // Assert
+      expect(report.leaks).toHaveLength(listed);
+      expect(report.summary).toMatchObject({ entities: 11, redacted: 5, partial: 1, missed: 5 });
+    },
+  );
 });
 
 describe("score --out", () => {

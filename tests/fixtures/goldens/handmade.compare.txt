@@ -1,0 +1,17 @@
+corpus: corpus-handmade
+documents: 5
+digest: sha256:6de14b7a
+types: CREDIT_CARD, PERSON, PHONE, US_SSN
+redactors: 3
+rank 1: my-redactor 0.3.1; recall 100.0% (95% interval 74.1% to 100.0%); recall clean 100.0%; recall noisy 100.0%; lost to noise 0 of 3 (0.0%); documents with a leak 0 of 5; precision 100.0%; over-redaction 0.0%; errors 0
+rank 2: my-redactor 0.3.1; recall 45.5% (95% interval 21.3% to 72.0%); recall clean 100.0%; recall noisy 33.3%; lost to noise 2 of 3 (66.7%); documents with a leak 2 of 5; precision 80.3%; over-redaction 14.8%; errors 1
+rank 3: noop (strict=true); recall 0.0% (95% interval 0.0% to 25.9%); recall clean 0.0%; recall noisy 0.0%; lost to noise 0 of 0 (none); documents with a leak 4 of 5; precision none; over-redaction 0.0%; errors 0
+type CREDIT_CARD: my-redactor 0.3.1 100.0%; my-redactor 0.3.1 50.0%; noop (strict=true) 0.0%
+type PERSON: my-redactor 0.3.1 100.0%; my-redactor 0.3.1 50.0%; noop (strict=true) 0.0%
+type PHONE: my-redactor 0.3.1 100.0%; my-redactor 0.3.1 0.0%; noop (strict=true) 0.0%
+type US_SSN: my-redactor 0.3.1 100.0%; my-redactor 0.3.1 50.0%; noop (strict=true) 0.0%
+noise none: my-redactor 0.3.1 100.0%; my-redactor 0.3.1 100.0%; noop (strict=true) 0.0%
+noise confusable: my-redactor 0.3.1 none; my-redactor 0.3.1 none; noop (strict=true) none
+noise label-split: my-redactor 0.3.1 none; my-redactor 0.3.1 none; noop (strict=true) none
+noise linebreak: my-redactor 0.3.1 100.0%; my-redactor 0.3.1 0.0%; noop (strict=true) 0.0%
+noise regroup: my-redactor 0.3.1 100.0%; my-redactor 0.3.1 0.0%; noop (strict=true) 0.0%

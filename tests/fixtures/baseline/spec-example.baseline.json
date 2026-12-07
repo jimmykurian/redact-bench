@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "corpus": {
+    "name": "us-medical-v1",
+    "digest": "sha256:abababababababababababababababababababababababababababababababab"
+  },
+  "scope": { "types": ["PERSON", "US_SSN"] },
+  "redactor": "my-redactor",
+  "recall": { "all": 0.9312, "byType": { "PERSON": 0.9021, "US_SSN": 1 } }
+}
