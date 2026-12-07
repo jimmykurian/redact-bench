@@ -8,7 +8,7 @@ import { RedactBenchError } from "../domain/errors.js";
 
 /** The flags of one command. */
 export interface FlagSpec {
-  /** The usage line from SPEC 12. */
+  /** The usage line from docs/reference/cli.md. */
   readonly usage: string;
   /** The flags this command reads. */
   readonly flags: readonly string[];

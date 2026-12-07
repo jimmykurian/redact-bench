@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The generate use case (SPEC 9): checks what was asked for, runs the generator, counts
+// The generate use case (docs/reference/generator.md): checks what was asked for, runs the generator, counts
 // the result and stamps the digest through a port.
 
 import { generateDocuments, PROFILE, TEMPLATES } from "../corpus/generate.js";

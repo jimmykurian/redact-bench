@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readCorpus } from "../../src/adapters/storage.js";
 import { cli, double } from "../support/cli.js";
 
-// Reports, errors and logs carry ids, types, counts and offsets, never values (SPEC 16).
+// Reports, errors and logs carry ids, types, counts and offsets, never values (docs/architecture/README.md).
 // This runs every command that scores on a generated corpus and looks for each entity's
 // canonical value in everything they print and write. `explain` is the one exception, by
 // design, and is not run here.

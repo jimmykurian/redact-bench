@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The <redactor> of SPEC 12: exactly one of --redactor NAME, --adapter FILE (each with
+// The <redactor> of docs/reference/cli.md: exactly one of --redactor NAME, --adapter FILE (each with
 // --opt key=value) or a command after --. With none of them, the config's redactor.
 
 import type { RedactorLink } from "../app/ports.js";

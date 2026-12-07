@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// What `explain` prints (SPEC 10.5). It is the only output that holds document text, so
+// What `explain` prints (docs/reference/reports.md). It is the only output that holds document text, so
 // it goes to the terminal and nowhere else. Every status is a word.
 
 import type { Explanation } from "../domain/explain.js";

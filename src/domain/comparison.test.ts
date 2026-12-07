@@ -67,7 +67,7 @@ describe("compareReports", () => {
     expect(comparison.rows.at(-1)?.recall).toBeNull();
   });
 
-  it("carries the columns of SPEC 10.4 for each row", () => {
+  it("carries the columns of docs/reference/reports.md for each row", () => {
     // Act
     const [row] = compareReports([report("some", SPEC_SPANS)]).rows;
 

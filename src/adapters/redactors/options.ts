@@ -5,7 +5,7 @@ import { RedactBenchError } from "../../domain/errors.js";
 /** The options a redactor was given: `--opt key=value` pairs, or the object of the API. */
 export type RedactorOptions = Readonly<Record<string, unknown>>;
 
-/** Rejects an option the redactor does not list (SPEC 8). */
+/** Rejects an option the redactor does not list (docs/reference/redactors.md). */
 export function checkOptions(
   redactor: string,
   options: RedactorOptions,

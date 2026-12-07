@@ -43,7 +43,7 @@ function records(answer: (probe: Probe, round: number) => ProbeAnswer): ProbeRec
 }
 
 describe("doctorProbes", () => {
-  it("builds the eight probes of SPEC 13, the same every time", () => {
+  it("builds the eight probes of docs/reference/doctor.md, the same every time", () => {
     // Act
     const probes = doctorProbes();
 

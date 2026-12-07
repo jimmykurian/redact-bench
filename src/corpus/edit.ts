@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The edit primitive (SPEC 9.4): one replacement in a text that carries every span
+// The edit primitive (docs/reference/noise-models.md): one replacement in a text that carries every span
 // with it. Positions are code points; the text is held as one string per code point.
 
 /** A stretch of a text under edit. */

@@ -32,7 +32,7 @@ function variants(
 const letters = (value: string) => value.replace(/[^\p{L}\p{N}]/gu, "");
 
 describe("the defaults", () => {
-  it("are the probabilities of SPEC 9.4, applied in the order layout, regroup, confusable, linebreak", () => {
+  it("are the probabilities of docs/reference/noise-models.md, applied in the order layout, regroup, confusable, linebreak", () => {
     // Assert
     expect(DEFAULT_NOISE).toEqual({
       "label-split": 0.3,
@@ -66,7 +66,7 @@ describe("regroup", () => {
     expect(canRegroup(type, value)).toBe(can);
   });
 
-  it("writes the SSN of SPEC 9.4 with no separators, with spaces put in, or with other separators", () => {
+  it("writes the SSN of docs/reference/noise-models.md with no separators, with spaces put in, or with other separators", () => {
     // Act
     const seen = variants(regroup, SSN);
 
@@ -79,7 +79,7 @@ describe("regroup", () => {
     );
   });
 
-  it("can write the card of SPEC 9.4 as 45391488 0343 6467", () => {
+  it("can write the card of docs/reference/noise-models.md as 45391488 0343 6467", () => {
     // Act
     const seen = new Set<string>();
     for (let index = 0; index < 20_000 && !seen.has("45391488 0343 6467"); index += 1) {
@@ -205,7 +205,7 @@ describe("linebreak", () => {
     expect(canBreak(value)).toBe(can);
   });
 
-  it("breaks after a hyphen, as SPEC 9.4 shows for an SSN", () => {
+  it("breaks after a hyphen, as docs/reference/noise-models.md shows for an SSN", () => {
     // Act
     const seen = [...variants(breakLine, SSN)].map((value) => value.replace(/\n +/, "\n"));
 
@@ -213,7 +213,7 @@ describe("linebreak", () => {
     expect([...new Set(seen)].sort()).toEqual(["536-\n48-1297", "536-48-\n1297"]);
   });
 
-  it("replaces a space with the newline, as SPEC 9.4 shows for a name", () => {
+  it("replaces a space with the newline, as docs/reference/noise-models.md shows for a name", () => {
     // Act
     const seen = [...variants(breakLine, "Jane Doe")].map((value) => value.replace(/\n +/, "\n"));
 

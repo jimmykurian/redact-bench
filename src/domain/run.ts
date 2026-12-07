@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// A run in memory (SPEC 10.1): what run.json says, and one prediction per document.
+// A run in memory (docs/reference/reports.md): what run.json says, and one prediction per document.
 
 import { RedactBenchError } from "./errors.js";
 import { isObject, type JsonObject, jsonLines, parseJson } from "./json.js";
@@ -10,7 +10,7 @@ import { isOffsetUnit, type OffsetUnit } from "./text.js";
 /** The run format this version reads and writes. */
 export const RUN_FORMAT = 1;
 
-/** Why a document has no spans (SPEC 7.4). */
+/** Why a document has no spans (docs/reference/redactors.md). */
 export const ERROR_KINDS = [
   "redactor-error",
   "timeout",

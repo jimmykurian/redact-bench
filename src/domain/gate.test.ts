@@ -22,7 +22,7 @@ function typeRow(values: Partial<Row>): Scored["byType"][string] {
   return { ...row, byMention: { labeled: row, bare: { ...row, entities: 0 } } };
 }
 
-/** The report of SPEC 6.3, with one row per type beside it. */
+/** The report of docs/reference/scoring.md, with one row per type beside it. */
 function scored(values: Partial<Summary> = {}): Scored {
   return {
     corpus: { name: "corpus-test", digest: DIGEST, documents: 1 },
@@ -144,7 +144,7 @@ describe("evaluateGate", () => {
       failures: [],
     },
     {
-      name: "every check at once, in the order of SPEC 11",
+      name: "every check at once, in the order of docs/reference/gate.md",
       values: { errors: 3 },
       gate: {
         recall: { min: 1, byType: { US_SSN: 1, PERSON: 1 } },

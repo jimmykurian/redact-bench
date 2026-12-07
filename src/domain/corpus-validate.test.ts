@@ -10,7 +10,7 @@ const TEXT = "Patient: Jane Doe\nSSN: 536-48-1297";
 const person = entity(TEXT, "e1", "PERSON", "Jane Doe");
 
 describe("validateCorpus", () => {
-  it("accepts the document of SPEC 5", () => {
+  it("accepts the document of docs/reference/corpus-format.md", () => {
     // Arrange
     const corpus = corpusOf([SPEC_DOCUMENT]);
 

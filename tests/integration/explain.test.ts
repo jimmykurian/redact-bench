@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cli, fixture } from "../support/cli.js";
 
-// `explain` (SPEC 10.5): the only command that prints the text of a document. Its format
+// `explain` (docs/reference/reports.md): the only command that prints the text of a document. Its format
 // is frozen by the goldens; `task test -- -u` rewrites them.
 
 const SPEC = [
@@ -20,7 +20,7 @@ describe("explain", () => {
     {
       golden: "spec-example-6-3.explain.txt",
       args: [...SPEC, "--doc", "intake-000003.noisy"],
-      what: "the document of SPEC 5 under the spans of SPEC 6.3",
+      what: "the document of docs/reference/corpus-format.md under the spans of docs/reference/scoring.md",
     },
     {
       golden: "handmade-mixed.labels.explain.txt",
@@ -54,9 +54,9 @@ describe("explain", () => {
     await expect(result.stdout).toMatchFileSnapshot(fixture(`goldens/${golden}`));
   });
 
-  it("prints what SPEC 10.5 shows, byte for byte", async () => {
+  it("prints what docs/reference/reports.md shows, byte for byte", async () => {
     // Arrange
-    const spec = readFileSync(new URL("../../docs/SPEC.md", import.meta.url), "utf8");
+    const spec = readFileSync(new URL("../../docs/reference/reports.md", import.meta.url), "utf8");
     const start = spec.indexOf("```\ndocument: intake-000003.noisy\n") + "```\n".length;
     const shown = spec.slice(start, spec.indexOf("```", start));
 

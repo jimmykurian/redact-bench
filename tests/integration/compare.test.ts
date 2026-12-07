@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Comparison } from "../../src/domain/comparison.js";
 import { cli, fixture } from "../support/cli.js";
 
-// `compare` (SPEC 10.4). The goldens are the bytes of stdout for the fixture runs, and
+// `compare` (docs/reference/reports.md). The goldens are the bytes of stdout for the fixture runs, and
 // `task test -- -u` rewrites them. The order of the leaderboard is tested on runs of the
 // three built-in redactors that need no library.
 

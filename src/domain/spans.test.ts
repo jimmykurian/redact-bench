@@ -18,13 +18,16 @@ describe("toCodePointSpans", () => {
     { unit: "codepoint", span: { start: 6, end: 17 } },
     { unit: "utf16", span: { start: 7, end: 18 } },
     { unit: "utf8", span: { start: 9, end: 20 } },
-  ] as const)("converts the SSN of SPEC 4 from $unit", ({ unit, span }) => {
-    // Act
-    const converted = toCodePointSpans(ASTRAL, [span], unit);
+  ] as const)(
+    "converts the SSN of docs/reference/corpus-format.md from $unit",
+    ({ unit, span }) => {
+      // Act
+      const converted = toCodePointSpans(ASTRAL, [span], unit);
 
-    // Assert
-    expect(converted).toEqual({ ok: true, spans: [{ start: 6, end: 17 }] });
-  });
+      // Assert
+      expect(converted).toEqual({ ok: true, spans: [{ start: 6, end: 17 }] });
+    },
+  );
 
   it("keeps the other fields of a span and drops a zero-length span", () => {
     // Arrange

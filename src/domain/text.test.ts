@@ -15,7 +15,7 @@ import {
   toCodePointOffset,
 } from "./text.js";
 
-// The text of SPEC 4: an astral character, a space, then `SSN 536-48-1297`.
+// The text of docs/reference/corpus-format.md: an astral character, a space, then `SSN 536-48-1297`.
 const ASTRAL = "\u{1F600} SSN 536-48-1297";
 
 describe("code points", () => {
@@ -52,18 +52,21 @@ describe("offset units", () => {
     { unit: "codepoint", start: 6, end: 17 },
     { unit: "utf16", start: 7, end: 18 },
     { unit: "utf8", start: 9, end: 20 },
-  ] as const)("places the SSN of SPEC 4 at [$start, $end) in $unit", ({ unit, start, end }) => {
-    // Arrange
-    const table = boundaries(ASTRAL, unit);
+  ] as const)(
+    "places the SSN of docs/reference/corpus-format.md at [$start, $end) in $unit",
+    ({ unit, start, end }) => {
+      // Arrange
+      const table = boundaries(ASTRAL, unit);
 
-    // Act
-    const converted = [toCodePointOffset(table, start), toCodePointOffset(table, end)];
+      // Act
+      const converted = [toCodePointOffset(table, start), toCodePointOffset(table, end)];
 
-    // Assert
-    expect(converted).toEqual([6, 17]);
-    expect(fromCodePointOffset(table, 6)).toBe(start);
-    expect(fromCodePointOffset(table, 17)).toBe(end);
-  });
+      // Assert
+      expect(converted).toEqual([6, 17]);
+      expect(fromCodePointOffset(table, 6)).toBe(start);
+      expect(fromCodePointOffset(table, 17)).toBe(end);
+    },
+  );
 
   it.each([
     { name: "inside the surrogate pair", unit: "utf16", offset: 1 },

@@ -1,7 +1,7 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The generator as a whole: pairing, ids, the guarantees of SPEC 9.6, the independence of
-// the noise models and the shares of SPEC 9.4.
+// The generator as a whole: pairing, ids, the guarantees of docs/reference/generator.md, the independence of
+// the noise models and the shares of docs/reference/noise-models.md.
 
 import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -104,8 +104,8 @@ describe("pairing and ids", () => {
   });
 });
 
-describe("the guarantees of SPEC 9.6, over 500 base documents", () => {
-  it("passes every rule of SPEC 5", () => {
+describe("the guarantees of docs/reference/generator.md, over 500 base documents", () => {
+  it("passes every rule of docs/reference/corpus-format.md", () => {
     // Act
     const issues = validateCorpus(corpusOf(dev));
 

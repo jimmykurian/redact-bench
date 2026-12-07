@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-/** The use cases this layer holds, one per command that does work (SPEC 12). */
+/** The use cases this layer holds, one per command that does work (docs/reference/cli.md). */
 export const USE_CASES = [
   "generate",
   "validate",

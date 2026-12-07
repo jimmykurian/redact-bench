@@ -36,7 +36,7 @@ const links = { inProcess: unused, command: unused };
 const info = { packageInfo: () => ({ name: "redact-bench", version: "9.9.9" }), ports, links };
 
 describe("runCli", () => {
-  it("lists the ten commands of SPEC 12 in order", () => {
+  it("lists the ten commands of docs/reference/cli.md in order", () => {
     // Assert
     expect(COMMANDS).toEqual([
       "generate",

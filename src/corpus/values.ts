@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// Value generators for the entity types of SPEC 9.2, each with the validator its
+// Value generators for the entity types of docs/reference/generator.md, each with the validator its
 // property test runs. Values are random, valid under the strictest common validator for
 // their type, and never a well-known sample value.
 
@@ -62,7 +62,7 @@ export interface Person {
   readonly title: "Mr." | "Ms.";
 }
 
-/** The four forms a name is written in (SPEC 9.2). */
+/** The four forms a name is written in (docs/reference/generator.md). */
 export const NAME_FORMS = ["first-last", "first-m-last", "LAST-FIRST-M", "last-first"] as const;
 /** One of {@link NAME_FORMS}. */
 export type NameForm = (typeof NAME_FORMS)[number];
@@ -119,7 +119,7 @@ export interface Day {
   readonly day: number;
 }
 
-/** The five forms a date of birth is written in (SPEC 9.2). */
+/** The five forms a date of birth is written in (docs/reference/generator.md). */
 export const DATE_FORMS = [
   "MM/DD/YYYY",
   "M/D/YY",
@@ -367,7 +367,7 @@ export function ssn(random: Random): string {
   }
 }
 
-/** Whether a value is a number the rules of SPEC 9.2 allow, in one of the three forms. */
+/** Whether a value is a number the rules of docs/reference/generator.md allow, in one of the three forms. */
 export function isSsn(value: string): boolean {
   const match = /^([0-9]{3})([- ]?)([0-9]{2})\2([0-9]{4})$/.exec(value);
   if (!match) return false;

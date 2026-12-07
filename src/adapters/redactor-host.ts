@@ -33,7 +33,7 @@ function reason(error: unknown): string {
 
 /**
  * Loads the module `--adapter` names: its default export is a redactor, or a function
- * that takes the options and returns one, or a promise of one (SPEC 7.1).
+ * that takes the options and returns one, or a promise of one (docs/reference/redactors.md).
  */
 export async function loadAdapter(
   file: string,

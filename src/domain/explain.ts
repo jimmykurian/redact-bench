@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// explain (SPEC 10.5): one document, for debugging. This is the only place the text of a
+// explain (docs/reference/reports.md): one document, for debugging. This is the only place the text of a
 // document and its values are put together for a person to read.
 
 import type { CorpusDocument, Mention, NoiseModel } from "./corpus.js";

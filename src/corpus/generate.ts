@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The generator (SPEC 9): builds each base document from its content stream, renders it
+// The generator (docs/reference/generator.md): builds each base document from its content stream, renders it
 // clean, and renders it again with noise. Pure: the same request gives the same documents.
 
 import type { CorpusDocument, Entity, Marker, NoiseModel } from "../domain/corpus.js";

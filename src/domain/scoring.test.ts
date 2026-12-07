@@ -27,7 +27,7 @@ const EMPTY_ROW = {
 };
 const NO_PAIRS = { paired: 0, cleanRedacted: 0, lost: 0, lostRate: null };
 
-// The clean rendering of the SPEC 5 document: the same entity ids, no noise.
+// The clean rendering of the docs/reference/corpus-format.md document: the same entity ids, no noise.
 const CLEAN_TEXT =
   "Lakeshore Family Clinic\nPatient: Jane Doe\nSSN: 536-48-1297\nCard: 4539 1488 0343 6467\nCPT 99213  $184.00";
 const CLEAN: CorpusDocument = {
@@ -46,7 +46,7 @@ const CLEAN: CorpusDocument = {
 const CLEAN_SPANS = CLEAN.entities.flatMap((item) => item.spans);
 
 describe("scoreDocument", () => {
-  it("reproduces the worked example of SPEC 6.3", () => {
+  it("reproduces the worked example of docs/reference/scoring.md", () => {
     // Act
     const score = scoreDocument(SPEC_DOCUMENT, SPEC_SPANS, ALL);
 
@@ -117,7 +117,7 @@ describe("scoreRun", () => {
   const corpus = corpusOf([SPEC_DOCUMENT]);
   const run = runOf([{ id: SPEC_DOCUMENT.id, spans: SPEC_SPANS }]);
 
-  it("reports the numbers of SPEC 6.3", () => {
+  it("reports the numbers of docs/reference/scoring.md", () => {
     // Act
     const report = scoreRun(corpus, run);
 
@@ -143,7 +143,7 @@ describe("scoreRun", () => {
     });
   });
 
-  it("writes every key of SPEC 10.2 in the documented order", () => {
+  it("writes every key of docs/reference/reports.md in the documented order", () => {
     // Act
     const report = scoreRun(corpus, run);
 
@@ -239,7 +239,7 @@ describe("scoreRun", () => {
   });
 
   it("compares the two variants of a base, overall and per noise model", () => {
-    // Arrange: everything is caught on the clean variant; SPEC 6.3 on the noisy one.
+    // Arrange: everything is caught on the clean variant; docs/reference/scoring.md on the noisy one.
     const paired = corpusOf([CLEAN, SPEC_DOCUMENT]);
     const both = runOf([
       { id: CLEAN.id, spans: CLEAN_SPANS },
@@ -486,8 +486,8 @@ describe("scoreRun", () => {
     for (const name of names) expect((caught as RedactBenchError).message).toContain(name);
   });
 
-  it("uses the SPEC text it claims to", () => {
-    // Assert: the offsets the spec prints for its own document.
+  it("uses the text of the reference it claims to", () => {
+    // Assert: the offsets the reference prints for its own document.
     expect(spanOf(SPEC_TEXT, "Jane Doe")).toEqual({ start: 33, end: 41 });
     expect(spanOf(SPEC_TEXT, "536-48-\n1297")).toEqual({ start: 47, end: 59 });
     expect(spanOf(SPEC_TEXT, "45391488 0343 6467")).toEqual({ start: 66, end: 84 });

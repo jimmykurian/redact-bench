@@ -12,7 +12,7 @@ const run = runOf([{ id: SPEC_DOCUMENT.id, spans: SPEC_SPANS }], {
 });
 
 describe("renderMarkdown, for a report", () => {
-  it("writes the structure of SPEC 10.3 for the report of SPEC 6.3", () => {
+  it("writes the structure of docs/reference/reports.md for the report of docs/reference/scoring.md", () => {
     // Arrange
     const report = scoreRun(corpus, run, {
       gate: { recall: { min: 0.5, byType: { US_SSN: 1 } } },

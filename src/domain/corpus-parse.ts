@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// Turns the text of manifest.json and documents.jsonl into a corpus in memory (SPEC 5):
+// Turns the text of manifest.json and documents.jsonl into a corpus in memory (docs/reference/corpus-format.md):
 // checks the shape of every value, converts spans to code points, fills in counts, and
 // runs the validation rules.
 
@@ -89,7 +89,7 @@ function parseManifest(text: string, issues: ValidationIssue[]): Manifest | unde
   if (parsed === undefined || !isObject(parsed.value)) {
     issues.push({
       rule: "json",
-      message: "manifest.json is not a JSON object; write it as in section 5 of the spec.",
+      message: "manifest.json is not a JSON object; write it as the corpus format reference shows.",
     });
     return undefined;
   }
@@ -120,7 +120,7 @@ function parseManifest(text: string, issues: ValidationIssue[]): Manifest | unde
   }
   const generator = raw.generator === undefined ? undefined : parseGenerator(raw.generator);
   if (raw.generator !== undefined && generator === undefined) {
-    bad("generator", "the object the generator writes (section 5 of the spec)");
+    bad("generator", "the object the generator writes (see the corpus format reference)");
   }
   if (issues.length > before) return undefined;
   return {

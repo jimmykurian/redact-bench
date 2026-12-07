@@ -6,7 +6,7 @@ import { RedactBenchError } from "./errors.js";
 
 const FILE = "redact-bench.config.json";
 
-/** The config of SPEC 11. */
+/** The config of docs/reference/gate.md. */
 const SPEC_CONFIG = {
   corpus: "us-medical-v1",
   redactor: { command: ["node", "scripts/redactor.mjs"] },
@@ -24,7 +24,7 @@ const SPEC_CONFIG = {
 };
 
 describe("parseConfig", () => {
-  it("reads the config of SPEC 11 as it is written", () => {
+  it("reads the config of docs/reference/gate.md as it is written", () => {
     // Act
     const config = parseConfig(JSON.stringify(SPEC_CONFIG), FILE);
 

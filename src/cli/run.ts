@@ -15,7 +15,7 @@ import type { RedactorLinks } from "./redactor-args.js";
 import { scoreCommand } from "./score.js";
 import { validateCommand } from "./validate.js";
 
-/** Every command, in the order SPEC 12 lists them. */
+/** Every command, in the order docs/reference/cli.md lists them. */
 export const COMMANDS = [
   "generate",
   "validate",

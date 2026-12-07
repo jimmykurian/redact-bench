@@ -17,7 +17,7 @@ export interface CompareRequest {
 }
 
 /**
- * The compare use case (SPEC 10.4): scores every run against one corpus and puts the
+ * The compare use case (docs/reference/reports.md): scores every run against one corpus and puts the
  * reports into one leaderboard. Rejects, naming the run directory, when a run was made
  * on another corpus.
  */

@@ -19,7 +19,7 @@ const SPEC: FlagSpec = {
 // doctor has no markdown: its report is for a terminal or a script (record 0009).
 const FORMATS = ["text", "json"] as const;
 
-/** `doctor`: sends the eight probes of SPEC 13 to a redactor. Exits 1 on a problem. */
+/** `doctor`: sends the eight probes of docs/reference/doctor.md to a redactor. Exits 1 on a problem. */
 export async function doctorCommand(
   argv: readonly string[],
   io: CliIo,

@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// Ratios and the Wilson interval (SPEC 6.2).
+// Ratios and the Wilson interval (docs/reference/scoring.md).
 
 /** Rounds to four decimals, the precision of every ratio in a report. */
 export function round4(value: number): number {

@@ -8,7 +8,7 @@ import { parseConfig } from "../../src/domain/config.js";
 import type { Report } from "../../src/domain/report.js";
 import { cli } from "../support/cli.js";
 
-// The scoreboard (SPEC 15) and the README are held to what the code does. Every row names
+// The scoreboard (docs/reference/scoreboard.md) and the README are held to what the code does. Every row names
 // a version, its options, the corpus digest and the command, and that command gives the
 // row's report byte for byte. `task scoreboard:check` regenerates all of it in CI.
 
@@ -37,7 +37,7 @@ function commandOf(id: string): string {
 }
 
 describe("the scoreboard", () => {
-  it("has the rows of SPEC 15 that task scoreboard writes", () => {
+  it("has the rows of docs/reference/scoreboard.md that task scoreboard writes", () => {
     // Assert
     expect(reports.map((report) => report.id)).toEqual(
       expect.arrayContaining([

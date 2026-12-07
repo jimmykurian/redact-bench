@@ -9,7 +9,7 @@ import { GENERATOR_VERSION } from "../../src/corpus/generator-version.js";
 import { serializeDocuments } from "../../src/domain/corpus-serialize.js";
 import { cli } from "../support/cli.js";
 
-// The frozen corpus `us-medical-v1` (SPEC 9.7). It is an artifact: published numbers cite
+// The frozen corpus `us-medical-v1` (docs/reference/generator.md). It is an artifact: published numbers cite
 // its digest, so it never changes. The digest is pinned here as well as in its manifest,
 // so that editing both together still fails a test.
 
@@ -36,7 +36,7 @@ describe("us-medical-v1", () => {
     expect(sha256(documents)).toBe(DIGEST);
   });
 
-  it("is the corpus of SPEC 9.7: profile us-medical, seed 1, 500 base documents, default noise", () => {
+  it("is the corpus of docs/reference/generator.md: profile us-medical, seed 1, 500 base documents, default noise", () => {
     // Assert
     expect(manifest.name).toBe("us-medical-v1");
     expect(manifest.generator).toMatchObject({

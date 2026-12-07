@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// Reads the files a command falls back on: the config (SPEC 11) and the baseline.
+// Reads the files a command falls back on: the config (docs/reference/gate.md) and the baseline.
 
 import { type Baseline, parseBaseline } from "../domain/baseline.js";
 import { type Config, DEFAULT_CONFIG_FILE, parseConfig } from "../domain/config.js";
@@ -78,7 +78,7 @@ export async function withBaseline(options: ScoreOptions, storage: Storage): Pro
 }
 
 /**
- * The error for a configured baseline that does not exist (SPEC 11). `reportDir` is where
+ * The error for a configured baseline that does not exist (docs/reference/gate.md). `reportDir` is where
  * the report was written, when it was.
  */
 export function missingBaselineError(

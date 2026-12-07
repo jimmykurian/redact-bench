@@ -408,7 +408,11 @@ describe("the validator", () => {
 // accept and refuse the same files, or the schema an editor uses would lie.
 describe("the config schema and the config parser", () => {
   it.each([
-    { name: "the config of SPEC 11", valid: true, config: json("config/spec-example.config.json") },
+    {
+      name: "the config of docs/reference/gate.md",
+      valid: true,
+      config: json("config/spec-example.config.json"),
+    },
     { name: "an empty config", valid: true, config: {} },
     {
       name: "a built-in with options",
@@ -457,7 +461,7 @@ describe("the baseline schema and the baseline parser", () => {
   const recorded = () => json("baseline/spec-example.baseline.json");
 
   it.each([
-    { name: "the baseline of SPEC 11", valid: true, baseline: recorded },
+    { name: "the baseline of docs/reference/gate.md", valid: true, baseline: recorded },
     { name: "another format", valid: false, baseline: () => ({ ...recorded(), format: 2 }) },
     {
       name: "a short digest",

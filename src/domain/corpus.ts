@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The corpus in memory (SPEC 5). Offsets here are always code points: a corpus that
+// The corpus in memory (docs/reference/corpus-format.md). Offsets here are always code points: a corpus that
 // declares another unit on disk is converted when it is read.
 
 import type { Span } from "./spans.js";
@@ -104,7 +104,7 @@ export interface Corpus {
   readonly documents: readonly CorpusDocument[];
 }
 
-/** The rules of SPEC 5, and the two ways a file can fail before any rule applies. */
+/** The rules of docs/reference/corpus-format.md, and the two ways a file can fail before any rule applies. */
 export const VALIDATION_RULES = [
   "json",
   "shape",

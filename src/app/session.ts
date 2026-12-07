@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The supervisor (SPEC 7.1, 7.2): one redactor behind two timeouts and a restart budget,
+// The supervisor (docs/reference/redactors.md, 7.2): one redactor behind two timeouts and a restart budget,
 // whether it runs in a child process, in a worker thread or as a live object.
 
 import { RedactBenchError } from "../domain/errors.js";
@@ -30,7 +30,7 @@ export interface Limits {
   readonly startupTimeoutMs: number;
 }
 
-/** What one document got: a result in one mode, or the error it ends in (SPEC 7.4). */
+/** What one document got: a result in one mode, or the error it ends in (docs/reference/redactors.md). */
 export type SessionAnswer =
   | { readonly ok: true; readonly mode: ResultMode; readonly result: RedactorResult }
   | {

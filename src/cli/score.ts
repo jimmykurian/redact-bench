@@ -78,7 +78,7 @@ export function scoreOptions(flags: Flags, spec: FlagSpec, config: Config = {}):
   };
 }
 
-/** The two files `score --out` and `bench` write beside a run (SPEC 10.3). */
+/** The two files `score --out` and `bench` write beside a run (docs/reference/reports.md). */
 export function reportFiles(report: Report): Record<string, string> {
   return { "report.json": renderJson(report), "report.md": renderMarkdown(report) };
 }
@@ -99,7 +99,7 @@ export function printReport(
 }
 
 /**
- * The notes for a report whose numbers are above its baseline (SPEC 11): one per number,
+ * The notes for a report whose numbers are above its baseline (docs/reference/gate.md): one per number,
  * then how to lock them in. There are none while any number is below the baseline,
  * because `redact-bench baseline` would refuse that report.
  */

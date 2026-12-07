@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The worker thread of an in-process redactor (SPEC 7.1). The main thread terminates it
+// The worker thread of an in-process redactor (docs/reference/redactors.md). The main thread terminates it
 // after a timeout, which is the only way to stop a synchronous `redact` that never returns.
 
 import { parentPort, workerData } from "node:worker_threads";

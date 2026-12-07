@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The process protocol (SPEC 7.2): one child process, started without a shell, that
+// The process protocol (docs/reference/protocol.md): one child process, started without a shell, that
 // reads JSON Lines on stdin and answers on stdout. Its stderr is passed through.
 
 import { type ChildProcess, spawn } from "node:child_process";

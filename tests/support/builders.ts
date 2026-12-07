@@ -81,11 +81,11 @@ export function runOf(predictions: readonly Prediction[], more: Partial<Run> = {
   };
 }
 
-/** The text of the document in SPEC 5. */
+/** The text of the document in docs/reference/corpus-format.md. */
 export const SPEC_TEXT =
   "Lakeshore Family Clinic\nPatient: Jane Doe\nSSN: 536-48-\n1297\nCard: 45391488 0343 6467\nCPT 99213  $184.00";
 
-/** The document in SPEC 5, with the offsets the spec prints. */
+/** The document in docs/reference/corpus-format.md, with the offsets that page prints. */
 export const SPEC_DOCUMENT: CorpusDocument = {
   id: "intake-000003.noisy",
   base: "intake-000003",
@@ -128,7 +128,7 @@ export const SPEC_DOCUMENT: CorpusDocument = {
   neutral: [{ id: "n1", kind: "facility-name", spans: [{ start: 0, end: 23 }] }],
 };
 
-/** The spans a redactor returns in SPEC 6.3. */
+/** The spans a redactor returns in docs/reference/scoring.md. */
 export const SPEC_SPANS: readonly Span[] = [
   { start: 0, end: 23 },
   { start: 33, end: 45 },

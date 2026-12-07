@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// `--format text` (SPEC 10.3): `key: value` lines, one fact per line, no table drawing.
+// `--format text` (docs/reference/reports.md): `key: value` lines, one fact per line, no table drawing.
 // Status is a word, and nothing depends on color or position.
 
 import type { GateFailure, PairCounts, Report, Row } from "../domain/report.js";

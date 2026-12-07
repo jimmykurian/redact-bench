@@ -33,7 +33,7 @@ export class RedactBenchError extends Error {
   }
 }
 
-/** A corpus that breaks the rules of SPEC 5. It carries every issue, not only the first. */
+/** A corpus that breaks the rules of docs/reference/corpus-format.md. It carries every issue, not only the first. */
 export class CorpusValidationError extends RedactBenchError {
   readonly issues: readonly ValidationIssue[];
 

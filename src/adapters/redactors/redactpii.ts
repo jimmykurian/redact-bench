@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The adapter for @redactpii/node, written against 1.0.19 (SPEC 8).
+// The adapter for @redactpii/node, written against 1.0.19 (docs/reference/redactors.md).
 
 import type { Redactor } from "../../domain/redactor.js";
 import { checkOptions, type RedactorOptions } from "./options.js";

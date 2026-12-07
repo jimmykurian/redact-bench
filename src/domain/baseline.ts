@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The baseline (SPEC 11): the recall a report recorded, overall and by type, and what a
+// The baseline (docs/reference/gate.md): the recall a report recorded, overall and by type, and what a
 // later report or baseline is compared with. It holds numbers and names, never values.
 
 import { byName } from "./corpus.js";
@@ -74,7 +74,7 @@ export function baselineOf(report: RecordedReport): Baseline {
   };
 }
 
-/** The text of a baseline file: keys in the order of SPEC 11, two spaces, LF. */
+/** The text of a baseline file: keys in the order of docs/reference/gate.md, two spaces, LF. */
 export function serializeBaseline(baseline: Baseline): string {
   const ordered = {
     format: baseline.format,

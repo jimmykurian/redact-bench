@@ -62,7 +62,7 @@ describe("baselineOf", () => {
 });
 
 describe("serializeBaseline", () => {
-  it("writes the keys in the order of SPEC 11, the types by name, with two spaces and LF", () => {
+  it("writes the keys in the order of docs/reference/gate.md, the types by name, with two spaces and LF", () => {
     // Arrange
     const shuffled: Baseline = {
       ...RECORDED,

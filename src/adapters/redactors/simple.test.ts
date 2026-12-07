@@ -163,7 +163,7 @@ describe("regex-baseline", () => {
 });
 
 describe("builtinRedactor", () => {
-  it("lists the six names of SPEC 8 in order", () => {
+  it("lists the six names of docs/reference/redactors.md in order", () => {
     // Assert
     expect(BUILTIN_REDACTORS).toEqual([
       "noop",
