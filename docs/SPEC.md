@@ -616,6 +616,13 @@ once in Phase 5, committed under `corpora/us-medical-v1/` and shipped in the pac
 corpus is an artifact: it never changes. When the generator moves on, the next frozen
 corpus is `us-medical-v2`, and v1 stays.
 
+It was written by `redact-bench generate --seed 1 --docs 500 --name us-medical-v1 --out
+corpora/us-medical-v1`, at generator version 2: 1000 documents, 8394 entities, digest
+`sha256:48fc85cd361bf0047e9faafeabdf24d396e0ff97a573745db839ff9a9238c40a`. A test pins
+that digest beside the manifest, so that changing both together still fails. While the
+generator is at the version that wrote it, another test checks that the same seed still
+gives the same bytes.
+
 ## 10. Runs and reports
 
 ### 10.1 Run directory
@@ -1011,6 +1018,15 @@ it, produced by `task scoreboard` and never edited by hand.
   the on-demand adapters workflow and carries its image tag and date.
 - The page repeats the limits from section 1, and says how to run the same comparison on a
   fresh seed.
+
+Each row's report is `docs/scoreboard/us-medical-v1/<row>.report.json`: the file its
+command writes, unchanged. `task scoreboard` also rewrites the block of `README.md`
+between the two scoreboard markers, which holds the opening example and a short table,
+and `task scoreboard:check` covers the reports, the page and that block. The `presidio`
+row is `presidio.report.json` with `presidio.row.json` beside it, which holds the image,
+its digest and the date. `task scoreboard:presidio` writes both in the adapters workflow
+and uploads them; committing them is a step a person takes, after which `task scoreboard`
+puts the row on the page.
 
 ## 16. Non-functional
 

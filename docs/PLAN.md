@@ -181,12 +181,12 @@ note prints), regress (exit 1, numbers listed), `--allow-regression`. `compare` 
 
 ## Phase 5: frozen corpus and scoreboard
 
-- [ ] Generate and commit `corpora/us-medical-v1/` (SPEC 9.7). Tests: its digest matches
+- [x] Generate and commit `corpora/us-medical-v1/` (SPEC 9.7). Tests: its digest matches
       its manifest, and `--corpus us-medical-v1` resolves from an installed tarball
-- [ ] `scripts/scoreboard.mjs`, `task scoreboard` and `task scoreboard:check` (SPEC 15)
-- [ ] `docs/scoreboard/us-medical-v1.md` and each row's `report.json`, generated
+- [x] `scripts/scoreboard.mjs`, `task scoreboard` and `task scoreboard:check` (SPEC 15)
+- [x] `docs/scoreboard/us-medical-v1.md` and each row's `report.json`, generated
 - [ ] The `presidio` row, from the adapters workflow, with its image tag and date
-- [ ] README: the opening example taken from the scoreboard, the scoreboard table, Quick
+- [x] README: the opening example taken from the scoreboard, the scoreboard table, Quick
       start, Write an adapter (in-process and protocol), Gate in CI (with
       `$GITHUB_STEP_SUMMARY`), What the numbers mean, Limits, the comparison table, FAQ
 
