@@ -1,7 +1,6 @@
 # Description
 
-Summarize the change and why it's needed. Name the phase of `docs/PLAN.md` it belongs to,
-and link the related issue if there is one.
+Summarize the change and why it's needed, and link the related issue if there is one.
 
 Fixes # (issue)
 
@@ -10,9 +9,9 @@ Fixes # (issue)
 Delete the options that don't apply.
 
 - [ ] Bug fix: a wrong score, a wrong offset, a wrong exit code, or a crash
-- [ ] New behavior within `docs/SPEC.md` (a phase of `docs/PLAN.md`, or part of one)
+- [ ] New behavior that `docs/reference/` already describes
 - [ ] Spec change: a scoring definition, file format, protocol message, option name,
-      message or exit code (`docs/SPEC.md` updated, with a decision record in
+      message or exit code (`docs/reference/` updated, with a decision record in
       `docs/architecture/decisions/`)
 - [ ] Generator change that alters output (`GENERATOR_VERSION` and the pinned digests
       bumped, and the changelog says so)
@@ -25,7 +24,7 @@ Delete the options that don't apply.
 
 - [ ] `task ci` passes (lint, build, test, pack, scoreboard:check, scrub)
 - [ ] New behavior has unit tests beside the code, in Arrange, Act and Assert sections
-- [ ] A worked example from `docs/SPEC.md` is a test that asserts the SPEC's numbers
+- [ ] A worked example from `docs/reference/` is a test that asserts the page's numbers
 - [ ] A changed output format has its goldens regenerated, and every line of that diff
       is meant
 - [ ] A change to the CLI or the package passes the end-to-end tests in `tests/e2e/`
@@ -38,7 +37,7 @@ Delete the options that don't apply.
       from the list in `tests/fixtures/README.md`. No client names, ticket IDs or internal
       URLs
 - [ ] No new runtime dependency, command, flag, option, metric, noise model, entity type
-      or output field unless `docs/SPEC.md` lists it
+      or output field unless `docs/reference/` lists it
 - [ ] `domain` and `corpus` stay pure, and dependencies point inward
       (`task test:architecture`)
 - [ ] Error messages name the document id, the field and the fix, and reports, logs and

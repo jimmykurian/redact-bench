@@ -1,0 +1,13 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security issue
+    url: https://github.com/jimmykurian/redact-bench/blob/main/SECURITY.md
+    about: Please don't open an issue for a vulnerability; follow the security policy.
+  - name: What redact-bench does
+    url: https://github.com/jimmykurian/redact-bench/blob/main/docs/reference/README.md
+    about: The reference covers the corpus format, scoring, the protocol, the gate and the CLI.
+  - name: A better configuration for a library on the scoreboard
+    url: https://github.com/jimmykurian/redact-bench/blob/main/docs/scoreboard/us-medical-v1.md#if-you-maintain-one-of-these-libraries
+    about: Send it as a pull request; the scoreboard page says how.

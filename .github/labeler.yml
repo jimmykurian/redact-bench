@@ -1,0 +1,100 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+# Labels for pull requests by the paths they change (actions/labeler, run by
+# .github/workflows/labeler.yml). A pull request can get several.
+
+# Code, by layer
+
+scoring:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/domain/**"
+
+generator:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/corpus/**"
+          - "corpora/**"
+
+redactors:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/adapters/redactors/**"
+          - "examples/**"
+
+cli:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/cli/**"
+          - "src/app/**"
+          - "src/adapters/**"
+
+tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tests/**"
+          - "src/**/*.test.ts"
+
+scoreboard:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/scoreboard/**"
+          - "scripts/scoreboard.mjs"
+
+# Contracts and docs
+
+spec:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/reference/**"
+          - "docs/architecture/decisions/**"
+          - "schemas/**"
+          - "tests/fixtures/goldens/public-api.d.ts.txt"
+
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/*.md"
+
+agents:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/AGENTS.md"
+
+security:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "SECURITY.md"
+          - ".githooks/**"
+          - "scripts/scrub.mjs"
+
+# Repository plumbing
+
+ci/cd:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+
+configuration:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".gitignore"
+          - ".gitattributes"
+          - ".gitmessage"
+          - "biome.json"
+          - "tsconfig*.json"
+          - "vitest.config.ts"
+          - "Taskfile.yml"
+          - "mise.toml"
+
+hooks:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".githooks/**"
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "package.json"
+          - "pnpm-lock.yaml"
+          - "pnpm-workspace.yaml"

@@ -1,0 +1,33 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+# Dependabot opens security updates only: open-pull-requests-limit 0 turns version updates
+# off, and security updates don't count against it. The package has no runtime
+# dependencies, so nothing here releases a version. A pull request that changes
+# package.json needs its pnpm-lock.yaml from the lock workflow (docs/deployment/).
+version: 2
+updates:
+  # The development dependencies and the two optional peers the adapters are tested with.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    # zizmor asks for a cooldown; it delays version updates only, so it never holds back a
+    # security update.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build(deps)
+
+  # The actions the workflows in .github/workflows use.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    # zizmor asks for a cooldown; it delays version updates only, so it never holds back a
+    # security update.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci(deps)
