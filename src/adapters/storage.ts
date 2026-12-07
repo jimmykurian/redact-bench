@@ -2,6 +2,7 @@
 
 import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadCorpus } from "../app/load-corpus.js";
 import type { Storage } from "../app/ports.js";
 import type { Corpus } from "../domain/corpus.js";
@@ -18,9 +19,23 @@ async function read(dir: string, name: string, fix: string): Promise<Uint8Array>
   }
 }
 
+/** The frozen corpora that ship in the package, by name (SPEC 9.7). They never change. */
+export const FROZEN_CORPORA = ["us-medical-v1"] as const;
+
+/**
+ * Where a corpus is: the directory shipped in the package when the value is the name of
+ * a frozen corpus, and otherwise the value itself, as a directory path.
+ */
+export function corpusDirectory(nameOrDir: string): string {
+  return (FROZEN_CORPORA as readonly string[]).includes(nameOrDir)
+    ? fileURLToPath(new URL(`../../corpora/${nameOrDir}`, import.meta.url))
+    : nameOrDir;
+}
+
 /** The directories redact-bench works on, on the local file system. */
 export const fileStorage: Storage = {
-  async readCorpus(dir) {
+  async readCorpus(nameOrDir) {
+    const dir = corpusDirectory(nameOrDir);
     const fix = "a corpus is a directory with manifest.json and documents.jsonl.";
     return {
       manifest: await read(dir, "manifest.json", fix),
@@ -97,10 +112,11 @@ async function remove(dir: string, names: readonly string[]): Promise<void> {
 export const corpusPorts = { storage: fileStorage, digest: sha256 };
 
 /**
- * Reads a corpus from a directory, checks the digest against the bytes of
- * `documents.jsonl` and validates it (SPEC 5). Spans are converted to code points.
- * Rejects with an error whose message names the document and the broken rule.
+ * Reads a corpus from a directory, or the frozen corpus of that name (`us-medical-v1`),
+ * checks the digest against the bytes of `documents.jsonl` and validates it (SPEC 5).
+ * Spans are converted to code points. Rejects with an error whose message names the
+ * document and the broken rule.
  */
-export function readCorpus(dir: string): Promise<Corpus> {
-  return loadCorpus(dir, corpusPorts);
+export function readCorpus(dirOrName: string): Promise<Corpus> {
+  return loadCorpus(dirOrName, corpusPorts);
 }
