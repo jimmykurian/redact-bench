@@ -1,0 +1,121 @@
+# Generator
+
+What `redact-bench generate` writes: the profile, the templates, the values, and the rules
+that make the same seed give the same bytes. The noise models have
+[their own page](noise-models.md).
+
+## Profile and templates
+
+One profile in v0.1, `us-medical`, with four templates. Base document `i` uses template
+`i mod 4` in the order below. Each template has at least three layout variants and at
+least four label variants per field (`DOB`, `Date of Birth`, `D.O.B.`, `Birth Date`),
+chosen by the PRNG, because many redactors key on labels.
+
+| Template | What it is | Must contain |
+|---|---|---|
+| `statement` | a patient billing statement | facility block; patient block; account and insurance fields; a table of service lines with codes and amounts; totals; a payment stub that repeats the name, address and account number, with a card number field in about a third |
+| `intake` | a registration form | name, date of birth, SSN, address, two phones, email, emergency contact, insurance member, Medicare number in about a quarter |
+| `letter` | a referral letter, in prose | letterhead; a reference line with name, date of birth and record number; at least three later mentions of the patient by title and family name, given name, or family name alone; a phone number; diagnosis codes |
+| `card` | the text of an insurance card | payer; member name, often as `LAST, FIRST`; member id; group; pharmacy plan codes; copay amounts; a Medicare variant with the Medicare number |
+
+An appearance of a value next to a label that names it is a `labeled` mention; every other
+appearance (prose, a payment stub, a second mention) is `bare`. Mentions of one value
+share a `ref`. Recall on `bare` person mentions is the measure of name propagation.
+
+Service descriptions and letter prose are written fresh and kept generic. Codes are random
+strings in the right shape, not entries copied from a code set.
+
+The values of one document agree with each other. A statement's services are dated 7 to 90
+days before the statement, the earliest first, and payment is due a month after it. A
+card's copays rise from primary care to a specialist to the emergency room. A facility's
+address has a suite where a home's has an apartment or a unit.
+
+`--docs N` is the number of base documents. Each is written as a clean and a noisy
+document, so the corpus has 2N documents, or N with `--no-noise`.
+
+## Entity types and values
+
+Values are random, valid under the strictest common validator for their type, and never a
+well-known sample value.
+
+| Type | Value rule |
+|---|---|
+| `PERSON` | Given and family names from lists in this repo (at least 150 each, mixed origins, some with hyphens, apostrophes, particles and diacritics). Forms: `First Last`, `First M. Last`, `LAST, FIRST M`, `Last, First`. Titles are outside the span |
+| `DATE_OF_BIRTH` | 1930 to 2020, as `MM/DD/YYYY`, `M/D/YY`, `YYYY-MM-DD`, `Month D, YYYY` or `DD-MON-YYYY` |
+| `STREET_ADDRESS` | number, invented street name, suffix, optional unit; or a PO box |
+| `CITY` | from a list of real city and state pairs; the state stays plain text |
+| `ZIP_CODE` | five digits in the state's range, sometimes with four more |
+| `PHONE` | a real area code, exchange 555, line 0100 to 0199 (the range reserved for fiction), in five common formats |
+| `EMAIL` | local part from the person's name; domain from a list of invented names in this repo on common TLDs. Never a reserved example domain: OpenRedaction 2.0.2 skips `example.com` addresses, which would score a corpus habit instead of a redactor. Never a real mailbox provider |
+| `US_SSN` | area 001 to 899 except 666, group 01 to 99, serial 0001 to 9999; dashed, spaced or plain. Never 078-05-1120, 219-09-9999, 123-45-6789, or one repeated digit |
+| `CREDIT_CARD` | Luhn-valid, with a Visa, Mastercard, Discover or American Express prefix and that brand's length and grouping |
+| `MRN` | one of several facility schemes: 7 to 10 digits, or letters then digits |
+| `ACCOUNT_NUMBER` | 8 to 12 digits, sometimes in hyphenated groups |
+| `MEMBER_ID` | one of several payer schemes: three letters and nine digits, 9 to 12 digits, or a letter and eight digits, sometimes with a two-digit suffix |
+| `MEDICARE_MBI` | eleven characters in the CMS format: positions 1, 4, 7, 10 and 11 are digits (position 1 is not 0), positions 2, 5, 8 and 9 are letters, positions 3 and 6 are either; the letters S, L, O, I, B and Z never appear. Shown plain or as 4-3-4 with hyphens. Never CMS's sample, 1EG4-TE5-MK73 |
+
+Every value generator has a validator beside it, and a property test that the generator's
+output always passes it. If a pinned redactor turns out to reject a whole class of values
+for looking reserved or test-like, record a decision and change the rule, as the email
+rule already does.
+
+## Neutral spans and decoys
+
+Neutral, because policies differ: `facility-name`, `facility-address`, `facility-phone`,
+`provider-name`, `provider-npi` (ten digits starting with 1 or 2, Luhn-valid behind the
+prefix 80840), `payer-name`, `tax-id`, `group-number`, `claim-number`, and `date`
+(service, statement, due and coverage dates). v0.1 scores what every policy agrees on.
+
+Decoys, which must survive: `procedure-code` (five digits, or a letter and four digits),
+`diagnosis-code` (the ICD-10 shape, such as `E11.9`), `amount`, and `plan-code` (pharmacy
+BIN, PCN and group codes on cards).
+
+## Determinism
+
+- `--seed` is a required string. The same seed, profile, document count and noise
+  settings give the same bytes on every supported OS and Node version.
+- Randomness comes from a small PRNG in `src/corpus/` (for example sfc32 or
+  xoshiro128**), seeded from a hash of a stream key. Each base document has one stream for
+  content, shared by both variants, so the clean and the noisy rendering agree on every
+  value, label and layout choice. Layout noise has its own stream per base document, and
+  each character model its own stream per entity.
+- The seed hash is a small non-cryptographic hash written in `src/corpus/`, wide enough to
+  fill the PRNG state and taken over the UTF-8 bytes of the key. A stream key is a string
+  in one documented format, built from the seed, the profile, the base document index and
+  the stream's name (and the entity id for a character model): the JSON array
+  `["<seed>","us-medical",<index>,"<stream>"]`, with the entity id as a fifth item, where
+  the index counts base documents from 0 and the streams are `content`, `layout`,
+  `regroup`, `confusable` and `linebreak`. The hash and the key format are part of the
+  generator's output: changing either bumps `GENERATOR_VERSION`.
+- The digest is SHA-256 from `node:crypto`, computed outside `domain` and `corpus`. The
+  generator returns documents and counts, a serializer in `domain` fixes the bytes of
+  `documents.jsonl`, and the generate use case stamps the digest through a port.
+- `GENERATOR_VERSION` is an integer in the manifest. Any change to generator output bumps
+  it. Tests pin the digest of two small corpora (`--seed pin-a --docs 8` and
+  `--seed pin-b --docs 8 --no-noise`), and they run on Linux, macOS and Windows.
+- The generator writes only characters whose Unicode properties are the same in every
+  supported Node version.
+
+## Guarantees
+
+Every generated corpus passes the validation of the [corpus format](corpus-format.md),
+and also: LF line endings only; no
+character from U+E000 to U+F8FF; both variants of a base share entity ids and `canonical`
+values; every entity of a clean document has an empty `noise`; document ids are
+`<template>-<six digits>.<variant>`; all text is in Unicode Normalization Form C. The
+vocabulary lists are stored in NFC, and a test asserts it.
+
+## Frozen corpora
+
+`us-medical-v1` is `--profile us-medical --seed 1 --docs 500` with default noise, generated
+once, committed under `corpora/us-medical-v1/` and shipped in the package.
+`--corpus us-medical-v1` resolves to it; any other value is a directory path. A frozen
+corpus is an artifact: it never changes. When the generator moves on, the next frozen
+corpus is `us-medical-v2`, and v1 stays.
+
+It was written by `redact-bench generate --seed 1 --docs 500 --name us-medical-v1 --out
+corpora/us-medical-v1`, at generator version 2: 1000 documents, 8394 entities, digest
+`sha256:48fc85cd361bf0047e9faafeabdf24d396e0ff97a573745db839ff9a9238c40a`. A test pins
+that digest beside the manifest, so that changing both together still fails. While the
+generator is at the version that wrote it, another test checks that the same seed still
+gives the same bytes.

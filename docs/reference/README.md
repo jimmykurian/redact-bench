@@ -1,0 +1,43 @@
+# Reference
+
+What redact-bench does, word for word. These pages are the contract
+([0018](../architecture/decisions/0018-the-reference-is-the-contract.md)): the scoring
+definitions, the file formats, the protocol messages, the option names, the messages and
+the exit codes are fixed here, and changing one is a change to its page first.
+
+| Page | What it fixes |
+| --- | --- |
+| [Corpus format](corpus-format.md) | How text and offsets are counted; `manifest.json` and `documents.jsonl`; validation |
+| [Scoring](scoring.md) | Outcomes, recall, precision, over-redaction, decoys, intervals, breakdowns, and the invariants |
+| [Process protocol](protocol.md) | The JSON Lines messages a redactor in any language speaks |
+| [Redactors](redactors.md) | The in-process interface, the three result modes, the error kinds, and the built-ins |
+| [Generator](generator.md) | The profile, the templates, the value rules, determinism, and the frozen corpus |
+| [Noise models](noise-models.md) | `label-split`, `linebreak`, `regroup` and `confusable` |
+| [Runs and reports](reports.md) | `run.json`, `predictions.jsonl`, `report.json`, markdown and text, `compare`, `explain` |
+| [Gate and baseline](gate.md) | The config file, every check of the gate, and the baseline ratchet |
+| [CLI](cli.md) | Every command and flag, and the exit codes |
+| [doctor](doctor.md) | The checks a redactor gets before its numbers are trusted |
+| [Public API](api.md) | Everything the package exports, and the schemas it ships |
+| [Scoreboard rules](scoreboard.md) | What the published scoreboard must say and how it stays current |
+
+## What v0.1 covers
+
+- Profile `us-medical`: four templates, thirteen entity types, four noise models, paired
+  clean and noisy documents.
+- The corpus format, so a team can score against its own labeled documents.
+- Redactor interfaces: in-process and process protocol. Result modes: `spans`, `redacted`,
+  `masked`.
+- Built-in redactors: `noop`, `redact-all`, `regex-baseline`, `openredaction`, `redactpii`,
+  `presidio`.
+- Scoring: entity recall, character recall, precision, over-redaction, decoys, documents
+  with a leak, Wilson intervals. Breakdowns by type, variant, noise model and mention, and
+  what was lost to noise on paired entities.
+- Gate: thresholds, baseline ratchet, exit codes.
+- Reports: JSON, markdown, text. `compare` and `explain`.
+- Commands: `generate`, `validate`, `run`, `score`, `bench`, `compare`, `baseline`,
+  `doctor`, `explain`, `version`.
+- The frozen corpus `us-medical-v1`, shipped in the package, and a published scoreboard.
+- Node 22.13 or later on Linux, macOS and Windows.
+
+Everything else is on the
+[roadmap](https://github.com/jimmykurian/redact-bench/labels/roadmap).
