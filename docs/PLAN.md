@@ -185,7 +185,7 @@ note prints), regress (exit 1, numbers listed), `--allow-regression`. `compare` 
       its manifest, and `--corpus us-medical-v1` resolves from an installed tarball
 - [x] `scripts/scoreboard.mjs`, `task scoreboard` and `task scoreboard:check` (SPEC 15)
 - [x] `docs/scoreboard/us-medical-v1.md` and each row's `report.json`, generated
-- [ ] The `presidio` row, from the adapters workflow, with its image tag and date
+- [x] The `presidio` row, from the adapters workflow, with its image tag and date
 - [x] README: the opening example taken from the scoreboard, the scoreboard table, Quick
       start, Write an adapter (in-process and protocol), Gate in CI (with
       `$GITHUB_STEP_SUMMARY`), What the numbers mean, Limits, the comparison table, FAQ

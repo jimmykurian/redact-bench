@@ -18,6 +18,7 @@ digest is on every report:
 | `openredaction` | 2.0.2 | `preset=hipaa` | 37.8% | 36.7% to 38.8% | 40.0% | 35.5% | 15.2% | 25.2% | 46.9% | 716 of 3960 | 0 |
 | `redactpii` | 1.0.19 | defaults | 18.7% | 17.9% to 19.5% | 21.5% | 15.8% | 26.9% | 100.0% | 0.0% | 0 of 3960 | 0 |
 | `redactpii` | 1.0.19 | `aggressive=true` | 24.7% | 23.8% to 25.6% | 28.2% | 21.2% | 25.4% | 93.5% | 0.7% | 0 of 3960 | 0 |
+| `presidio` | 2.2.362 | defaults | 64.0% | 62.9% to 65.0% | 69.8% | 58.2% | 19.1% | 81.5% | 5.4% | 1084 of 3960 | 0 |
 
 - `noop` redacts nothing: the floor.
 - `redact-all` redacts the whole text: the ceiling.
@@ -25,8 +26,10 @@ digest is on every report:
   has to beat.
 - Every other row is a library. It runs with its documented defaults unless the Options
   column says otherwise, at the version this repository pins and tests against.
-- There is no `presidio` row yet. It comes from the on-demand adapters workflow, which
-  runs the analyzer image as a service.
+- The `presidio` row comes from the on-demand adapters workflow, not from
+  `task scoreboard`. It ran the analyzer image `mcr.microsoft.com/presidio-analyzer:2.2.362`
+  on 2026-12-07, with the recognizers and the model that image ships with. The image digest
+  is `sha256:286e3fa7f3a7426e775e8564fe1870f1ba8f999d3ab8bbb8cc46a44355d9d6e9`.
 
 ## How to read it
 
@@ -47,21 +50,21 @@ digest is on every report:
 
 ## Recall by type
 
-| Type | Identifiers | `noop` | `redact-all` | `regex-baseline` | `openredaction` | `openredaction` (`preset=hipaa`) | `redactpii` | `redactpii` (`aggressive=true`) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| ACCOUNT_NUMBER | 500 | 0.0% | 100.0% | 0.2% | 16.8% | 5.8% | 14.2% | 25.2% |
-| CITY | 750 | 0.0% | 100.0% | 0.0% | 45.9% | 45.6% | 0.0% | 0.0% |
-| CREDIT_CARD | 76 | 0.0% | 100.0% | 86.8% | 86.8% | 86.8% | 85.5% | 86.8% |
-| DATE_OF_BIRTH | 500 | 0.0% | 100.0% | 43.2% | 30.6% | 9.0% | 0.8% | 0.8% |
-| EMAIL | 250 | 0.0% | 100.0% | 92.8% | 92.4% | 92.4% | 93.2% | 93.6% |
-| MEDICARE_MBI | 152 | 0.0% | 100.0% | 0.0% | 0.7% | 0.7% | 0.0% | 0.0% |
-| MEMBER_ID | 666 | 0.0% | 100.0% | 1.2% | 15.9% | 2.7% | 4.7% | 15.9% |
-| MRN | 500 | 0.0% | 100.0% | 0.0% | 15.6% | 4.2% | 27.6% | 39.4% |
-| PERSON | 2250 | 0.0% | 100.0% | 0.0% | 42.6% | 42.6% | 0.0% | 3.7% |
-| PHONE | 1000 | 0.0% | 100.0% | 82.0% | 38.2% | 29.6% | 86.2% | 86.2% |
-| STREET_ADDRESS | 750 | 0.0% | 100.0% | 0.0% | 69.6% | 61.9% | 0.0% | 0.0% |
-| US_SSN | 250 | 0.0% | 100.0% | 51.6% | 26.0% | 25.6% | 66.0% | 86.0% |
-| ZIP_CODE | 750 | 0.0% | 100.0% | 90.9% | 91.9% | 84.5% | 0.0% | 23.9% |
+| Type | Identifiers | `noop` | `redact-all` | `regex-baseline` | `openredaction` | `openredaction` (`preset=hipaa`) | `redactpii` | `redactpii` (`aggressive=true`) | `presidio` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| ACCOUNT_NUMBER | 500 | 0.0% | 100.0% | 0.2% | 16.8% | 5.8% | 14.2% | 25.2% | 65.4% |
+| CITY | 750 | 0.0% | 100.0% | 0.0% | 45.9% | 45.6% | 0.0% | 0.0% | 78.5% |
+| CREDIT_CARD | 76 | 0.0% | 100.0% | 86.8% | 86.8% | 86.8% | 85.5% | 86.8% | 82.9% |
+| DATE_OF_BIRTH | 500 | 0.0% | 100.0% | 43.2% | 30.6% | 9.0% | 0.8% | 0.8% | 86.0% |
+| EMAIL | 250 | 0.0% | 100.0% | 92.8% | 92.4% | 92.4% | 93.2% | 93.6% | 94.0% |
+| MEDICARE_MBI | 152 | 0.0% | 100.0% | 0.0% | 0.7% | 0.7% | 0.0% | 0.0% | 0.0% |
+| MEMBER_ID | 666 | 0.0% | 100.0% | 1.2% | 15.9% | 2.7% | 4.7% | 15.9% | 47.6% |
+| MRN | 500 | 0.0% | 100.0% | 0.0% | 15.6% | 4.2% | 27.6% | 39.4% | 76.8% |
+| PERSON | 2250 | 0.0% | 100.0% | 0.0% | 42.6% | 42.6% | 0.0% | 3.7% | 70.6% |
+| PHONE | 1000 | 0.0% | 100.0% | 82.0% | 38.2% | 29.6% | 86.2% | 86.2% | 89.7% |
+| STREET_ADDRESS | 750 | 0.0% | 100.0% | 0.0% | 69.6% | 61.9% | 0.0% | 0.0% | 7.9% |
+| US_SSN | 250 | 0.0% | 100.0% | 51.6% | 26.0% | 25.6% | 66.0% | 86.0% | 86.8% |
+| ZIP_CODE | 750 | 0.0% | 100.0% | 90.9% | 91.9% | 84.5% | 0.0% | 23.9% | 35.1% |
 
 ## What each noise model costs
 
@@ -69,20 +72,20 @@ For each noise model: of the identifiers that carry it in the noisy document and
 caught in the clean one, how many were lost. An identifier that two models touched counts
 under both. `none` is the identifiers of noisy documents that no model touched.
 
-| Noise | Identifiers | `noop` | `redact-all` | `regex-baseline` | `openredaction` | `openredaction` (`preset=hipaa`) | `redactpii` | `redactpii` (`aggressive=true`) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| none | 2358 | 0 of 0 (none) | 0 of 2358 (0.0%) | 0 of 621 (0.0%) | 0 of 1140 (0.0%) | 0 of 1002 (0.0%) | 0 of 414 (0.0%) | 0 of 568 (0.0%) |
-| confusable | 425 | 0 of 0 (none) | 0 of 425 (0.0%) | 126 of 141 (89.4%) | 169 of 211 (80.1%) | 134 of 174 (77.0%) | 79 of 95 (83.2%) | 103 of 119 (86.6%) |
-| label-split | 952 | 0 of 0 (none) | 0 of 952 (0.0%) | 91 of 311 (29.3%) | 103 of 464 (22.2%) | 81 of 389 (20.8%) | 64 of 231 (27.7%) | 73 of 288 (25.4%) |
-| linebreak | 446 | 0 of 0 (none) | 0 of 446 (0.0%) | 124 of 126 (98.4%) | 96 of 183 (52.5%) | 71 of 154 (46.1%) | 112 of 117 (95.7%) | 139 of 145 (95.9%) |
-| regroup | 422 | 0 of 0 (none) | 0 of 422 (0.0%) | 202 of 248 (81.5%) | 104 of 162 (64.2%) | 61 of 98 (62.2%) | 110 of 196 (56.1%) | 128 of 239 (53.6%) |
+| Noise | Identifiers | `noop` | `redact-all` | `regex-baseline` | `openredaction` | `openredaction` (`preset=hipaa`) | `redactpii` | `redactpii` (`aggressive=true`) | `presidio` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| none | 2358 | 0 of 0 (none) | 0 of 2358 (0.0%) | 0 of 621 (0.0%) | 0 of 1140 (0.0%) | 0 of 1002 (0.0%) | 0 of 414 (0.0%) | 0 of 568 (0.0%) | 7 of 1642 (0.4%) |
+| confusable | 425 | 0 of 0 (none) | 0 of 425 (0.0%) | 126 of 141 (89.4%) | 169 of 211 (80.1%) | 134 of 174 (77.0%) | 79 of 95 (83.2%) | 103 of 119 (86.6%) | 206 of 290 (71.0%) |
+| label-split | 952 | 0 of 0 (none) | 0 of 952 (0.0%) | 91 of 311 (29.3%) | 103 of 464 (22.2%) | 81 of 389 (20.8%) | 64 of 231 (27.7%) | 73 of 288 (25.4%) | 140 of 635 (22.1%) |
+| linebreak | 446 | 0 of 0 (none) | 0 of 446 (0.0%) | 124 of 126 (98.4%) | 96 of 183 (52.5%) | 71 of 154 (46.1%) | 112 of 117 (95.7%) | 139 of 145 (95.9%) | 267 of 333 (80.2%) |
+| regroup | 422 | 0 of 0 (none) | 0 of 422 (0.0%) | 202 of 248 (81.5%) | 104 of 162 (64.2%) | 61 of 98 (62.2%) | 110 of 196 (56.1%) | 128 of 239 (53.6%) | 167 of 344 (48.6%) |
 
 ## Reproduce a row
 
 Every row is the `report.json` that its command writes to `redact-bench-out/`, kept beside
 this page in [`us-medical-v1/`](us-medical-v1/). `openredaction` and `redactpii` need
-their library installed (`npm install @openredaction/core` or `npm install
-@redactpii/node`).
+their library installed (`npm install @openredaction/core` or
+`npm install @redactpii/node`).
 
 | Row | Command |
 | --- | --- |
@@ -93,14 +96,18 @@ their library installed (`npm install @openredaction/core` or `npm install
 | [`openredaction-hipaa`](us-medical-v1/openredaction-hipaa.report.json) | `redact-bench bench --corpus us-medical-v1 --redactor openredaction --opt preset=hipaa` |
 | [`redactpii`](us-medical-v1/redactpii.report.json) | `redact-bench bench --corpus us-medical-v1 --redactor redactpii` |
 | [`redactpii-aggressive`](us-medical-v1/redactpii-aggressive.report.json) | `redact-bench bench --corpus us-medical-v1 --redactor redactpii --opt aggressive=true` |
+| [`presidio`](us-medical-v1/presidio.report.json) | `redact-bench bench --corpus us-medical-v1 --redactor presidio --opt version=2.2.362` |
+
+The `presidio` row needs the analyzer listening on port 5002 first:
+`docker run -d -p 5002:3000 mcr.microsoft.com/presidio-analyzer:2.2.362`.
 
 ## If you maintain one of these libraries
 
 A row with documented defaults is a starting point, not a verdict. If a different
 configuration is the fair one for this kind of document, send it as a pull request: add
 the row to `scripts/scoreboard.mjs`, run `task scoreboard`, and say in the description why
-that configuration is the one a user should run. If a number looks wrong, `redact-bench
-explain` shows what your library did to any one document.
+that configuration is the one a user should run. If a number looks wrong,
+`redact-bench explain` shows what your library did to any one document.
 
 ## Limits
 
