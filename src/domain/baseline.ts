@@ -6,7 +6,7 @@
 import { byName } from "./corpus.js";
 import { RedactBenchError } from "./errors.js";
 import { isObject, parseJson } from "./json.js";
-import type { Report } from "./report.js";
+import { REPORT_FORMAT } from "./report.js";
 import { tenThousandths } from "./statistics.js";
 
 /** The baseline format this version reads and writes. */
@@ -27,7 +27,17 @@ export interface Baseline {
 }
 
 /** The part of a report a baseline is recorded from and compared with. */
-export type Recorded = Pick<Report, "corpus" | "scope" | "summary" | "byType">;
+export interface Recorded {
+  readonly corpus: { readonly name: string; readonly digest: string };
+  readonly scope: { readonly types: readonly string[] };
+  readonly summary: { readonly recall: number | null };
+  readonly byType: Readonly<Record<string, { readonly recall: number | null }>>;
+}
+
+/** What `redact-bench baseline` needs of a `report.json`. */
+export interface RecordedReport extends Recorded {
+  readonly redactor: { readonly name: string };
+}
 
 /** One recorded number beside the number it is compared with. */
 export interface BaselineChange {
@@ -43,9 +53,7 @@ function refuse(message: string): RedactBenchError {
 }
 
 /** The baseline a report records. Throws when the report has no recall to record. */
-export function baselineOf(
-  report: Recorded & { readonly redactor: { readonly name: string } },
-): Baseline {
+export function baselineOf(report: RecordedReport): Baseline {
   const { recall } = report.summary;
   if (recall === null) {
     throw refuse(
@@ -138,6 +146,62 @@ export function parseBaseline(text: string, path: string): Baseline {
   };
 }
 
+function isRecall(value: unknown): value is number | null {
+  return value === null || isRatio(value);
+}
+
+/**
+ * Reads the part of a `report.json` that a baseline records. Throws an `invalid-report`
+ * error that names the file and what is wrong with it.
+ */
+export function parseRecordedReport(text: string, path: string): RecordedReport {
+  const bad = (what: string) =>
+    new RedactBenchError(
+      "invalid-report",
+      `${path} is not a report this version reads: ${what}; write it again with "redact-bench score --out DIR" or "redact-bench bench".`,
+    );
+  const parsed = parseJson(text);
+  if (parsed === undefined || !isObject(parsed.value)) throw bad("it is not a JSON object");
+  const { format, corpus, scope, redactor, summary, byType } = parsed.value;
+  if (format !== REPORT_FORMAT) {
+    throw bad(`its "format" is ${JSON.stringify(format)}, and must be ${REPORT_FORMAT}`);
+  }
+  if (
+    !isObject(corpus) ||
+    typeof corpus.name !== "string" ||
+    typeof corpus.digest !== "string" ||
+    !/^sha256:[0-9a-f]{64}$/.test(corpus.digest)
+  ) {
+    throw bad('its "corpus" must hold a "name" and a "digest" of sha256: and 64 hex digits');
+  }
+  const types = isObject(scope) ? scope.types : undefined;
+  if (!Array.isArray(types) || !types.every((type) => typeof type === "string")) {
+    throw bad('its "scope" must hold "types", a list of type names');
+  }
+  if (!isObject(redactor) || typeof redactor.name !== "string") {
+    throw bad('its "redactor" must hold a "name"');
+  }
+  if (!isObject(summary) || !isRecall(summary.recall)) {
+    throw bad('its "summary" must hold "recall", a number from 0 to 1 or null');
+  }
+  if (!isObject(byType)) throw bad('its "byType" must be an object');
+  const rows: Record<string, { recall: number | null }> = {};
+  for (const type of types as string[]) {
+    const row = byType[type];
+    if (!isObject(row) || !isRecall(row.recall)) {
+      throw bad(`its "byType" must hold the recall of the type "${type}", which is in its scope`);
+    }
+    rows[type] = { recall: row.recall };
+  }
+  return {
+    corpus: { name: corpus.name, digest: corpus.digest },
+    scope: { types: types as string[] },
+    redactor: { name: redactor.name },
+    summary: { recall: summary.recall },
+    byType: rows,
+  };
+}
+
 function short(digest: string): string {
   return digest.slice(0, "sha256:".length + 8);
 }
@@ -148,7 +212,7 @@ function short(digest: string): string {
  */
 export function incomparable(
   baseline: Baseline,
-  other: { readonly corpus: { readonly digest: string }; readonly scope: Report["scope"] },
+  other: { readonly corpus: { readonly digest: string }; readonly scope: Recorded["scope"] },
 ): string | undefined {
   if (baseline.corpus.digest !== other.corpus.digest) {
     return `it was recorded on a corpus with digest ${short(baseline.corpus.digest)}, and the report is on ${short(other.corpus.digest)}`;

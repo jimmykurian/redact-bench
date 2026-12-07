@@ -3,10 +3,10 @@
 // The gate (SPEC 11): the pass or fail rule over a report, and over a baseline when one
 // is set. Every comparison is in whole ten-thousandths, the precision a report holds.
 
-import { assertComparable, type Baseline, baselineChanges, type Recorded } from "./baseline.js";
+import { assertComparable, type Baseline, baselineChanges } from "./baseline.js";
 import { byName } from "./corpus.js";
 import { RedactBenchError } from "./errors.js";
-import type { GateFailure, GateResult } from "./report.js";
+import type { GateFailure, GateResult, Report } from "./report.js";
 import { round4, tenThousandths } from "./statistics.js";
 
 /** The thresholds a report must meet. */
@@ -27,6 +27,9 @@ export interface GateConfig {
   readonly tolerance?: number;
 }
 
+/** The part of a report the gate reads. */
+export type Scored = Pick<Report, "corpus" | "scope" | "summary" | "byType">;
+
 /** The errors allowed when the gate does not say. */
 export const DEFAULT_MAX_ERRORS = 0;
 
@@ -44,7 +47,7 @@ function above(check: string, actual: number | null, max: number | undefined): G
   return [{ check, required: round4(max), actual }];
 }
 
-function byType(report: Recorded, thresholds: Readonly<Record<string, number>>): GateFailure[] {
+function byType(report: Scored, thresholds: Readonly<Record<string, number>>): GateFailure[] {
   return Object.keys(thresholds)
     .sort(byName)
     .flatMap((type) => {
@@ -60,7 +63,7 @@ function byType(report: Recorded, thresholds: Readonly<Record<string, number>>):
     });
 }
 
-function againstBaseline(report: Recorded, baseline: Baseline, tolerance: number): GateFailure[] {
+function againstBaseline(report: Scored, baseline: Baseline, tolerance: number): GateFailure[] {
   assertComparable(baseline, report);
   const allowed = tenThousandths(tolerance);
   return baselineChanges(baseline, report).flatMap(({ check, recorded, actual }) => {
@@ -77,7 +80,7 @@ function againstBaseline(report: Recorded, baseline: Baseline, tolerance: number
  * another corpus digest or with another scope.
  */
 export function evaluateGate(
-  report: Recorded,
+  report: Scored,
   gate: GateConfig = {},
   baseline?: Baseline,
 ): GateResult {

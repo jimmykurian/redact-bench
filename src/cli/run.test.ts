@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import type { Storage } from "../app/ports.js";
-import { COMMANDS, IMPLEMENTED, runCli } from "./run.js";
+import { COMMANDS, runCli } from "./run.js";
 
 function capture() {
   const out: string[] = [];
@@ -20,6 +20,8 @@ const storage: Storage = {
   readRun: () => Promise.reject(new Error("not used")),
   writeFiles: () => Promise.reject(new Error("not used")),
   removeFiles: () => Promise.reject(new Error("not used")),
+  readFile: () => Promise.reject(new Error("not used")),
+  writeFile: () => Promise.reject(new Error("not used")),
   exists: () => Promise.reject(new Error("not used")),
 };
 const unused = () => {
@@ -62,24 +64,6 @@ describe("runCli", () => {
     expect(out).toEqual(["redact-bench 9.9.9"]);
     expect(err).toEqual([]);
   });
-
-  it.each(COMMANDS.filter((name) => !IMPLEMENTED.includes(name)))(
-    "exits 2 and says %s is not implemented",
-    async (name) => {
-      // Arrange
-      const { io, out, err } = capture();
-
-      // Act
-      const code = await runCli([name, "--corpus", "somewhere"], io, info);
-
-      // Assert
-      expect(code).toBe(2);
-      expect(out).toEqual([]);
-      expect(err).toEqual([
-        `The command "${name}" is not implemented in this pre-release. So far these work: generate, validate, run, score, bench, doctor, version.`,
-      ]);
-    },
-  );
 
   it.each([
     { name: "no command", argv: [], starts: "No command was given." },

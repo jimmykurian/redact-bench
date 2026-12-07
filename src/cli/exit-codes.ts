@@ -12,7 +12,6 @@ export const EXIT_NO_SCORE = 2;
 // The one place an error code becomes an exit code (SPEC 12).
 const EXIT_BY_CODE: Record<ErrorCode, number> = {
   usage: EXIT_NO_SCORE,
-  "not-implemented": EXIT_NO_SCORE,
   io: EXIT_NO_SCORE,
   "invalid-corpus": EXIT_NO_SCORE,
   "invalid-run": EXIT_NO_SCORE,

@@ -165,7 +165,12 @@ describe("bench", () => {
     // Assert
     expect(benched.stderr).toBe("");
     expect(benched.code).toBe(0);
-    expect(readdirSync(out).sort()).toEqual(["predictions.jsonl", "report.json", "run.json"]);
+    expect(readdirSync(out).sort()).toEqual([
+      "predictions.jsonl",
+      "report.json",
+      "report.md",
+      "run.json",
+    ]);
     expect(benched.stdout).toBe(scored.stdout);
     expect(benched.stdout).toMatch(/^verdict: PASS\nredactor: node-regex 1\.0\.0\n/);
   });
@@ -208,7 +213,12 @@ describe("bench", () => {
     expect(benched.code).toBe(1);
     expect(benched.stdout).toMatch(/^verdict: FAIL\n/);
     expect(benched.stdout).toContain("gate recall: FAIL; required 50.0%, actual 27.3%\n");
-    expect(readdirSync(out).sort()).toEqual(["predictions.jsonl", "report.json", "run.json"]);
+    expect(readdirSync(out).sort()).toEqual([
+      "predictions.jsonl",
+      "report.json",
+      "report.md",
+      "run.json",
+    ]);
   });
 
   it("scores only the types in --types", async () => {
@@ -292,7 +302,12 @@ describe("bench", () => {
 
     // Assert
     expect(again.code).toBe(2);
-    expect(readdirSync(out).sort()).toEqual(["predictions.jsonl", "report.json", "run.json"]);
+    expect(readdirSync(out).sort()).toEqual([
+      "predictions.jsonl",
+      "report.json",
+      "report.md",
+      "run.json",
+    ]);
     expect(runJson(out).redactor.name).toBe("node-regex");
   });
 
@@ -670,12 +685,12 @@ describe("run and bench, usage", () => {
     {
       name: "run without --out",
       argv: ["run", ...CORPUS, "--redactor", "noop"],
-      says: "The flag --out is required.",
+      says: 'No output directory was given; pass --out, or set "out" in the config.',
     },
     {
       name: "run without --corpus",
       argv: ["run", "--out", "x", "--redactor", "noop"],
-      says: "The flag --corpus is required.",
+      says: 'No corpus was given; pass --corpus, or set "corpus" in the config.',
     },
     {
       name: "run with a gate flag",
@@ -690,7 +705,7 @@ describe("run and bench, usage", () => {
     {
       name: "bench with an unknown format",
       argv: ["bench", ...CORPUS, "--redactor", "noop", "--format", "yaml"],
-      says: "--format must be one of: text, json.",
+      says: "--format must be one of: text, json, markdown.",
     },
     {
       name: "bench with a bad threshold",
@@ -708,17 +723,38 @@ describe("run and bench, usage", () => {
     expect(result.stderr).toContain(`Usage: redact-bench ${argv[0]} --corpus C`);
   });
 
-  it.each(["--baseline", "--max-leaks", "--config"])(
-    "says %s is not implemented yet on bench",
-    async (flag) => {
-      // Act
-      const result = await cli(["bench", ...CORPUS, "--redactor", "noop", flag, "x"]);
+  it.each([
+    {
+      flag: "--baseline",
+      says: 'The baseline no-such-file does not exist; record one with "redact-bench baseline --report <report.json> --out no-such-file".',
+    },
+    {
+      flag: "--config",
+      says: "Cannot read the config no-such-file: there is no such file; check the path given to --config.",
+    },
+    { flag: "--max-leaks", says: "--max-leaks must be a whole number, zero or more." },
+  ])(
+    "exits 2 for bench with $flag no-such-file, before the redactor starts",
+    async ({ flag, says }) => {
+      // Arrange
+      const out = outDir();
 
-      // Assert
+      // Act
+      const result = await cli([
+        "bench",
+        ...CORPUS,
+        "--out",
+        out,
+        flag,
+        "no-such-file",
+        "--",
+        "redact-bench-no-such-program",
+      ]);
+
+      // Assert: a redactor that could not start would give another message.
       expect(result.code).toBe(2);
-      expect(result.stderr).toBe(
-        `The flag ${flag} is not implemented in this pre-release; leave it out for now.\n`,
-      );
+      expect(result.stdout).toBe("");
+      expect(result.stderr).toContain(says);
     },
   );
 

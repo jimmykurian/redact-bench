@@ -2,9 +2,9 @@
 
 import { describe, expect, it } from "vitest";
 import { DIGEST } from "../../tests/support/builders.js";
-import type { Baseline, Recorded } from "./baseline.js";
+import type { Baseline } from "./baseline.js";
 import { RedactBenchError } from "./errors.js";
-import { evaluateGate, type GateConfig } from "./gate.js";
+import { evaluateGate, type GateConfig, type Scored } from "./gate.js";
 import type { Row, Summary } from "./report.js";
 
 const ROW: Row = {
@@ -17,13 +17,13 @@ const ROW: Row = {
   charRecall: 0.5,
 };
 
-function typeRow(values: Partial<Row>): Recorded["byType"][string] {
+function typeRow(values: Partial<Row>): Scored["byType"][string] {
   const row = { ...ROW, ...values };
   return { ...row, byMention: { labeled: row, bare: { ...row, entities: 0 } } };
 }
 
 /** The report of SPEC 6.3, with one row per type beside it. */
-function scored(values: Partial<Summary> = {}): Recorded {
+function scored(values: Partial<Summary> = {}): Scored {
   return {
     corpus: { name: "corpus-test", digest: DIGEST, documents: 1 },
     scope: { types: ["PERSON", "US_SSN"] },

@@ -1,15 +1,14 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 import { type CorpusPorts, checkCorpusDirectory } from "../app/load-corpus.js";
-import { type FlagSpec, readFlags } from "./args.js";
+import { loadConfig } from "../app/settings.js";
+import { type FlagSpec, flagOrConfig, readFlags } from "./args.js";
 import { EXIT_NO_SCORE, EXIT_OK } from "./exit-codes.js";
 import type { CliIo } from "./run.js";
 
 const SPEC: FlagSpec = {
-  usage: "redact-bench validate --corpus C",
-  flags: ["corpus"],
-  later: ["config"],
-  required: ["corpus"],
+  usage: "redact-bench validate --corpus C [--config FILE]",
+  flags: ["corpus", "config"],
 };
 
 /** How many problems `validate` prints before it only counts the rest. */
@@ -22,7 +21,8 @@ export async function validateCommand(
   ports: CorpusPorts,
 ): Promise<number> {
   const flags = readFlags(argv, SPEC);
-  const dir = flags.corpus ?? "";
+  const config = await loadConfig(flags.config, ports.storage);
+  const dir = flagOrConfig(flags, "corpus", config.corpus, "corpus", SPEC);
   const checked = await checkCorpusDirectory(dir, ports);
   if (!checked.ok) {
     for (const issue of checked.issues.slice(0, MAX_PRINTED_ISSUES)) {

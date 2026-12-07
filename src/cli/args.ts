@@ -10,10 +10,8 @@ import { RedactBenchError } from "../domain/errors.js";
 export interface FlagSpec {
   /** The usage line from SPEC 12. */
   readonly usage: string;
-  /** The flags this version reads. */
+  /** The flags this command reads. */
   readonly flags: readonly string[];
-  /** Flags the spec lists that arrive in a later phase. */
-  readonly later?: readonly string[];
   /** Flags that must be given. */
   readonly required?: readonly string[];
   /** Flags that may be given more than once. */
@@ -60,12 +58,6 @@ export function readArguments(all: readonly string[], spec: FlagSpec): Arguments
   for (const token of argv) {
     if (!token.startsWith("-")) continue;
     const name = token.replace(/^--/, "").split("=", 1)[0] ?? "";
-    if (token.startsWith("--") && spec.later?.includes(name)) {
-      throw new RedactBenchError(
-        "not-implemented",
-        `The flag --${name} is not implemented in this pre-release; leave it out for now.`,
-      );
-    }
     if (!token.startsWith("--") || !known.includes(name)) {
       throw usage(spec, `"${token.split("=", 1)[0]}" is not a flag of this command.`);
     }
@@ -120,6 +112,25 @@ export function secondsFlag(flags: Flags, name: string, spec: FlagSpec): number 
 /** A usage error for this command: the message, then the usage line. */
 export function usageError(spec: FlagSpec, message: string): RedactBenchError {
   return usage(spec, message);
+}
+
+/**
+ * What a flag holds, or what the config holds under the same key when the flag was not
+ * given. Throws a usage error that names both when neither is there. `what` says what
+ * the flag is for, as in "corpus" or "output directory".
+ */
+export function flagOrConfig(
+  flags: Flags,
+  name: string,
+  configured: string | undefined,
+  what: string,
+  spec: FlagSpec,
+): string {
+  const value = flags[name] ?? configured;
+  if (value === undefined || value === "") {
+    throw usage(spec, `No ${what} was given; pass --${name}, or set "${name}" in the config.`);
+  }
+  return value;
 }
 
 /** A flag that holds a ratio from 0 to 1, or `undefined` when it was not given. */

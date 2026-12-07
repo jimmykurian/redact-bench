@@ -107,19 +107,21 @@ describe("score, against the goldens", () => {
 });
 
 describe("score --out", () => {
-  it("writes report.json, the same bytes as --format json, whatever the format", async () => {
+  it("writes report.json and report.md, the bytes of each format, whatever the format", async () => {
     // Arrange
     const out = join(temp, "nested", "out");
 
     // Act
     const text = await cli(["score", ...SPEC, "--out", out]);
     const json = await cli(["score", ...SPEC, "--format", "json"]);
+    const markdown = await cli(["score", ...SPEC, "--format", "markdown"]);
 
     // Assert
     expect(text.code).toBe(0);
     expect(text.stdout).toMatch(/^verdict: PASS\n/);
-    expect(readdirSync(out)).toEqual(["report.json"]);
+    expect(readdirSync(out).sort()).toEqual(["report.json", "report.md"]);
     expect(readFileSync(join(out, "report.json"), "utf8")).toBe(json.stdout);
+    expect(readFileSync(join(out, "report.md"), "utf8")).toBe(markdown.stdout);
   });
 });
 
@@ -158,12 +160,12 @@ describe("score, when no score is possible", () => {
     {
       name: "a format that is not known",
       args: [...SPEC, "--format", "xml"],
-      says: /^--format must be one of: text, json\./,
+      says: /^--format must be one of: text, json, markdown\./,
     },
     {
-      name: "a flag that arrives in a later phase",
-      args: [...SPEC, "--baseline", "baseline.json"],
-      says: /^The flag --baseline is not implemented in this pre-release; leave it out for now\.\n$/,
+      name: "a leak cap that is not a whole number",
+      args: [...SPEC, "--max-leaks", "1.5"],
+      says: /^--max-leaks must be a whole number, zero or more\./,
     },
   ])("exits 2 on $name", async ({ args, says }) => {
     // Act
