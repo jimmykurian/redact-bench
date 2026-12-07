@@ -3,8 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { corpusOf, runOf, SPEC_DOCUMENT, SPEC_SPANS } from "../../tests/support/builders.js";
 import { scoreRun } from "../domain/scoring.js";
+import { percent } from "./format.js";
 import { renderJson } from "./report-json.js";
-import { percent, renderText } from "./report-text.js";
+import { renderText } from "./report-text.js";
 
 describe("percent", () => {
   it.each([
