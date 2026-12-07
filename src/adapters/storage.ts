@@ -1,7 +1,7 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { loadCorpus } from "../app/load-corpus.js";
 import type { Storage } from "../app/ports.js";
 import type { Corpus } from "../domain/corpus.js";
@@ -47,6 +47,30 @@ export const fileStorage: Storage = {
     }
   },
   removeFiles: remove,
+  async readFile(path) {
+    try {
+      return await readFile(path);
+    } catch (error) {
+      const code = error instanceof Error && "code" in error ? String(error.code) : "unknown";
+      if (code === "ENOENT") return undefined;
+      throw new RedactBenchError(
+        "io",
+        `Cannot read ${path}: the read failed with ${code}; check that it is a file you can read.`,
+      );
+    }
+  },
+  async writeFile(path, text) {
+    try {
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, text);
+    } catch (error) {
+      const code = error instanceof Error && "code" in error ? String(error.code) : "unknown";
+      throw new RedactBenchError(
+        "io",
+        `Cannot write ${path}: the write failed with ${code}; choose a path you can write to.`,
+      );
+    }
+  },
   async exists(path) {
     try {
       await access(path);

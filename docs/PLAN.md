@@ -160,18 +160,18 @@ reads the sample documents before this phase is accepted.
 
 ## Phase 4: reports, gate, compare, explain
 
-- [ ] The markdown and text renderers (SPEC 10.3) with goldens
-- [ ] The config file (SPEC 11): schema, unknown-key errors, flags override it
-- [ ] The rest of the gate (SPEC 11): per-type thresholds, `overRedaction`,
+- [x] The markdown and text renderers (SPEC 10.3) with goldens
+- [x] The config file (SPEC 11): schema, unknown-key errors, flags override it
+- [x] The rest of the gate (SPEC 11): per-type thresholds, `overRedaction`,
       `decoyHitRate` and the baseline checks, read from the config and compared on rounded
       values. The Phase 1 report goldens do not change
-- [ ] The baseline: write, refuse a regression, `--allow-regression`, `tolerance`, the
+- [x] The baseline: write, refuse a regression, `--allow-regression`, `tolerance`, the
       digest and scope checks, the missing-file error, the note when a number is above
       its baseline
-- [ ] `compare` (SPEC 10.4) and `explain` (SPEC 10.5), each with goldens
-- [ ] The `--max-leaks` flag
-- [ ] Schemas for the config and the baseline
-- [ ] A test that no report, error or log line produced while scoring a corpus contains
+- [x] `compare` (SPEC 10.4) and `explain` (SPEC 10.5), each with goldens
+- [x] The `--max-leaks` flag
+- [x] Schemas for the config and the baseline
+- [x] A test that no report, error or log line produced while scoring a corpus contains
       any `canonical` value from it
 
 Acceptance: `redact-bench bench` with nothing but a config file runs end to end with the

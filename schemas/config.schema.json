@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmykurian/redact-bench/blob/main/schemas/config.schema.json",
+  "title": "redact-bench config",
+  "description": "redact-bench.config.json: what a command falls back on when a flag is not given. Every key is optional, a flag wins over the key it matches, and a key that is not listed here is an error. Paths are relative to the directory the command runs in.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "corpus": {
+      "description": "A corpus directory, or the name of a frozen corpus.",
+      "type": "string",
+      "minLength": 1
+    },
+    "redactor": {
+      "description": "Exactly one of a built-in redactor, an adapter module or a command that speaks the process protocol.",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["builtin"],
+          "additionalProperties": false,
+          "properties": {
+            "builtin": {
+              "type": "string",
+              "minLength": 1
+            },
+            "options": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["adapter"],
+          "additionalProperties": false,
+          "properties": {
+            "adapter": {
+              "type": "string",
+              "minLength": 1
+            },
+            "options": {
+              "type": "object"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["command"],
+          "additionalProperties": false,
+          "properties": {
+            "command": {
+              "description": "The program, then its arguments.",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "out": {
+      "description": "The directory `run` and `bench` write to.",
+      "type": "string",
+      "minLength": 1
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "types": {
+          "description": "The entity types to score. Every type in the corpus when absent.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "recall": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min": {
+              "$ref": "#/$defs/ratio"
+            },
+            "byType": {
+              "description": "The least recall of one type, by type name. A type with no entity in scope is an error.",
+              "type": "object",
+              "additionalProperties": {
+                "$ref": "#/$defs/ratio"
+              }
+            }
+          }
+        },
+        "precision": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "min": {
+              "$ref": "#/$defs/ratio"
+            }
+          }
+        },
+        "overRedaction": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "$ref": "#/$defs/ratio"
+            }
+          }
+        },
+        "decoyHitRate": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "max": {
+              "$ref": "#/$defs/ratio"
+            }
+          }
+        },
+        "maxErrors": {
+          "description": "How many errored documents are allowed. 0 when absent.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "baseline": {
+          "description": "The baseline file recall is compared with.",
+          "type": "string",
+          "minLength": 1
+        },
+        "tolerance": {
+          "description": "How far below its baseline a recall may fall. 0 when absent.",
+          "$ref": "#/$defs/ratio"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
+}

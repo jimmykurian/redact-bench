@@ -1,0 +1,20 @@
+document: intake-000003.noisy
+corpus: corpus-spec-example
+redactor: my-redactor 0.3.1
+prediction: 4 spans
+entity e1: type PERSON; mention labeled; outcome redacted; covered 7 of 7 significant characters; noise none
+entity e2: type US_SSN; mention labeled; outcome partial; covered 5 of 9 significant characters; noise linebreak
+entity e3: type CREDIT_CARD; mention labeled; outcome missed; covered 0 of 16 significant characters; noise regroup
+decoy d1: kind procedure-code; outcome hit; covered 5 of 5 significant characters
+decoy d2: kind amount; outcome not hit; covered 0 of 5 significant characters
+predicted p1: from 0 to 23; label none
+predicted p2: from 33 to 45; label NAME
+predicted p3: from 47 to 54; label SSN
+predicted p4: from 89 to 94; label ZIP
+text: below, with <id> before and </id> after each entity (e), decoy (d) and predicted span (p)
+<p1>Lakeshore Family Clinic</p1>
+Patient: <p2><e1>Jane Doe</e1>
+SSN</p2>: <e2><p3>536-48-</p3>
+1297</e2>
+Card: <e3>45391488 0343 6467</e3>
+CPT <d1><p4>99213</p4></d1>  $<d2>184.00</d2>

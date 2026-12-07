@@ -80,8 +80,8 @@ export async function runCorpus(
   );
 }
 
-/** The report file `score` and `bench` write beside a run. */
-const STALE_REPORT = "report.json";
+/** The report files `score` and `bench` write beside a run. */
+const STALE_REPORTS = ["report.json", "report.md"] as const;
 
 /** What the run use case is asked to do. */
 export interface RunRequest {
@@ -100,8 +100,9 @@ export interface RunPorts extends CorpusPorts {
 
 /**
  * Reads a corpus, starts the redactor, runs it over every document and writes
- * `run.json` and `predictions.jsonl` to the output directory. A `report.json` already
- * there is removed, so a report never sits beside a run it was not scored from.
+ * `run.json` and `predictions.jsonl` to the output directory. A `report.json` or
+ * `report.md` already there is removed, so a report never sits beside a run it was not
+ * scored from.
  */
 export async function runDirectory(
   request: RunRequest,
@@ -116,7 +117,7 @@ export async function runDirectory(
     await session.close();
   }
   // A report an earlier bench left here was scored from another run.
-  await ports.storage.removeFiles(request.out, [STALE_REPORT]);
+  await ports.storage.removeFiles(request.out, STALE_REPORTS);
   await ports.storage.writeFiles(request.out, {
     "run.json": serializeRun(run),
     "predictions.jsonl": serializePredictions(run.predictions),

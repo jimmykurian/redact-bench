@@ -2,6 +2,7 @@
 
 import { DEFAULT_DOCS, type GenerateOptions, generateDirectory } from "../app/generate.js";
 import type { CorpusPorts } from "../app/load-corpus.js";
+import { loadConfig } from "../app/settings.js";
 import type { NoiseModel } from "../domain/corpus.js";
 import { countFlag, type FlagSpec, readArguments, usageError } from "./args.js";
 import { EXIT_OK } from "./exit-codes.js";
@@ -9,10 +10,9 @@ import type { CliIo } from "./run.js";
 
 const SPEC: FlagSpec = {
   usage:
-    "redact-bench generate --seed S [--profile us-medical] [--docs 200] [--noise k=v,...] [--no-noise] [--name NAME] --out DIR [--force]",
-  flags: ["seed", "profile", "docs", "noise", "name", "out"],
+    "redact-bench generate --seed S [--profile us-medical] [--docs 200] [--noise k=v,...] [--no-noise] [--name NAME] --out DIR [--force] [--config FILE]",
+  flags: ["seed", "profile", "docs", "noise", "name", "out", "config"],
   switches: ["no-noise", "force"],
-  later: ["config"],
   required: ["seed", "out"],
 };
 
@@ -39,6 +39,8 @@ export async function generateCommand(
   context: { readonly ports: CorpusPorts; readonly version: () => string },
 ): Promise<number> {
   const { flags, switches } = readArguments(argv, SPEC);
+  // generate takes nothing from the config, but a config that is given must still be valid.
+  await loadConfig(flags.config, context.ports.storage);
   const noNoise = switches.includes("no-noise");
   if (noNoise && flags.noise !== undefined) {
     throw usageError(SPEC, "--noise and --no-noise cannot be given together.");

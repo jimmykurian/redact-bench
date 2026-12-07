@@ -18,6 +18,13 @@ const SPEC = [
 ];
 const MIXED = ["--corpus", fixture("corpus-handmade"), "--run", fixture("runs/handmade-mixed")];
 const ALL = ["--corpus", fixture("corpus-handmade"), "--run", fixture("runs/handmade-all")];
+// The corpus, the scope and every threshold of the gate come from the config.
+const GATED = [
+  "--config",
+  fixture("config/handmade.config.json"),
+  "--run",
+  fixture("runs/handmade-mixed"),
+];
 
 const temp = mkdtempSync(join(tmpdir(), "redact-bench-score-"));
 afterAll(() => rmSync(temp, { recursive: true, force: true }));
@@ -49,6 +56,21 @@ describe("score, against the goldens", () => {
       code: 0,
     },
     { golden: "handmade-all.report.txt", args: [...ALL, "--min-recall", "1"], code: 0 },
+    { golden: "spec-example-6-3.report.md", args: [...SPEC, "--format", "markdown"], code: 0 },
+    {
+      golden: "spec-example-6-3.min-recall.report.md",
+      args: [...SPEC, "--format", "markdown", "--min-recall", "0.5", "--min-precision", "0.75"],
+      code: 1,
+    },
+    { golden: "handmade-mixed.report.md", args: [...MIXED, "--format", "markdown"], code: 1 },
+    {
+      golden: "handmade-all.report.md",
+      args: [...ALL, "--format", "markdown", "--min-recall", "1"],
+      code: 0,
+    },
+    { golden: "handmade-mixed.gate.report.json", args: [...GATED, "--format", "json"], code: 1 },
+    { golden: "handmade-mixed.gate.report.txt", args: GATED, code: 1 },
+    { golden: "handmade-mixed.gate.report.md", args: [...GATED, "--format", "markdown"], code: 1 },
   ])("writes $golden and exits $code", async ({ golden, args, code }) => {
     // Act
     const result = await cli(["score", ...args]);
@@ -93,9 +115,10 @@ describe("score, against the goldens", () => {
   it("never prints a value from the corpus", async () => {
     // Act
     const outputs = await Promise.all(
-      [SPEC, MIXED, ALL].flatMap((args) => [
+      [SPEC, MIXED, ALL, GATED].flatMap((args) => [
         cli(["score", ...args]),
         cli(["score", ...args, "--format", "json"]),
+        cli(["score", ...args, "--format", "markdown"]),
       ]),
     );
 
@@ -106,20 +129,41 @@ describe("score, against the goldens", () => {
   });
 });
 
+describe("score --max-leaks", () => {
+  it.each([
+    { cap: "1", listed: 1 },
+    { cap: "0", listed: 0 },
+    { cap: "500", listed: 6 },
+  ])(
+    "lists $listed leak(s) under --max-leaks $cap, and counts the same",
+    async ({ cap, listed }) => {
+      // Act
+      const result = await cli(["score", ...MIXED, "--format", "json", "--max-leaks", cap]);
+      const report = JSON.parse(result.stdout) as Report;
+
+      // Assert
+      expect(report.leaks).toHaveLength(listed);
+      expect(report.summary).toMatchObject({ entities: 11, redacted: 5, partial: 1, missed: 5 });
+    },
+  );
+});
+
 describe("score --out", () => {
-  it("writes report.json, the same bytes as --format json, whatever the format", async () => {
+  it("writes report.json and report.md, the bytes of each format, whatever the format", async () => {
     // Arrange
     const out = join(temp, "nested", "out");
 
     // Act
     const text = await cli(["score", ...SPEC, "--out", out]);
     const json = await cli(["score", ...SPEC, "--format", "json"]);
+    const markdown = await cli(["score", ...SPEC, "--format", "markdown"]);
 
     // Assert
     expect(text.code).toBe(0);
     expect(text.stdout).toMatch(/^verdict: PASS\n/);
-    expect(readdirSync(out)).toEqual(["report.json"]);
+    expect(readdirSync(out).sort()).toEqual(["report.json", "report.md"]);
     expect(readFileSync(join(out, "report.json"), "utf8")).toBe(json.stdout);
+    expect(readFileSync(join(out, "report.md"), "utf8")).toBe(markdown.stdout);
   });
 });
 
@@ -158,12 +202,12 @@ describe("score, when no score is possible", () => {
     {
       name: "a format that is not known",
       args: [...SPEC, "--format", "xml"],
-      says: /^--format must be one of: text, json\./,
+      says: /^--format must be one of: text, json, markdown\./,
     },
     {
-      name: "a flag that arrives in a later phase",
-      args: [...SPEC, "--baseline", "baseline.json"],
-      says: /^The flag --baseline is not implemented in this pre-release; leave it out for now\.\n$/,
+      name: "a leak cap that is not a whole number",
+      args: [...SPEC, "--max-leaks", "1.5"],
+      says: /^--max-leaks must be a whole number, zero or more\./,
     },
   ])("exits 2 on $name", async ({ args, says }) => {
     // Act

@@ -730,9 +730,11 @@ Redactor `openredaction` 2.0.2 (`preset=hipaa`) on `us-medical-v1`
 ```
 
 Percentages have one decimal. Numbers have no thousands separators. The digest is shown
-as its first eight hex digits. The verdict is the word `PASS` or `FAIL`. `--format text`
-says the same as `key: value` lines, one fact per line, with no table drawing.
-`--format json` prints `report.json`.
+as its first eight hex digits. The verdict is the word `PASS` or `FAIL`. A gate that
+passed is one line under `### Gate`: `- PASS: every check passed`. A failed `errors` check
+shows counts, and every other check percentages. `--format text` says the same as
+`key: value` lines, one fact per line, with no table drawing. `--format json` prints
+`report.json`.
 
 `--format` chooses what goes to stdout. `score --out DIR` and `bench --out DIR` also write
 `report.json` and `report.md` into that directory, whatever the format. To post the
@@ -743,16 +745,57 @@ the workflow.
 
 `compare --corpus C --run A --run B ...` scores each run and prints one leaderboard,
 sorted by recall, then precision, then name. All runs must share the corpus digest (else
-exit 2). Columns: redactor with version and options, recall with its interval, recall
-clean, recall noisy, lost to noise, documents with a leak, precision, over-redaction,
-errors. Then recall by type and recall by noise model, one column per run.
+exit 2, and the message names the run directory). Columns: redactor with version and
+options, recall with its interval, recall clean, recall noisy, lost to noise, documents
+with a leak, precision, over-redaction, errors. Then recall by type and recall by noise
+model, one column per run. The scope is the config's `scope.types`, or every type.
+
+`--format markdown` is those three tables. `--format text` is one `rank N:` line per run
+with every column, then one `type` line and one `noise` line each, with the recall of
+every run in rank order. `--format json` is one object: `format` (1), `corpus`, `scope`,
+`rows` in rank order, and `byType` and `byNoise`, each mapping a name to one recall per
+row in that order. A row holds `redactor`, `recall`, `recallInterval`, `recallClean`,
+`recallNoisy`, `lostToNoise` (`paired`, `cleanRedacted`, `lost`, `lostRate`),
+`leakingDocuments`, `precision`, `overRedaction` and `errors`. `--out FILE` also writes
+what was printed, in the same format.
 
 ### 10.5 explain
 
 `explain --corpus C --run R --doc ID` prints one document for debugging: a table of its
 entities and decoys with outcome and coverage in words, the predicted spans with their
 labels, and the text with markers around gold and predicted stretches. It is the only
-command that prints text. Its exact format is chosen in Phase 4 and frozen by a golden.
+command that prints text. Its format is frozen by goldens. For the document of section 5
+under the spans of 6.3, three of them with a label:
+
+```
+document: intake-000003.noisy
+corpus: corpus-spec-example
+redactor: my-redactor 0.3.1
+prediction: 4 spans
+entity e1: type PERSON; mention labeled; outcome redacted; covered 7 of 7 significant characters; noise none
+entity e2: type US_SSN; mention labeled; outcome partial; covered 5 of 9 significant characters; noise linebreak
+entity e3: type CREDIT_CARD; mention labeled; outcome missed; covered 0 of 16 significant characters; noise regroup
+decoy d1: kind procedure-code; outcome hit; covered 5 of 5 significant characters
+decoy d2: kind amount; outcome not hit; covered 0 of 5 significant characters
+predicted p1: from 0 to 23; label none
+predicted p2: from 33 to 45; label NAME
+predicted p3: from 47 to 54; label SSN
+predicted p4: from 89 to 94; label ZIP
+text: below, with <id> before and </id> after each entity (e), decoy (d) and predicted span (p)
+<p1>Lakeshore Family Clinic</p1>
+Patient: <p2><e1>Jane Doe</e1>
+SSN</p2>: <e2><p3>536-48-</p3>
+1297</e2>
+Card: <e3>45391488 0343 6467</e3>
+CPT <d1><p4>99213</p4></d1>  $<d2>184.00</d2>
+```
+
+An entity's outcome is `redacted`, `partial`, `missed`, or `not scored, outside the scope`
+under the config's `scope.types`. A decoy's is `hit` or `not hit`. Predicted spans are
+numbered `p1`, `p2` and so on in the order of the run. Markers may cross, and each names
+its own stretch; a discontinuous entity has one pair per span. A document that ended in
+an error shows `prediction: error <kind>; <message>` and no predicted spans. A field the
+corpus does not carry reads `not recorded`.
 
 ## 11. Gate and baseline
 
@@ -779,6 +822,22 @@ Config, in `redact-bench.config.json` (optional; `--config` names another path):
 `redactor` is one of `{"builtin": "name", "options": {}}`, `{"adapter": "./file.mjs",
 "options": {}}` or `{"command": ["argv"]}`. Flags override the config. An unknown key
 exits 2 and names it.
+
+Every command reads `redact-bench.config.json` in the directory it runs in, when the file
+is there. `--config FILE` names another, and a path that names no file exits 2. Paths in
+the config are relative to the directory the command runs in, as the arguments of a
+command redactor are. Every key is optional. What a command takes from the config when
+its flag is not given:
+
+- `corpus`: every command that has `--corpus`.
+- `redactor`: `run`, `bench` and `doctor`. A redactor flag replaces it whole. `--opt`
+  pairs with no redactor flag are laid over the `options` of a configured built-in or
+  adapter.
+- `out`: `run` and `bench`.
+- `scope.types`: `score`, `bench`, `compare` and `explain`.
+- `gate`: `score` and `bench`. `--min-recall` replaces `gate.recall.min` and leaves
+  `gate.recall.byType` in place.
+- `gate.baseline`: also the file `baseline` writes.
 
 The gate fails when any check below fails. Each failure goes into the report's
 `gate.failures` under its check name, with the required and the actual value:
@@ -815,12 +874,23 @@ message says to record one with `redact-bench baseline`).
 `scope.types` is the scope of the report it was recorded from, sorted by name. `redactor`
 is recorded for the reader and is not checked.
 
-`redact-bench baseline --report report.json` writes it. With an existing baseline it
+`redact-bench baseline --report report.json` writes it, to `--out`, or to the config's
+`gate.baseline`, or to `.redact-bench-baseline.json`. With an existing baseline it
 refuses, exits 1 and lists every number that would go down, unless `--allow-regression`.
 An existing baseline on another corpus digest or scope cannot be compared, so it refuses
-and exits 2, unless `--allow-regression`.
-`score` and `bench` print a note when a number is above its baseline, suggesting
-`redact-bench baseline` to lock it in.
+and exits 2, unless `--allow-regression`. A report with no entity in scope has no recall
+to record, and exits 2.
+
+`score` and `bench` print a note on stderr for each number that is above its baseline,
+and then the `redact-bench baseline` command that locks them in. stdout stays the report,
+in every format. There is no note while any number is below its baseline, because that
+command would refuse the report. The notes and `baseline` show percentages with two
+decimals, which is every digit a baseline holds.
+
+When the configured baseline does not exist yet, `bench` and `score --out` still write
+the run and the report before they exit 2, and the message is the command that records
+the baseline from that report. A baseline file that is not a baseline stops `bench`
+before the redactor starts.
 
 ## 12. CLI
 
@@ -846,9 +916,9 @@ redact-bench version
 `markdown`; `doctor` takes `text` or `json`. `--config FILE` works on every command. `generate` refuses an existing `--out`
 without `--force`. `bench` writes the run and the report to `--out`, or to the config's
 `out`, or to `redact-bench-out/` in the current directory, replacing the files it writes
-and leaving any other file alone. `run` and `bench` remove a `report.json` already in
-`--out` before they write the run, so a report never sits beside a run it was not scored
-from.
+and leaving any other file alone. `run` and `bench` remove a `report.json` and a
+`report.md` already in `--out` before they write the run, so a report never sits beside a
+run it was not scored from.
 
 `--min-recall`, `--min-precision`, `--baseline` and `--max-errors` are the gate's only
 flags. Per-type thresholds, `overRedaction`, `decoyHitRate` and `tolerance` are set in the

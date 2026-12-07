@@ -4,29 +4,13 @@
 // Status is a word, and nothing depends on color or position.
 
 import type { GateFailure, PairCounts, Report, Row } from "../domain/report.js";
-import { tenThousandths } from "../domain/statistics.js";
+import { interval, NONE, optionPairs, percent, shortDigest, verdict } from "./format.js";
 
-const NONE = "none";
-
-/** A ratio as a percentage with one decimal, or the word `none` for a null ratio. */
-export function percent(value: number | null): string {
-  if (value === null) return NONE;
-  const tenths = Math.round(tenThousandths(value) / 10);
-  return `${Math.floor(tenths / 10)}.${tenths % 10}%`;
-}
-
-function interval(row: Row): string {
-  return row.recallInterval === null
-    ? NONE
-    : `${percent(row.recallInterval[0])} to ${percent(row.recallInterval[1])}`;
-}
-
-function options(values: Readonly<Record<string, unknown>>): string {
-  const entries = Object.entries(values);
-  if (entries.length === 0) return NONE;
-  return entries
-    .map(([key, value]) => `${key}=${typeof value === "string" ? value : JSON.stringify(value)}`)
-    .join(", ");
+/** How one failed check reads: counts for `errors`, percentages for everything else. */
+export function failureWords({ check, required, actual }: GateFailure): string {
+  const show = (value: number | null) =>
+    check === "errors" ? String(value ?? NONE) : percent(value);
+  return `required ${show(required)}, actual ${show(actual)}`;
 }
 
 function breakdown(row: Row): string {
@@ -37,22 +21,20 @@ function noise(row: Row & PairCounts): string {
   return `entities ${row.entities}; recall ${percent(row.recall)}; caught when clean ${row.cleanRedacted} of ${row.paired}; lost to noise ${row.lost} (${percent(row.lostRate)})`;
 }
 
-function failure({ check, required, actual }: GateFailure): string {
-  const show = (value: number | null) =>
-    check === "errors" ? String(value ?? NONE) : percent(value);
-  return `gate ${check}: FAIL; required ${show(required)}, actual ${show(actual)}`;
+function failure(failed: GateFailure): string {
+  return `gate ${failed.check}: FAIL; ${failureWords(failed)}`;
 }
 
 /** The report as plain text lines, ending with a newline. */
 export function renderText(report: Report): string {
   const { summary, redactor, corpus } = report;
   const lines = [
-    `verdict: ${report.gate.passed ? "PASS" : "FAIL"}`,
+    `verdict: ${verdict(report.gate.passed)}`,
     `redactor: ${redactor.name}${redactor.version === null ? "" : ` ${redactor.version}`}`,
-    `options: ${options(redactor.options)}`,
+    `options: ${optionPairs(redactor.options).join(", ") || NONE}`,
     `corpus: ${corpus.name}`,
     `documents: ${corpus.documents}`,
-    `digest: ${corpus.digest.slice(0, "sha256:".length + 8)}`,
+    `digest: ${shortDigest(corpus.digest)}`,
     `types: ${report.scope.types.length === 0 ? NONE : report.scope.types.join(", ")}`,
     `recall: ${percent(summary.recall)} (${summary.redacted} of ${summary.entities}; 95% interval ${interval(summary)})`,
     `partially redacted: ${summary.partial}`,
@@ -64,7 +46,7 @@ export function renderText(report: Report): string {
     `errors: ${summary.errors}`,
     ...Object.entries(report.byType).map(([type, row]) => `type ${type}: ${breakdown(row)}`),
     ...Object.entries(report.byNoise).map(([name, row]) => `noise ${name}: ${noise(row)}`),
-    `gate: ${report.gate.passed ? "PASS" : "FAIL"}`,
+    `gate: ${verdict(report.gate.passed)}`,
     ...report.gate.failures.map(failure),
   ];
   return `${lines.join("\n")}\n`;

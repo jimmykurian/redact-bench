@@ -95,7 +95,8 @@ describe("validate, on the fixture corpora", () => {
     expect(result).toEqual({
       code: 2,
       stdout: "",
-      stderr: "The flag --corpus is required. Usage: redact-bench validate --corpus C\n",
+      stderr:
+        'No corpus was given; pass --corpus, or set "corpus" in the config. Usage: redact-bench validate --corpus C [--config FILE]\n',
     });
   });
 });

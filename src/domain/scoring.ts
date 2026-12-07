@@ -2,6 +2,7 @@
 
 // Scoring (SPEC 6): per document, then pooled into the report's rows.
 
+import type { Baseline } from "./baseline.js";
 import {
   byName,
   type Corpus,
@@ -36,6 +37,8 @@ export interface ScoreOptions {
   readonly types?: readonly string[];
   /** The thresholds for the report's `gate`. */
   readonly gate?: GateConfig;
+  /** The baseline the gate compares recall with, when one is set. */
+  readonly baseline?: Baseline;
   /** How many leaks the report lists. */
   readonly maxLeaks?: number;
 }
@@ -379,14 +382,8 @@ export function scoreRun(corpus: Corpus, run: Run, options: ScoreOptions = {}): 
     ] as const;
   });
 
-  return {
-    format: REPORT_FORMAT,
+  const scored = {
     corpus: { name: corpus.name, digest: corpus.digest, documents: corpus.documents.length },
-    redactor: {
-      name: run.redactor.name,
-      version: run.redactor.version,
-      options: run.redactor.options,
-    },
     scope: { types },
     summary,
     byType: Object.fromEntries(
@@ -395,11 +392,24 @@ export function scoreRun(corpus: Corpus, run: Run, options: ScoreOptions = {}): 
         { ...row(rows.all), byMention: { labeled: row(rows.labeled), bare: row(rows.bare) } },
       ]),
     ),
+  };
+
+  return {
+    format: REPORT_FORMAT,
+    corpus: scored.corpus,
+    redactor: {
+      name: run.redactor.name,
+      version: run.redactor.version,
+      options: run.redactor.options,
+    },
+    scope: scored.scope,
+    summary,
+    byType: scored.byType,
     byVariant: { clean: row(byVariant.clean), noisy: row(byVariant.noisy) },
     byNoise: Object.fromEntries(noiseEntries) as Report["byNoise"],
     byMention: { labeled: row(byMention.labeled), bare: row(byMention.bare) },
     pairs: pairs(allPairs),
-    gate: evaluateGate({ summary }, options.gate),
+    gate: evaluateGate(scored, options.gate, options.baseline),
     leaks: leaks.slice(0, options.maxLeaks ?? DEFAULT_MAX_LEAKS),
   };
 }

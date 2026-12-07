@@ -1,6 +1,7 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 import { examineRedactor } from "../app/doctor.js";
+import { loadConfig } from "../app/settings.js";
 import { doctorJson, doctorLines } from "../domain/doctor.js";
 import { choiceFlag, type FlagSpec, readArguments } from "./args.js";
 import type { RunContext } from "./bench.js";
@@ -9,10 +10,9 @@ import { chooseRedactor, REDACTOR_FLAGS, REDACTOR_USAGE } from "./redactor-args.
 import type { CliIo } from "./run.js";
 
 const SPEC: FlagSpec = {
-  usage: `redact-bench doctor ${REDACTOR_USAGE} [--timeout S] [--startup-timeout S] [--format F]`,
-  flags: [...REDACTOR_FLAGS, "format"],
+  usage: `redact-bench doctor ${REDACTOR_USAGE} [--timeout S] [--startup-timeout S] [--format F] [--config FILE]`,
+  flags: [...REDACTOR_FLAGS, "format", "config"],
   repeated: ["opt"],
-  later: ["config"],
   command: true,
 };
 
@@ -27,7 +27,8 @@ export async function doctorCommand(
 ): Promise<number> {
   const parsed = readArguments(argv, SPEC);
   const format = choiceFlag(parsed.flags, "format", FORMATS, "text", SPEC);
-  const chosen = chooseRedactor(parsed, SPEC, context.links);
+  const config = await loadConfig(parsed.flags.config, context.ports.storage);
+  const chosen = chooseRedactor(parsed, SPEC, context.links, config.redactor);
   const report = await examineRedactor(chosen.link, chosen.limits, context.ports.surroundings);
   const lines = format === "json" ? doctorJson(report).trimEnd().split("\n") : doctorLines(report);
   for (const line of lines) io.stdout(line);

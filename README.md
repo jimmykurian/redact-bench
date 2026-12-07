@@ -1,12 +1,12 @@
 # redact-bench
 
-> **Pre-release.** Nothing is published to npm yet. So far `redact-bench generate` writes
+> **Pre-release.** Nothing is published to npm yet. Every command works: `generate` writes
 > a synthetic corpus from a seed, `validate` checks one, `run` runs a redactor over it,
-> `score` scores that run, `bench` does both in one step, and `doctor` checks a redactor
-> before anyone trusts its numbers. The markdown report, the config file, the baseline and
-> the frozen corpus are not built yet. The tool is being built in phases;
-> [docs/SPEC.md](docs/SPEC.md) says what it will do and [docs/PLAN.md](docs/PLAN.md) says in
-> what order.
+> `score` scores that run, `bench` does both in one step, `compare` ranks several runs,
+> `baseline` records recall for the gate, `explain` shows one document, and `doctor` checks
+> a redactor before anyone trusts its numbers. The frozen corpus and the scoreboard are not
+> built yet. The tool is being built in phases; [docs/SPEC.md](docs/SPEC.md) says what it
+> will do and [docs/PLAN.md](docs/PLAN.md) says in what order.
 
 redact-bench scores any PII or PHI redactor against synthetic documents with known ground
 truth, measures what OCR noise does to that score, and fails CI when recall drops. It is
@@ -53,6 +53,35 @@ The built-in `regex-baseline` is six textbook patterns. It is the line a real re
 to beat; do not use it as one.
 
 ## Gate in CI
+
+Put the corpus, the redactor and the thresholds in `redact-bench.config.json`:
+
+```json
+{
+  "corpus": "corpus",
+  "redactor": { "command": ["node", "scripts/redactor.mjs"] },
+  "gate": {
+    "recall": { "min": 0.95, "byType": { "US_SSN": 1 } },
+    "overRedaction": { "max": 0.05 },
+    "baseline": ".redact-bench-baseline.json"
+  }
+}
+```
+
+Then one command runs the redactor, scores it and exits 1 when a check fails:
+
+```
+redact-bench bench --format markdown
+```
+
+The baseline is a ratchet. `redact-bench baseline --report redact-bench-out/report.json`
+records recall, overall and by type, and from then on `bench` fails when any of those
+numbers falls. When a number goes up, `bench` says so and prints the command that locks it
+in. Lowering a recorded number takes `--allow-regression`, on purpose.
+
+`redact-bench compare --corpus corpus --run a --run b` ranks runs side by side, and
+`redact-bench explain --corpus corpus --run a --doc ID` shows what a redactor did to one
+document. `explain` is the only command that prints document text.
 
 ## What the numbers mean
 

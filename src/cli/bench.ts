@@ -1,8 +1,8 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-import { renderJson } from "../adapters/report-json.js";
 import { benchDirectory, type RunPorts, runDirectory } from "../app/run-corpus.js";
-import { choiceFlag, type FlagSpec, readArguments } from "./args.js";
+import { loadConfig, missingBaselineError, withBaseline } from "../app/settings.js";
+import { choiceFlag, type FlagSpec, flagOrConfig, readArguments } from "./args.js";
 import { EXIT_FAILED, EXIT_OK } from "./exit-codes.js";
 import {
   chooseRedactor,
@@ -11,23 +11,27 @@ import {
   type RedactorLinks,
 } from "./redactor-args.js";
 import type { CliIo } from "./run.js";
-import { printReport, REPORT_FORMATS, SCORE_FLAGS, scoreOptions } from "./score.js";
+import {
+  baselineNotes,
+  printReport,
+  REPORT_FORMATS,
+  reportFiles,
+  SCORE_FLAGS,
+  SCORE_USAGE,
+  scoreOptions,
+} from "./score.js";
 
 const RUN: FlagSpec = {
-  usage: `redact-bench run --corpus C ${REDACTOR_USAGE} --out DIR [--timeout S] [--startup-timeout S]`,
-  flags: ["corpus", "out", ...REDACTOR_FLAGS],
+  usage: `redact-bench run --corpus C ${REDACTOR_USAGE} --out DIR [--timeout S] [--startup-timeout S] [--config FILE]`,
+  flags: ["corpus", "out", "config", ...REDACTOR_FLAGS],
   repeated: ["opt"],
-  later: ["config"],
-  required: ["corpus", "out"],
   command: true,
 };
 
 const BENCH: FlagSpec = {
-  usage: `redact-bench bench --corpus C ${REDACTOR_USAGE} [--out DIR] [--timeout S] [--startup-timeout S] [--types A,B] [--format F] [--min-recall X] [--min-precision X] [--max-errors N]`,
-  flags: ["corpus", "out", ...REDACTOR_FLAGS, ...SCORE_FLAGS],
+  usage: `redact-bench bench --corpus C ${REDACTOR_USAGE} [--out DIR] [--timeout S] [--startup-timeout S] ${SCORE_USAGE} [--config FILE]`,
+  flags: ["corpus", "out", "config", ...REDACTOR_FLAGS, ...SCORE_FLAGS],
   repeated: ["opt"],
-  later: ["baseline", "max-leaks", "config"],
-  required: ["corpus"],
   command: true,
 };
 
@@ -47,10 +51,12 @@ export async function runCommand(
   context: RunContext,
 ): Promise<number> {
   const parsed = readArguments(argv, RUN);
-  const chosen = chooseRedactor(parsed, RUN, context.links);
-  const out = parsed.flags.out ?? "";
+  const config = await loadConfig(parsed.flags.config, context.ports.storage);
+  const chosen = chooseRedactor(parsed, RUN, context.links, config.redactor);
+  const corpus = flagOrConfig(parsed.flags, "corpus", config.corpus, "corpus", RUN);
+  const out = flagOrConfig(parsed.flags, "out", config.out, "output directory", RUN);
   const { run } = await runDirectory(
-    { corpus: parsed.flags.corpus ?? "", out, ...chosen },
+    { corpus, out, ...chosen },
     { ...context.ports, diagnostics: io.stderr },
   );
   io.stdout(`run: ${out}`);
@@ -70,15 +76,25 @@ export async function benchCommand(
   context: RunContext,
 ): Promise<number> {
   const parsed = readArguments(argv, BENCH);
+  const { storage } = context.ports;
+  const config = await loadConfig(parsed.flags.config, storage);
   const format = choiceFlag(parsed.flags, "format", REPORT_FORMATS, "text", BENCH);
-  const score = scoreOptions(parsed.flags, BENCH);
-  const chosen = chooseRedactor(parsed, BENCH, context.links);
-  const out = parsed.flags.out ?? DEFAULT_OUT;
+  // A baseline that is not a baseline stops here, before the redactor starts.
+  const { options: score, missingBaseline } = await withBaseline(
+    scoreOptions(parsed.flags, BENCH, config),
+    storage,
+  );
+  const chosen = chooseRedactor(parsed, BENCH, context.links, config.redactor);
+  const corpus = flagOrConfig(parsed.flags, "corpus", config.corpus, "corpus", BENCH);
+  const out = parsed.flags.out ?? config.out ?? DEFAULT_OUT;
   const { report } = await benchDirectory(
-    { corpus: parsed.flags.corpus ?? "", out, score, ...chosen },
+    { corpus, out, score, ...chosen },
     { ...context.ports, diagnostics: io.stderr },
   );
-  await context.ports.storage.writeFiles(out, { "report.json": renderJson(report) });
+  await storage.writeFiles(out, reportFiles(report));
+  // The report is written first, so that the baseline can be recorded from it.
+  if (missingBaseline !== undefined) throw missingBaselineError(missingBaseline, out);
   printReport(report, format, io);
+  for (const note of baselineNotes(report, score, out)) io.stderr(note);
   return report.gate.passed ? EXIT_OK : EXIT_FAILED;
 }

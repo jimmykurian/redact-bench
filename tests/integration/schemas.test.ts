@@ -3,6 +3,8 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { generateCorpus } from "../../src/adapters/generate.js";
+import { parseBaseline } from "../../src/domain/baseline.js";
+import { parseConfig } from "../../src/domain/config.js";
 import { serializeDocument, serializeManifest } from "../../src/domain/corpus-serialize.js";
 import { fixture } from "../support/cli.js";
 
@@ -41,6 +43,8 @@ describe("the schemas", () => {
     "report",
     "run",
     "doctor",
+    "config",
+    "baseline",
     "protocol-hello",
     "protocol-ready",
     "protocol-redact",
@@ -69,6 +73,11 @@ describe("the schemas", () => {
       ...validate(json("goldens/handmade-mixed.report.json"), schema("report")),
       ...validate(json("runs/handmade-mixed/run.json"), schema("run")),
       ...validate(json("doctor/lies-about-offsets.doctor.json"), schema("doctor")),
+      ...validate(json("config/spec-example.config.json"), schema("config")),
+      ...validate(json("config/handmade.config.json"), schema("config")),
+      ...validate(json("baseline/spec-example.baseline.json"), schema("baseline")),
+      ...validate(json("goldens/handmade-mixed.baseline.json"), schema("baseline")),
+      ...validate(json("goldens/handmade-mixed.gate.report.json"), schema("report")),
       ...lines("goldens/node-regex.predictions.jsonl").flatMap((line) =>
         validate(line, schema("prediction")),
       ),
@@ -199,6 +208,54 @@ describe("the schemas", () => {
         return { ...report, checks: (report.checks as unknown[]).slice(1) };
       },
       says: "$.checks must have at least 5 item(s)",
+    },
+    {
+      name: "a config with a key it does not know",
+      kind: "config",
+      value: () => ({ ...json("config/spec-example.config.json"), threshold: 0.9 }),
+      says: '$ must not have "threshold"',
+    },
+    {
+      name: "a config with a misspelled gate key",
+      kind: "config",
+      value: () => ({ gate: { recal: { min: 1 } } }),
+      says: '$.gate must not have "recal"',
+    },
+    {
+      name: "a config with a threshold above 1",
+      kind: "config",
+      value: () => ({ gate: { recall: { byType: { US_SSN: 95 } } } }),
+      says: "$.gate.recall.byType.US_SSN must be at most 1",
+    },
+    {
+      name: "a config with two redactors",
+      kind: "config",
+      value: () => ({ redactor: { builtin: "noop", command: ["node", "redactor.mjs"] } }),
+      says: "$.redactor matches none of the alternatives",
+    },
+    {
+      name: "a config whose command has options",
+      kind: "config",
+      value: () => ({ redactor: { command: ["node", "redactor.mjs"], options: {} } }),
+      says: "$.redactor matches none of the alternatives",
+    },
+    {
+      name: "a baseline without its scope",
+      kind: "baseline",
+      value: () => {
+        const { scope: _, ...rest } = json("baseline/spec-example.baseline.json");
+        return rest;
+      },
+      says: '$ must have "scope"',
+    },
+    {
+      name: "a baseline with a recall that is not a number",
+      kind: "baseline",
+      value: () => ({
+        ...json("baseline/spec-example.baseline.json"),
+        recall: { all: null, byType: {} },
+      }),
+      says: "$.recall.all must be number",
     },
     {
       name: "a ready message without offsets",
@@ -344,5 +401,92 @@ describe("the validator", () => {
 
     // Assert
     expect(problems.length === 0).toBe(valid);
+  });
+});
+
+// The CLI reads these two files with its own parser, not with the schema. Both must
+// accept and refuse the same files, or the schema an editor uses would lie.
+describe("the config schema and the config parser", () => {
+  it.each([
+    { name: "the config of SPEC 11", valid: true, config: json("config/spec-example.config.json") },
+    { name: "an empty config", valid: true, config: {} },
+    {
+      name: "a built-in with options",
+      valid: true,
+      config: { redactor: { builtin: "openredaction", options: { preset: "hipaa" } } },
+    },
+    { name: "an adapter", valid: true, config: { redactor: { adapter: "./redactor.mjs" } } },
+    { name: "empty thresholds", valid: true, config: { gate: { recall: {}, precision: {} } } },
+    { name: "an unknown key", valid: false, config: { threshold: 1 } },
+    { name: "an unknown gate key", valid: false, config: { gate: { recal: {} } } },
+    { name: "an unknown threshold key", valid: false, config: { gate: { precision: { max: 1 } } } },
+    { name: "a ratio above 1", valid: false, config: { gate: { recall: { min: 2 } } } },
+    { name: "a negative tolerance", valid: false, config: { gate: { tolerance: -0.1 } } },
+    { name: "a fractional maxErrors", valid: false, config: { gate: { maxErrors: 1.5 } } },
+    { name: "an empty corpus", valid: false, config: { corpus: "" } },
+    { name: "an empty list of types", valid: false, config: { scope: { types: [] } } },
+    { name: "no redactor in the redactor", valid: false, config: { redactor: {} } },
+    {
+      name: "two redactors",
+      valid: false,
+      config: { redactor: { builtin: "noop", adapter: "./redactor.mjs" } },
+    },
+    {
+      name: "a command with options",
+      valid: false,
+      config: { redactor: { command: ["node", "redactor.mjs"], options: {} } },
+    },
+    { name: "an empty command", valid: false, config: { redactor: { command: [] } } },
+  ])("agree on $name", ({ config, valid }) => {
+    // Act
+    const problems = validate(config, schema("config"));
+    let parsed = true;
+    try {
+      parseConfig(JSON.stringify(config), "redact-bench.config.json");
+    } catch {
+      parsed = false;
+    }
+
+    // Assert
+    expect(problems.length === 0).toBe(valid);
+    expect(parsed).toBe(valid);
+  });
+});
+
+describe("the baseline schema and the baseline parser", () => {
+  const recorded = () => json("baseline/spec-example.baseline.json");
+
+  it.each([
+    { name: "the baseline of SPEC 11", valid: true, baseline: recorded },
+    { name: "another format", valid: false, baseline: () => ({ ...recorded(), format: 2 }) },
+    {
+      name: "a short digest",
+      valid: false,
+      baseline: () => ({ ...recorded(), corpus: { name: "us-medical-v1", digest: "sha256:ab" } }),
+    },
+    { name: "no types", valid: false, baseline: () => ({ ...recorded(), scope: {} }) },
+    {
+      name: "a recall above 1",
+      valid: false,
+      baseline: () => ({ ...recorded(), recall: { all: 1.5, byType: {} } }),
+    },
+    {
+      name: "a recall by type that is null",
+      valid: false,
+      baseline: () => ({ ...recorded(), recall: { all: 1, byType: { PERSON: null } } }),
+    },
+  ])("agree on $name", ({ baseline, valid }) => {
+    // Act
+    const problems = validate(baseline(), schema("baseline"));
+    let parsed = true;
+    try {
+      parseBaseline(JSON.stringify(baseline()), ".redact-bench-baseline.json");
+    } catch {
+      parsed = false;
+    }
+
+    // Assert
+    expect(problems.length === 0).toBe(valid);
+    expect(parsed).toBe(valid);
   });
 });

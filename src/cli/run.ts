@@ -4,9 +4,12 @@ import type { PackageInfo } from "../adapters/package-info.js";
 import type { RunPorts } from "../app/run-corpus.js";
 import type { USE_CASES } from "../app/use-cases.js";
 import { RedactBenchError } from "../domain/errors.js";
+import { baselineCommand } from "./baseline.js";
 import { benchCommand, runCommand } from "./bench.js";
+import { compareCommand } from "./compare.js";
 import { doctorCommand } from "./doctor.js";
 import { EXIT_OK, exitCodeFor } from "./exit-codes.js";
+import { explainCommand } from "./explain.js";
 import { generateCommand } from "./generate.js";
 import type { RedactorLinks } from "./redactor-args.js";
 import { scoreCommand } from "./score.js";
@@ -27,17 +30,6 @@ export const COMMANDS = [
 ] as const satisfies readonly ((typeof USE_CASES)[number] | "bench" | "version")[];
 
 type Command = (typeof COMMANDS)[number];
-
-/** The commands that do their work in this pre-release. */
-export const IMPLEMENTED: readonly Command[] = [
-  "generate",
-  "validate",
-  "run",
-  "score",
-  "bench",
-  "doctor",
-  "version",
-];
 
 /** What the CLI needs from the outside. */
 export interface CliContext {
@@ -83,11 +75,10 @@ async function dispatch(argv: readonly string[], io: CliIo, context: CliContext)
   if (name === "score") return scoreCommand(rest, io, context.ports);
   if (name === "run") return runCommand(rest, io, context);
   if (name === "bench") return benchCommand(rest, io, context);
+  if (name === "compare") return compareCommand(rest, io, context.ports);
+  if (name === "baseline") return baselineCommand(rest, io, context.ports.storage);
   if (name === "doctor") return doctorCommand(rest, io, context);
-  throw new RedactBenchError(
-    "not-implemented",
-    `The command "${name}" is not implemented in this pre-release. So far these work: ${IMPLEMENTED.join(", ")}.`,
-  );
+  return explainCommand(rest, io, context.ports);
 }
 
 /**

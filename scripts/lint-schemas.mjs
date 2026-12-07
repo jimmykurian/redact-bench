@@ -15,6 +15,8 @@ const KINDS = [
   { schema: "report", lines: false, match: /(^|\/|\.)report\.json$/ },
   { schema: "run", lines: false, match: /(^|\/)run\.json$/ },
   { schema: "doctor", lines: false, match: /(^|\/|\.)doctor\.json$/ },
+  { schema: "config", lines: false, match: /(^|\/|\.)config\.json$/ },
+  { schema: "baseline", lines: false, match: /(^|\/|\.)baseline\.json$/ },
   ...["hello", "ready", "redact", "result", "error", "bye"].map((message) => ({
     schema: `protocol-${message}`,
     lines: false,

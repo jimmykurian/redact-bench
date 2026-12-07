@@ -38,8 +38,11 @@ is needed.
 | `runs/spec-example-6-3/` | The spans of SPEC 6.3, as a run on `corpus-spec-example` |
 | `runs/handmade-mixed/` | A run on `corpus-handmade` with an error line, a partial and a miss |
 | `runs/handmade-all/` | A run on `corpus-handmade` that redacts every entity and nothing else |
+| `runs/handmade-none/` | A run on `corpus-handmade` that redacts nothing, by a redactor with another name, no version and one option, so that `compare` has rows that differ |
 | `invalid/<rule>/` | One small corpus per validation rule of SPEC 5, named after the rule it breaks |
-| `goldens/` | The bytes `score` prints for those runs, and the `predictions.jsonl` the Node example writes on `corpus-handmade`. `task test -- -u` rewrites them; nothing else may |
+| `goldens/` | The bytes `score`, `compare` and `explain` print for those runs in each format, the baseline `baseline` writes for `handmade-mixed`, and the `predictions.jsonl` the Node example writes on `corpus-handmade`. `task test -- -u` rewrites them; nothing else may. The `*.explain.txt` goldens hold document text, as `explain` prints it |
+| `config/` | Two configs: the one of SPEC 11 as it is printed, and one for `corpus-handmade` whose gate fails five ways on `runs/handmade-mixed`. Its corpus path is relative to the repository root, where the tests run |
+| `baseline/` | The baseline of SPEC 11, with a digest filled in |
 | `doctor/` | What `doctor --format json` prints for the double that lies about its offsets. Its latency line is from one run; the test ignores it |
 | `protocol/` | One file per message of the process protocol, from the example in SPEC 7.2, and a `result` in each of the three modes |
 | `redactors/` | Redactor doubles, each broken in one way (see below) |

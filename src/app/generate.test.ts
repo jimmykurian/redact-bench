@@ -34,6 +34,8 @@ function storage(existing: readonly string[] = []) {
     readCorpus: () => Promise.reject(new Error("not used")),
     readRun: () => Promise.reject(new Error("not used")),
     removeFiles: () => Promise.reject(new Error("not used")),
+    readFile: () => Promise.reject(new Error("not used")),
+    writeFile: () => Promise.reject(new Error("not used")),
     exists: async (path) => existing.includes(path),
     writeFiles: async (dir, files) => {
       written.set(dir, files);

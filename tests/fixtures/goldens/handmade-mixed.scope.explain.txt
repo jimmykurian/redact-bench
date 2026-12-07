@@ -1,0 +1,13 @@
+document: intake-000002
+corpus: corpus-handmade
+redactor: my-redactor 0.3.1
+prediction: error timeout; No result arrived within 30 seconds.
+entity e1: type PERSON; mention labeled; outcome missed; covered 0 of 7 significant characters; noise not recorded
+entity e2: type US_SSN; mention labeled; outcome missed; covered 0 of 9 significant characters; noise not recorded
+entity e3: type PERSON; mention bare; outcome missed; covered 0 of 7 significant characters; noise not recorded
+entity e4: type PHONE; mention bare; outcome not scored, outside the scope; covered 0 of 10 significant characters; noise not recorded
+text: below, with <id> before and </id> after each entity (e), decoy (d) and predicted span (p)
+Patient: <e1>Jane Doe</e1>
+SSN: <e2>536-48-</e2>
+<e2>1297</e2>
+<e3>Jane Doe</e3> will call <e4>(312) 555-0142</e4>.

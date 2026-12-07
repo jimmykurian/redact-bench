@@ -6,6 +6,7 @@ import {
   choiceFlag,
   countFlag,
   type FlagSpec,
+  flagOrConfig,
   ratioFlag,
   readArguments,
   readFlags,
@@ -14,7 +15,6 @@ import {
 const SPEC: FlagSpec = {
   usage: "redact-bench score --corpus C --run DIR [--format F]",
   flags: ["corpus", "run", "format", "min-recall", "max-errors"],
-  later: ["baseline"],
   required: ["corpus"],
 };
 
@@ -58,14 +58,33 @@ describe("readFlags", () => {
     expect(error.message).toContain(says);
     expect(error.message).toContain(`Usage: ${SPEC.usage}`);
   });
+});
 
-  it("says a flag from a later phase is not implemented", () => {
+describe("flagOrConfig", () => {
+  it.each([
+    { name: "the flag when both are there", flags: { corpus: "a" }, configured: "b", value: "a" },
+    { name: "the config when the flag is not given", flags: {}, configured: "b", value: "b" },
+  ])("takes $name", ({ flags, configured, value }) => {
     // Act
-    const error = failure(() => readFlags(["--corpus", "a", "--baseline", "file"], SPEC));
+    const result = flagOrConfig(flags, "corpus", configured, "corpus", SPEC);
 
     // Assert
-    expect(error.code).toBe("not-implemented");
-    expect(error.message).toContain("--baseline");
+    expect(result).toBe(value);
+  });
+
+  it.each([
+    { name: "neither is there", flags: {}, configured: undefined },
+    { name: "the flag is empty", flags: { corpus: "" }, configured: undefined },
+  ])("names the flag and the config key when $name", ({ flags, configured }) => {
+    // Act
+    const error = failure(() => flagOrConfig(flags, "corpus", configured, "corpus", SPEC));
+
+    // Assert
+    expect(error.code).toBe("usage");
+    expect(error.message).toContain(
+      'No corpus was given; pass --corpus, or set "corpus" in the config.',
+    );
+    expect(error.message).toContain(`Usage: ${SPEC.usage}`);
   });
 });
 

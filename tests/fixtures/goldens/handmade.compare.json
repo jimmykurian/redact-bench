@@ -1,0 +1,141 @@
+{
+  "format": 1,
+  "corpus": {
+    "name": "corpus-handmade",
+    "digest": "sha256:6de14b7a90e56e3631a6a3971ef343db06c40678e999957a8efdc51ed0109913",
+    "documents": 5
+  },
+  "scope": {
+    "types": [
+      "CREDIT_CARD",
+      "PERSON",
+      "PHONE",
+      "US_SSN"
+    ]
+  },
+  "rows": [
+    {
+      "redactor": {
+        "name": "my-redactor",
+        "version": "0.3.1",
+        "options": {}
+      },
+      "recall": 1,
+      "recallInterval": [
+        0.7412,
+        1
+      ],
+      "recallClean": 1,
+      "recallNoisy": 1,
+      "lostToNoise": {
+        "paired": 3,
+        "cleanRedacted": 3,
+        "lost": 0,
+        "lostRate": 0
+      },
+      "leakingDocuments": 0,
+      "precision": 1,
+      "overRedaction": 0,
+      "errors": 0
+    },
+    {
+      "redactor": {
+        "name": "my-redactor",
+        "version": "0.3.1",
+        "options": {}
+      },
+      "recall": 0.4545,
+      "recallInterval": [
+        0.2127,
+        0.7199
+      ],
+      "recallClean": 1,
+      "recallNoisy": 0.3333,
+      "lostToNoise": {
+        "paired": 3,
+        "cleanRedacted": 3,
+        "lost": 2,
+        "lostRate": 0.6667
+      },
+      "leakingDocuments": 2,
+      "precision": 0.803,
+      "overRedaction": 0.1477,
+      "errors": 1
+    },
+    {
+      "redactor": {
+        "name": "noop",
+        "version": null,
+        "options": {
+          "strict": true
+        }
+      },
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.2588
+      ],
+      "recallClean": 0,
+      "recallNoisy": 0,
+      "lostToNoise": {
+        "paired": 3,
+        "cleanRedacted": 0,
+        "lost": 0,
+        "lostRate": null
+      },
+      "leakingDocuments": 4,
+      "precision": null,
+      "overRedaction": 0,
+      "errors": 0
+    }
+  ],
+  "byType": {
+    "CREDIT_CARD": [
+      1,
+      0.5,
+      0
+    ],
+    "PERSON": [
+      1,
+      0.5,
+      0
+    ],
+    "PHONE": [
+      1,
+      0,
+      0
+    ],
+    "US_SSN": [
+      1,
+      0.5,
+      0
+    ]
+  },
+  "byNoise": {
+    "none": [
+      1,
+      1,
+      0
+    ],
+    "confusable": [
+      null,
+      null,
+      null
+    ],
+    "label-split": [
+      null,
+      null,
+      null
+    ],
+    "linebreak": [
+      1,
+      0,
+      0
+    ],
+    "regroup": [
+      1,
+      0,
+      0
+    ]
+  }
+}

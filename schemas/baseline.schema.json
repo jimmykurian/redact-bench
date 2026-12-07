@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/jimmykurian/redact-bench/blob/main/schemas/baseline.schema.json",
+  "title": "redact-bench baseline",
+  "description": ".redact-bench-baseline.json: the recall a report recorded, overall and by type, for the gate to compare later reports with. It holds names and numbers, never document text or entity values.",
+  "type": "object",
+  "required": ["format", "corpus", "scope", "redactor", "recall"],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "const": 1
+    },
+    "corpus": {
+      "type": "object",
+      "required": ["name", "digest"],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        }
+      }
+    },
+    "scope": {
+      "type": "object",
+      "required": ["types"],
+      "additionalProperties": false,
+      "properties": {
+        "types": {
+          "description": "The scope of the report it was recorded from, sorted by name.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "redactor": {
+      "description": "Recorded for the reader. It is never checked.",
+      "type": "string"
+    },
+    "recall": {
+      "type": "object",
+      "required": ["all", "byType"],
+      "additionalProperties": false,
+      "properties": {
+        "all": {
+          "$ref": "#/$defs/ratio"
+        },
+        "byType": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/ratio"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "ratio": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    }
+  }
+}

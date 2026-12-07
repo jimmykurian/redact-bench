@@ -1,0 +1,12 @@
+{
+  "corpus": "tests/fixtures/corpus-handmade",
+  "redactor": { "builtin": "regex-baseline" },
+  "scope": { "types": ["CREDIT_CARD", "PERSON", "US_SSN"] },
+  "gate": {
+    "recall": { "min": 0.9, "byType": { "PERSON": 0.4, "US_SSN": 1 } },
+    "precision": { "min": 0.9 },
+    "overRedaction": { "max": 0.05 },
+    "decoyHitRate": { "max": 0.1 },
+    "maxErrors": 1
+  }
+}

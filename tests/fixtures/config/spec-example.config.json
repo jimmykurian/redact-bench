@@ -1,0 +1,15 @@
+{
+  "corpus": "us-medical-v1",
+  "redactor": { "command": ["node", "scripts/redactor.mjs"] },
+  "out": "redact-bench-out",
+  "scope": { "types": ["PERSON", "US_SSN"] },
+  "gate": {
+    "recall": { "min": 0.95, "byType": { "US_SSN": 1 } },
+    "precision": { "min": 0.5 },
+    "overRedaction": { "max": 0.05 },
+    "decoyHitRate": { "max": 0.1 },
+    "maxErrors": 0,
+    "baseline": ".redact-bench-baseline.json",
+    "tolerance": 0
+  }
+}

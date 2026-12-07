@@ -5,13 +5,15 @@ import type { ValidationIssue } from "./corpus.js";
 /** The codes a redact-bench error can carry. The CLI maps each one to an exit code. */
 export const ERROR_CODES = [
   "usage",
-  "not-implemented",
   "io",
   "invalid-corpus",
   "invalid-run",
   "run-mismatch",
   "redactor-failed",
   "missing-peer",
+  "config",
+  "baseline",
+  "invalid-report",
 ] as const;
 
 /** One of the codes in {@link ERROR_CODES}. */

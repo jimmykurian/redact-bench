@@ -1,11 +1,12 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 // The <redactor> of SPEC 12: exactly one of --redactor NAME, --adapter FILE (each with
-// --opt key=value) or a command after --.
+// --opt key=value) or a command after --. With none of them, the config's redactor.
 
 import type { RedactorLink } from "../app/ports.js";
 import type { RedactorChoice } from "../app/run-corpus.js";
 import { DEFAULT_STARTUP_TIMEOUT_S, DEFAULT_TIMEOUT_S, type Limits } from "../app/session.js";
+import type { RedactorConfig } from "../domain/config.js";
 import { parseJson } from "../domain/json.js";
 import { type Arguments, type FlagSpec, secondsFlag, usageError } from "./args.js";
 
@@ -50,19 +51,43 @@ export function readOptions(pairs: readonly string[], spec: FlagSpec): Record<st
   return options;
 }
 
-/** Picks the redactor the arguments name. Throws a usage error unless there is exactly one. */
+// The redactor the flags name, in the shape the config uses; `undefined` when none do.
+function fromFlags(parsed: Arguments, spec: FlagSpec): RedactorConfig | undefined {
+  const { flags, command } = parsed;
+  const given = [flags.redactor, flags.adapter, command].filter((way) => way !== undefined);
+  if (given.length > 1) {
+    throw usageError(
+      spec,
+      "More than one redactor was given; give exactly one of --redactor NAME, --adapter FILE, or a command after --.",
+    );
+  }
+  if (command !== undefined) {
+    if (command.length === 0) throw usageError(spec, "No command follows --.");
+    return { command };
+  }
+  if (flags.redactor !== undefined) return { builtin: flags.redactor, options: {} };
+  if (flags.adapter !== undefined) return { adapter: flags.adapter, options: {} };
+  return undefined;
+}
+
+/**
+ * Picks the redactor the arguments name, or the config's when they name none. `--opt`
+ * values are laid over the options the config gives a built-in or an adapter. Throws a
+ * usage error when there is no redactor, or more than one.
+ */
 export function chooseRedactor(
   parsed: Arguments,
   spec: FlagSpec,
   links: RedactorLinks,
+  configured?: RedactorConfig,
 ): ChosenRedactor {
-  const { flags, command } = parsed;
+  const { flags } = parsed;
   const pairs = parsed.repeated.opt ?? [];
-  const given = [flags.redactor, flags.adapter, command].filter((way) => way !== undefined);
-  if (given.length !== 1) {
+  const named = fromFlags(parsed, spec) ?? configured;
+  if (named === undefined) {
     throw usageError(
       spec,
-      `${given.length === 0 ? "No redactor was given" : "More than one redactor was given"}; give exactly one of --redactor NAME, --adapter FILE, or a command after --.`,
+      'No redactor was given; give exactly one of --redactor NAME, --adapter FILE, or a command after --, or set "redactor" in the config.',
     );
   }
   const limits: Limits = {
@@ -70,21 +95,20 @@ export function chooseRedactor(
     startupTimeoutMs:
       (secondsFlag(flags, "startup-timeout", spec) ?? DEFAULT_STARTUP_TIMEOUT_S) * 1000,
   };
-  if (command !== undefined) {
-    if (command.length === 0) throw usageError(spec, "No command follows --.");
+  if ("command" in named) {
     if (pairs.length > 0) {
       throw usageError(
         spec,
         "--opt configures --redactor or --adapter; pass a command's options as its own arguments.",
       );
     }
-    return { link: links.command(command), choice: { kind: "command", options: {} }, limits };
+    return { link: links.command(named.command), choice: { kind: "command", options: {} }, limits };
   }
-  const options = readOptions(pairs, spec);
+  const options = { ...named.options, ...readOptions(pairs, spec) };
   const inProcess: InProcessSpec =
-    flags.redactor !== undefined
-      ? { kind: "builtin", name: flags.redactor, options }
-      : { kind: "adapter", file: flags.adapter ?? "", options };
+    "builtin" in named
+      ? { kind: "builtin", name: named.builtin, options }
+      : { kind: "adapter", file: named.adapter, options };
   return {
     link: links.inProcess(inProcess),
     choice: { kind: inProcess.kind, options },

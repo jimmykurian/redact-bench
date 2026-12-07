@@ -29,6 +29,10 @@ export interface Storage {
   writeFiles(dir: string, files: Readonly<Record<string, string>>): Promise<void>;
   /** Removes files from a directory. A file that is not there is not an error. */
   removeFiles(dir: string, names: readonly string[]): Promise<void>;
+  /** Reads one file as bytes, or resolves to `undefined` when there is no such file. */
+  readFile(path: string): Promise<Uint8Array | undefined>;
+  /** Writes one text file, creating its directory when needed. */
+  writeFile(path: string, text: string): Promise<void>;
 }
 
 /** The digest of some bytes, as `sha256:` and 64 hex digits. */
