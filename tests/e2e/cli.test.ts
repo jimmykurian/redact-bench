@@ -1,7 +1,16 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -927,6 +936,47 @@ describe("the packed tarball", () => {
     expect(api.evaluateGate(ceiling as object, { overRedaction: { max: 0.5 } }).passed).toBe(false);
   });
 
+  it("finds the frozen corpus by its name from the installed package", () => {
+    // Arrange
+    const installed = join(project, "node_modules", "redact-bench");
+
+    // Act
+    const result = node(
+      join(installed, "dist", "cli", "main.js"),
+      ["validate", "--corpus", "us-medical-v1"],
+      project,
+    );
+
+    // Assert
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toMatch(/^verdict: PASS\ncorpus: us-medical-v1\ndocuments: 1000\n/);
+    expect(result.stdout).toContain(
+      "digest: sha256:48fc85cd361bf0047e9faafeabdf24d396e0ff97a573745db839ff9a9238c40a\n",
+    );
+  });
+
+  it("reproduces a scoreboard row with the command the scoreboard prints", () => {
+    // Arrange: the command for the regex-baseline row, as the page gives it.
+    const installed = join(project, "node_modules", "redact-bench");
+    const page = readFileSync(join(root, "docs", "scoreboard", "us-medical-v1.md"), "utf8");
+    const row = join(root, "docs", "scoreboard", "us-medical-v1", "regex-baseline.report.json");
+    const command =
+      /regex-baseline\.report\.json\) \| `redact-bench ([^`]+)` \|/.exec(page)?.[1] ?? "";
+    const cwd = mkdtempSync(join(project, "row-"));
+
+    // Act
+    const result = node(join(installed, "dist", "cli", "main.js"), command.split(" "), cwd);
+
+    // Assert
+    expect(command).toBe("bench --corpus us-medical-v1 --redactor regex-baseline");
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(readFileSync(join(cwd, "redact-bench-out", "report.json"), "utf8")).toBe(
+      readFileSync(row, "utf8"),
+    );
+  });
+
   it("ships the build and no tests or sources", () => {
     // Arrange
     const installed = join(project, "node_modules", "redact-bench");
@@ -946,12 +996,82 @@ describe("the packed tarball", () => {
     expect(files).toContain("schemas/doctor.schema.json");
     expect(files).toContain("schemas/config.schema.json");
     expect(files).toContain("schemas/baseline.schema.json");
+    expect(files).toContain("corpora/us-medical-v1/manifest.json");
+    expect(files).toContain("corpora/us-medical-v1/documents.jsonl");
     expect(files).toContain("schemas/protocol-ready.schema.json");
     expect(files).toContain("LICENSE");
     expect(files).toContain("README.md");
     expect(files.filter((name) => name.includes(".test."))).toEqual([]);
     expect(files.filter((name) => name.startsWith("src/") || name.startsWith("tests/"))).toEqual(
       [],
+    );
+  });
+});
+
+describe("the scoreboard script", () => {
+  // A copy of what the script reads and writes, with the build linked in, so that a test
+  // can make the copy stale without touching the repository.
+  const copy = mkdtempSync(join(tmpdir(), "redact-bench-e2e-scoreboard-"));
+  afterAll(() => rmSync(copy, { recursive: true, force: true }));
+  const script = join("scripts", "scoreboard.mjs");
+  const noop = join(copy, "docs", "scoreboard", "us-medical-v1", "noop.report.json");
+
+  it("passes its check on the committed scoreboard", () => {
+    // Arrange
+    for (const path of [script, "README.md", join(".github", "workflows", "adapters.yml")]) {
+      mkdirSync(join(copy, path, ".."), { recursive: true });
+      cpSync(join(root, path), join(copy, path));
+    }
+    cpSync(join(root, "docs", "scoreboard"), join(copy, "docs", "scoreboard"), { recursive: true });
+    symlinkSync(join(root, "dist"), join(copy, "dist"), "junction");
+
+    // Act
+    const result = node(script, ["--check"], copy);
+
+    // Assert
+    expect(result.stderr).toBe("");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toMatch(/^scoreboard:check: PASS \(\d+ file\(s\) are current\)\.\n$/);
+  });
+
+  it("fails its check and names each stale file, and rewrites them when asked", () => {
+    // Arrange: one report and the README block no longer say what the rows give.
+    const readme = join(copy, "README.md");
+    writeFileSync(noop, readFileSync(noop, "utf8").replace('"missed": 8394', '"missed": 8393'));
+    writeFileSync(readme, readFileSync(readme, "utf8").replace("| `noop` |", "| `nothing` |"));
+
+    // Act
+    const stale = node(script, ["--check"], copy);
+    const written = node(script, [], copy);
+    const current = node(script, ["--check"], copy);
+
+    // Assert
+    expect(stale.status).toBe(1);
+    expect(stale.stdout).toBe("");
+    expect(stale.stderr.replaceAll("\\", "/")).toBe(
+      [
+        "scoreboard:check: docs/scoreboard/us-medical-v1/noop.report.json is stale.",
+        "scoreboard:check: README.md is stale.",
+        'scoreboard: 2 file(s) differ from what the rows give now; run "task scoreboard" and commit the result.',
+        "",
+      ].join("\n"),
+    );
+    expect(written.status).toBe(0);
+    expect(readFileSync(noop, "utf8")).toBe(
+      readFileSync(join(root, "docs", "scoreboard", "us-medical-v1", "noop.report.json"), "utf8"),
+    );
+    expect(readFileSync(readme, "utf8")).toBe(readFileSync(join(root, "README.md"), "utf8"));
+    expect(current.status).toBe(0);
+  });
+
+  it("refuses a mode it does not know", () => {
+    // Act
+    const result = node(script, ["--publish"], copy);
+
+    // Assert
+    expect(result.status).toBe(1);
+    expect(result.stderr).toBe(
+      'scoreboard: "--publish" is not a mode; use no argument, --check or --presidio.\n',
     );
   });
 });

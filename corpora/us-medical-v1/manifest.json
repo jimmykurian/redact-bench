@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "name": "us-medical-v1",
+  "synthetic": true,
+  "offsets": "codepoint",
+  "generator": {
+    "version": "0.0.0",
+    "generatorVersion": 2,
+    "profile": "us-medical",
+    "seed": "1",
+    "docs": 500,
+    "templates": [
+      "statement",
+      "intake",
+      "letter",
+      "card"
+    ],
+    "noise": {
+      "label-split": 0.3,
+      "linebreak": 0.12,
+      "regroup": 0.25,
+      "confusable": 0.1
+    }
+  },
+  "counts": {
+    "documents": 1000,
+    "entities": 8394,
+    "decoys": 3960,
+    "byType": {
+      "ACCOUNT_NUMBER": 500,
+      "CITY": 750,
+      "CREDIT_CARD": 76,
+      "DATE_OF_BIRTH": 500,
+      "EMAIL": 250,
+      "MEDICARE_MBI": 152,
+      "MEMBER_ID": 666,
+      "MRN": 500,
+      "PERSON": 2250,
+      "PHONE": 1000,
+      "STREET_ADDRESS": 750,
+      "US_SSN": 250,
+      "ZIP_CODE": 750
+    }
+  },
+  "digest": "sha256:48fc85cd361bf0047e9faafeabdf24d396e0ff97a573745db839ff9a9238c40a"
+}

@@ -3,8 +3,10 @@
 name: adapters
 
 # Runs the integration tests with the presidio adapter pointed at a real Presidio
-# analyzer instead of the local stub. On demand and nightly; never required to merge.
-# Uploading the scoreboard row arrives with the scoreboard, in Phase 5.
+# analyzer instead of the local stub, then benches presidio on the frozen corpus and
+# uploads that scoreboard row. On demand and nightly; never required to merge. To publish
+# the row, download the artifact into docs/scoreboard/us-medical-v1/ and run
+# `task scoreboard`.
 on:
   workflow_dispatch:
   schedule:
@@ -51,3 +53,9 @@ jobs:
           package-manager-cache: false
       - run: task install
       - run: task test:integration
+      - run: task scoreboard:presidio
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scoreboard-presidio
+          path: artifacts/scoreboard-presidio/
+          if-no-files-found: error

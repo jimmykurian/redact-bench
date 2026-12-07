@@ -19,8 +19,11 @@ export interface RunFiles {
 
 /** Reads and writes the directories redact-bench works on. */
 export interface Storage {
-  /** Rejects with an `io` error that names the missing file. */
-  readCorpus(dir: string): Promise<CorpusFiles>;
+  /**
+   * Reads a corpus directory, or the frozen corpus of that name. Rejects with an `io`
+   * error that names the missing file.
+   */
+  readCorpus(dirOrName: string): Promise<CorpusFiles>;
   /** Rejects with an `io` error that names the missing file. */
   readRun(dir: string): Promise<RunFiles>;
   /** Whether a file or a directory is already at this path. */

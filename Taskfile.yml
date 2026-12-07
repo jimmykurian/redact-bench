@@ -109,14 +109,22 @@ tasks:
       - node scripts/corpus-sample.mjs {{.CLI_ARGS}}
 
   scoreboard:
-    desc: Regenerate docs/scoreboard/ (arrives in Phase 5)
+    desc: Regenerate docs/scoreboard/ and the scoreboard block of README.md
     cmds:
-      - node scripts/stub.mjs scoreboard 5
+      - task: build
+      - node scripts/scoreboard.mjs
 
   scoreboard:check:
-    desc: Fail when the committed scoreboard is stale (arrives in Phase 5)
+    desc: Fail when the committed scoreboard is stale
     cmds:
-      - node scripts/stub.mjs scoreboard:check 5
+      - task: build
+      - node scripts/scoreboard.mjs --check
+
+  scoreboard:presidio:
+    desc: Bench presidio against the analyzer on localhost:5002, for the adapters workflow
+    cmds:
+      - task: build
+      - node scripts/scoreboard.mjs --presidio
 
   scrub:
     desc: Grep the tree for the private terms in $SCRUB_TERMS_FILE

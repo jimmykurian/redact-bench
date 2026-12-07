@@ -1,0 +1,1206 @@
+{
+  "format": 1,
+  "corpus": {
+    "name": "us-medical-v1",
+    "digest": "sha256:48fc85cd361bf0047e9faafeabdf24d396e0ff97a573745db839ff9a9238c40a",
+    "documents": 1000
+  },
+  "redactor": {
+    "name": "noop",
+    "version": "0.0.0",
+    "options": {}
+  },
+  "scope": {
+    "types": [
+      "ACCOUNT_NUMBER",
+      "CITY",
+      "CREDIT_CARD",
+      "DATE_OF_BIRTH",
+      "EMAIL",
+      "MEDICARE_MBI",
+      "MEMBER_ID",
+      "MRN",
+      "PERSON",
+      "PHONE",
+      "STREET_ADDRESS",
+      "US_SSN",
+      "ZIP_CODE"
+    ]
+  },
+  "summary": {
+    "entities": 8394,
+    "redacted": 0,
+    "partial": 0,
+    "missed": 8394,
+    "recall": 0,
+    "recallInterval": [
+      0,
+      0.0005
+    ],
+    "charRecall": 0,
+    "precision": null,
+    "overRedaction": 0,
+    "spuriousSpans": 0,
+    "decoys": 3960,
+    "decoyHits": 0,
+    "decoyHitRate": 0,
+    "documents": 1000,
+    "leakingDocuments": 1000,
+    "docLeakRate": 1,
+    "errors": 0
+  },
+  "byType": {
+    "ACCOUNT_NUMBER": {
+      "entities": 500,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 500,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0076
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 250,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 250,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0151
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 250,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 250,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0151
+          ],
+          "charRecall": 0
+        }
+      }
+    },
+    "CITY": {
+      "entities": 750,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 750,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0051
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 500,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 500,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0076
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 250,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 250,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0151
+          ],
+          "charRecall": 0
+        }
+      }
+    },
+    "CREDIT_CARD": {
+      "entities": 76,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 76,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0481
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 76,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 76,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0481
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        }
+      }
+    },
+    "DATE_OF_BIRTH": {
+      "entities": 500,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 500,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0076
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 500,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 500,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0076
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        }
+      }
+    },
+    "EMAIL": {
+      "entities": 250,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 250,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0151
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 250,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 250,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0151
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        }
+      }
+    },
+    "MEDICARE_MBI": {
+      "entities": 152,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 152,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0246
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 152,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 152,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0246
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        }
+      }
+    },
+    "MEMBER_ID": {
+      "entities": 666,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 666,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0057
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 666,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 666,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0057
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        }
+      }
+    },
+    "MRN": {
+      "entities": 500,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 500,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0076
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 500,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 500,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0076
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        }
+      }
+    },
+    "PERSON": {
+      "entities": 2250,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 2250,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0017
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 1250,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 1250,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0031
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 1000,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 1000,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0038
+          ],
+          "charRecall": 0
+        }
+      }
+    },
+    "PHONE": {
+      "entities": 1000,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 1000,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0038
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 750,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 750,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0051
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 250,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 250,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0151
+          ],
+          "charRecall": 0
+        }
+      }
+    },
+    "STREET_ADDRESS": {
+      "entities": 750,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 750,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0051
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 500,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 500,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0076
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 250,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 250,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0151
+          ],
+          "charRecall": 0
+        }
+      }
+    },
+    "US_SSN": {
+      "entities": 250,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 250,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0151
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 250,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 250,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0151
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 0,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 0,
+          "recall": null,
+          "recallInterval": null,
+          "charRecall": null
+        }
+      }
+    },
+    "ZIP_CODE": {
+      "entities": 750,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 750,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0051
+      ],
+      "charRecall": 0,
+      "byMention": {
+        "labeled": {
+          "entities": 500,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 500,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0076
+          ],
+          "charRecall": 0
+        },
+        "bare": {
+          "entities": 250,
+          "redacted": 0,
+          "partial": 0,
+          "missed": 250,
+          "recall": 0,
+          "recallInterval": [
+            0,
+            0.0151
+          ],
+          "charRecall": 0
+        }
+      }
+    }
+  },
+  "byVariant": {
+    "clean": {
+      "entities": 4197,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 4197,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0009
+      ],
+      "charRecall": 0
+    },
+    "noisy": {
+      "entities": 4197,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 4197,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0009
+      ],
+      "charRecall": 0
+    }
+  },
+  "byNoise": {
+    "none": {
+      "entities": 2358,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 2358,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0016
+      ],
+      "charRecall": 0,
+      "paired": 2358,
+      "cleanRedacted": 0,
+      "lost": 0,
+      "lostRate": null
+    },
+    "confusable": {
+      "entities": 425,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 425,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.009
+      ],
+      "charRecall": 0,
+      "paired": 425,
+      "cleanRedacted": 0,
+      "lost": 0,
+      "lostRate": null
+    },
+    "label-split": {
+      "entities": 952,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 952,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.004
+      ],
+      "charRecall": 0,
+      "paired": 952,
+      "cleanRedacted": 0,
+      "lost": 0,
+      "lostRate": null
+    },
+    "linebreak": {
+      "entities": 446,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 446,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0085
+      ],
+      "charRecall": 0,
+      "paired": 446,
+      "cleanRedacted": 0,
+      "lost": 0,
+      "lostRate": null
+    },
+    "regroup": {
+      "entities": 422,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 422,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.009
+      ],
+      "charRecall": 0,
+      "paired": 422,
+      "cleanRedacted": 0,
+      "lost": 0,
+      "lostRate": null
+    }
+  },
+  "byMention": {
+    "labeled": {
+      "entities": 6144,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 6144,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0006
+      ],
+      "charRecall": 0
+    },
+    "bare": {
+      "entities": 2250,
+      "redacted": 0,
+      "partial": 0,
+      "missed": 2250,
+      "recall": 0,
+      "recallInterval": [
+        0,
+        0.0017
+      ],
+      "charRecall": 0
+    }
+  },
+  "pairs": {
+    "paired": 4197,
+    "cleanRedacted": 0,
+    "lost": 0,
+    "lostRate": null
+  },
+  "gate": {
+    "passed": true,
+    "failures": []
+  },
+  "leaks": [
+    {
+      "doc": "card-000004.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000004.clean",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000004.noisy",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000004.noisy",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "regroup"
+      ]
+    },
+    {
+      "doc": "card-000008.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000008.clean",
+      "entity": "e2",
+      "type": "MEMBER_ID",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000008.noisy",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000008.noisy",
+      "entity": "e2",
+      "type": "MEMBER_ID",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "regroup"
+      ]
+    },
+    {
+      "doc": "card-000012.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000012.clean",
+      "entity": "e2",
+      "type": "MEMBER_ID",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000012.noisy",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000012.noisy",
+      "entity": "e2",
+      "type": "MEMBER_ID",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000016.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000016.clean",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000016.noisy",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000016.noisy",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "regroup"
+      ]
+    },
+    {
+      "doc": "card-000020.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000020.clean",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000020.noisy",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000020.noisy",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "linebreak"
+      ]
+    },
+    {
+      "doc": "card-000024.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000024.clean",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000024.noisy",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "label-split"
+      ]
+    },
+    {
+      "doc": "card-000024.noisy",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "label-split",
+        "linebreak"
+      ]
+    },
+    {
+      "doc": "card-000028.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000028.clean",
+      "entity": "e2",
+      "type": "MEMBER_ID",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000028.noisy",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "confusable"
+      ]
+    },
+    {
+      "doc": "card-000028.noisy",
+      "entity": "e2",
+      "type": "MEMBER_ID",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "regroup"
+      ]
+    },
+    {
+      "doc": "card-000032.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000032.clean",
+      "entity": "e2",
+      "type": "MEMBER_ID",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000032.noisy",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000032.noisy",
+      "entity": "e2",
+      "type": "MEMBER_ID",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "linebreak"
+      ]
+    },
+    {
+      "doc": "card-000036.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000036.clean",
+      "entity": "e2",
+      "type": "MEMBER_ID",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000036.noisy",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "label-split"
+      ]
+    },
+    {
+      "doc": "card-000036.noisy",
+      "entity": "e2",
+      "type": "MEMBER_ID",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "label-split",
+        "regroup"
+      ]
+    },
+    {
+      "doc": "card-000040.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000040.clean",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000040.noisy",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "label-split",
+        "linebreak"
+      ]
+    },
+    {
+      "doc": "card-000040.noisy",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "label-split"
+      ]
+    },
+    {
+      "doc": "card-000044.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000044.clean",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000044.noisy",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000044.noisy",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "confusable"
+      ]
+    },
+    {
+      "doc": "card-000048.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000048.clean",
+      "entity": "e2",
+      "type": "MEMBER_ID",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000048.noisy",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000048.noisy",
+      "entity": "e2",
+      "type": "MEMBER_ID",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "noisy",
+      "mention": "labeled",
+      "noise": [
+        "regroup"
+      ]
+    },
+    {
+      "doc": "card-000052.clean",
+      "entity": "e1",
+      "type": "PERSON",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    },
+    {
+      "doc": "card-000052.clean",
+      "entity": "e2",
+      "type": "MEDICARE_MBI",
+      "outcome": "missed",
+      "coverage": 0,
+      "variant": "clean",
+      "mention": "labeled",
+      "noise": []
+    }
+  ]
+}

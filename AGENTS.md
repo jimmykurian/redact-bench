@@ -23,8 +23,8 @@ same on Windows, macOS and Linux.
   (actionlint, zizmor), `lint:schemas` and `lint:package`; `task fmt` formats
 - `task pack` writes the npm tarball to `./artifacts/`
 - `task corpus:sample` writes a few generated documents to `./artifacts/sample/` to read
-- `task scoreboard` regenerates `docs/scoreboard/`; `task scoreboard:check` fails when the
-  committed scoreboard is stale
+- `task scoreboard` regenerates `docs/scoreboard/` and the README's scoreboard block;
+  `task scoreboard:check` fails when either is stale
 - `task scrub` greps the tree for the terms in `$SCRUB_TERMS_FILE` (see Clean room)
 - `task hooks:install` points git at `.githooks/`
 - `task ci` runs lint, build, test, pack, scoreboard:check, scrub
