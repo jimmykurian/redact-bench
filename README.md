@@ -1,10 +1,5 @@
 # redact-bench
 
-> **Pre-release.** Nothing is published to npm yet, so `npm install redact-bench` does not
-> work today. Everything below is built and tested in this repository. The tool is being
-> built in phases; [docs/SPEC.md](docs/SPEC.md) says what it does and
-> [docs/PLAN.md](docs/PLAN.md) says in what order.
-
 redact-bench scores any PII or PHI redactor against synthetic documents with known ground
 truth, measures what OCR noise does to that score, and fails CI when recall drops. It is
 three things in one package:
@@ -36,9 +31,9 @@ redact-bench bench --corpus us-medical-v1 --redactor presidio --opt version=2.2.
 
 | Redactor | Version | Options | Recall | Clean | Noisy | Lost to noise | Precision | Over-redaction |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `noop` | 0.0.0 | defaults | 0.0% | 0.0% | 0.0% | none | none | 0.0% |
-| `redact-all` | 0.0.0 | defaults | 100.0% | 100.0% | 100.0% | 0.0% | 25.3% | 100.0% |
-| `regex-baseline` | 0.0.0 | defaults | 25.7% | 30.2% | 21.1% | 30.2% | 87.0% | 1.3% |
+| `noop` | 0.1.0 | defaults | 0.0% | 0.0% | 0.0% | none | none | 0.0% |
+| `redact-all` | 0.1.0 | defaults | 100.0% | 100.0% | 100.0% | 0.0% | 25.3% | 100.0% |
+| `regex-baseline` | 0.1.0 | defaults | 25.7% | 30.2% | 21.1% | 30.2% | 87.0% | 1.3% |
 | `openredaction` | 2.0.2 | defaults | 43.8% | 47.2% | 40.5% | 17.4% | 27.1% | 47.4% |
 | `openredaction` | 2.0.2 | `preset=hipaa` | 37.8% | 40.0% | 35.5% | 15.2% | 25.2% | 46.9% |
 | `redactpii` | 1.0.19 | defaults | 18.7% | 21.5% | 15.8% | 26.9% | 100.0% | 0.0% |
@@ -207,8 +202,9 @@ prints the command that locks it in. Lowering a recorded number takes
   agrees on.
 
 Every report names the corpus and its digest, so two numbers can be compared only when
-they were measured on the same bytes. [docs/SPEC.md](docs/SPEC.md) section 6 has the exact
-definitions and a worked example.
+they were measured on the same bytes. [The scoring reference](docs/reference/scoring.md) has the
+exact definitions and a worked example, and
+[Reading a report](docs/guides/reading-a-report.md) goes through one line by line.
 
 ## Limits
 
@@ -216,7 +212,8 @@ definitions and a worked example.
   back.
 - The corpus is synthetic US medical paperwork. It says little about other kinds of
   document, other countries or other languages. To measure those, label your own documents
-  in the corpus format ([docs/SPEC.md](docs/SPEC.md) section 5) and score against them.
+  in the corpus format ([Bring your own corpus](docs/guides/bring-your-own-corpus.md)) and
+  score against them.
 - A score is evidence about these artifacts on these documents. It is not a certification,
   and it does not show that a redactor is safe on yours.
 - A frozen corpus can be tuned to. `redact-bench generate --seed anything` writes a fresh
@@ -262,6 +259,15 @@ with one exception: the `presidio` adapter calls the analyzer URL you give it.
 
 **Do I need Node to use it?** To run redact-bench, yes: Node 22.13 or later. Your redactor
 can be in any language.
+
+## Documentation
+
+- [Guides](docs/guides/README.md): getting started, writing an adapter, gating in CI,
+  bringing your own corpus, reading a report, and why the tool exists.
+- [Reference](docs/reference/README.md): the contract, word for word: the corpus format,
+  scoring, the protocol, the gate, the CLI and the public API.
+- [Scoreboard](docs/scoreboard/us-medical-v1.md), [architecture](docs/architecture/README.md)
+  and [how to contribute](CONTRIBUTING.md).
 
 ## License
 
