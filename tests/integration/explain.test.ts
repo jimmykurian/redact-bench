@@ -1,5 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { cli, fixture } from "../support/cli.js";
 
@@ -51,6 +52,20 @@ describe("explain", () => {
     expect(result.stderr).toBe("");
     expect(result.code).toBe(0);
     await expect(result.stdout).toMatchFileSnapshot(fixture(`goldens/${golden}`));
+  });
+
+  it("prints what SPEC 10.5 shows, byte for byte", async () => {
+    // Arrange
+    const spec = readFileSync(new URL("../../docs/SPEC.md", import.meta.url), "utf8");
+    const start = spec.indexOf("```\ndocument: intake-000003.noisy\n") + "```\n".length;
+    const shown = spec.slice(start, spec.indexOf("```", start));
+
+    // Act
+    const result = await cli(["explain", ...SPEC, "--doc", "intake-000003.noisy"]);
+
+    // Assert
+    expect(shown.length).toBeGreaterThan(500);
+    expect(result.stdout).toBe(shown);
   });
 
   it("shows the text with a marker before and after each entity, decoy and predicted span", async () => {
