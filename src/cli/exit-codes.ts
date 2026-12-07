@@ -19,6 +19,9 @@ const EXIT_BY_CODE: Record<ErrorCode, number> = {
   "run-mismatch": EXIT_NO_SCORE,
   "redactor-failed": EXIT_NO_SCORE,
   "missing-peer": EXIT_NO_SCORE,
+  config: EXIT_NO_SCORE,
+  baseline: EXIT_NO_SCORE,
+  "invalid-report": EXIT_NO_SCORE,
 };
 
 /** The exit code for an error. Anything that is not a redact-bench error means no score was possible. */
