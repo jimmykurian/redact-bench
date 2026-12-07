@@ -46,6 +46,12 @@ on the page.
 5. Afterwards, check that `npx redact-bench@X.Y.Z version` works from an empty directory
    and that the package page on npm shows provenance.
 
+Release Please needs one repository setting: under Settings, Actions, General, "Allow
+GitHub Actions to create and approve pull requests" must be on, or the job fails when it
+tries to open the release pull request. The first release is 0.1.0 because
+`.github/release-please-config.json` sets `initial-version`; without it Release Please
+starts a project at 1.0.0.
+
 Publishing needs a trusted publisher set on npmjs.com for the package: this repository,
 the workflow `release.yml`. The first publish of a new package name cannot use trusted
 publishing until the package exists, so the maintainer publishes 0.1.0 once by hand, or
