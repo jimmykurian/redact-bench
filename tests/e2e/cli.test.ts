@@ -71,16 +71,50 @@ describe("the built CLI", () => {
     expect(result).toEqual({ status: 0, stdout: `redact-bench ${manifest.version}\n`, stderr: "" });
   });
 
-  it("exits 2 on a command that is not implemented, with the reason on stderr", () => {
+  it("compares the fixture runs, the same bytes as the goldens in each format", () => {
+    // Arrange
+    const runs = ["handmade-none", "handmade-mixed", "handmade-all"].flatMap((name) => [
+      "--run",
+      join(fixtures, "runs", name),
+    ]);
+
+    for (const [format, extension] of [
+      ["text", "txt"],
+      ["markdown", "md"],
+      ["json", "json"],
+    ] as const) {
+      // Act
+      const result = node(cli, ["compare", ...handmade, ...runs, "--format", format], root);
+
+      // Assert
+      const golden = readFileSync(
+        join(fixtures, "goldens", `handmade.compare.${extension}`),
+        "utf8",
+      );
+      expect(result).toEqual({ status: 0, stdout: golden, stderr: "" });
+    }
+  });
+
+  it("explains one document, the same bytes as the golden", () => {
+    // Arrange
+    const golden = readFileSync(join(fixtures, "goldens", "spec-example-6-3.explain.txt"), "utf8");
+
     // Act
-    const result = node(cli, ["compare", "--corpus", "somewhere", "--run", "elsewhere"], root);
+    const result = node(cli, ["explain", ...specExample, "--doc", "intake-000003.noisy"], root);
 
     // Assert
-    expect(result.status).toBe(2);
-    expect(result.stdout).toBe("");
-    expect(result.stderr).toBe(
-      'The command "compare" is not implemented in this pre-release. So far these work: generate, validate, run, score, bench, doctor, version.\n',
-    );
+    expect(result).toEqual({ status: 0, stdout: golden, stderr: "" });
+  });
+
+  it("prints the pull request summary with --format markdown, the same bytes as the golden", () => {
+    // Arrange
+    const golden = readFileSync(join(fixtures, "goldens", "spec-example-6-3.report.md"), "utf8");
+
+    // Act
+    const result = node(cli, ["score", ...specExample, "--format", "markdown"], root);
+
+    // Assert
+    expect(result).toEqual({ status: 0, stdout: golden, stderr: "" });
   });
 
   it("scores corpus-spec-example as SPEC 6.3 says, the same bytes as the golden", () => {
@@ -168,11 +202,106 @@ describe("the built CLI, with redactors", () => {
     expect(readdirSync(join(cwd, "redact-bench-out")).sort()).toEqual([
       "predictions.jsonl",
       "report.json",
+      "report.md",
       "run.json",
     ]);
     expect(readFileSync(join(cwd, "redact-bench-out", "predictions.jsonl"), "utf8")).toBe(
       readFileSync(join(fixtures, "goldens", "node-regex.predictions.jsonl"), "utf8"),
     );
+  });
+
+  it("runs bench with nothing but redact-bench.config.json in the current directory, and exits by its gate", () => {
+    // Arrange: the acceptance line of Phase 4.
+    const cwd = mkdtempSync(join(work, "cwd-"));
+    const config = {
+      corpus: join(fixtures, "corpus-handmade"),
+      redactor: { command: ["node", join(root, "examples", "node-regex", "redactor.mjs")] },
+      out: "results",
+      gate: { recall: { min: 0.25 }, precision: { min: 0.5 } },
+    };
+    const write = (gate: object) =>
+      writeFileSync(join(cwd, "redact-bench.config.json"), JSON.stringify({ ...config, gate }));
+
+    // Act
+    write(config.gate);
+    const passed = node(cli, ["bench"], cwd);
+    write({ ...config.gate, recall: { min: 0.25, byType: { US_SSN: 1 } } });
+    const failed = node(cli, ["bench"], cwd);
+    write({ recal: { min: 1 } });
+    const broken = node(cli, ["bench"], cwd);
+
+    // Assert
+    expect(passed.stderr).toBe("");
+    expect(passed.status).toBe(0);
+    expect(passed.stdout).toMatch(/^verdict: PASS\nredactor: node-regex 1\.0\.0\n/);
+    expect(readdirSync(join(cwd, "results")).sort()).toEqual([
+      "predictions.jsonl",
+      "report.json",
+      "report.md",
+      "run.json",
+    ]);
+    expect(failed.status).toBe(1);
+    expect(failed.stdout).toContain(
+      "gate recall.byType.US_SSN: FAIL; required 100.0%, actual 50.0%\n",
+    );
+    expect(broken.status).toBe(2);
+    expect(broken.stdout).toBe("");
+    expect(broken.stderr).toMatch(
+      /^The config redact-bench\.config\.json has a problem at "gate\.recal": it is not a config key;/,
+    );
+  });
+
+  it("works the ratchet in order: record, improve, regress, allow", () => {
+    // Arrange
+    const cwd = mkdtempSync(join(work, "cwd-"));
+    const example = ["--", "node", join(root, "examples", "node-regex", "redactor.mjs")];
+    const report = join("redact-bench-out", "report.json");
+    writeFileSync(
+      join(cwd, "redact-bench.config.json"),
+      JSON.stringify({ corpus: join(fixtures, "corpus-handmade") }),
+    );
+    const gated = ["--baseline", ".redact-bench-baseline.json"];
+
+    // Act 1: record what the example redactor scores.
+    const first = node(cli, ["bench", ...example], cwd);
+    const recorded = node(cli, ["baseline", "--report", report], cwd);
+    // Act 2: a redactor that catches more passes, and the note says how to lock it in.
+    const better = node(cli, ["bench", ...gated, "--redactor", "redact-all"], cwd);
+    const locked = node(cli, ["baseline", "--report", report], cwd);
+    // Act 3: the example redactor is now a regression, for bench and for baseline.
+    const worse = node(cli, ["bench", ...gated, ...example], cwd);
+    const refused = node(cli, ["baseline", "--report", report], cwd);
+    // Act 4: unless it is allowed.
+    const allowed = node(cli, ["baseline", "--report", report, "--allow-regression"], cwd);
+    const again = node(cli, ["bench", ...gated, ...example], cwd);
+
+    // Assert 1
+    expect(first.status).toBe(0);
+    expect(recorded.status).toBe(0);
+    expect(recorded.stdout).toMatch(
+      /^baseline: \.redact-bench-baseline\.json\nstatus: recorded\nredactor: node-regex\n/,
+    );
+    expect(recorded.stdout).toContain("recall: 27.27%\n");
+    // Assert 2
+    expect(better.status).toBe(0);
+    expect(better.stderr).toContain("note: recall is 100.00%, above its baseline of 27.27%.\n");
+    expect(better.stderr).toMatch(
+      /note: to lock them in, run "redact-bench baseline --report redact-bench-out\/report\.json --out \.redact-bench-baseline\.json"\.\n$/,
+    );
+    expect(locked.stdout).toContain("status: replaced\n");
+    // Assert 3
+    expect(worse.status).toBe(1);
+    expect(worse.stderr).toBe("");
+    expect(worse.stdout).toContain("gate baseline.recall: FAIL; required 100.0%, actual 27.3%\n");
+    expect(refused.status).toBe(1);
+    expect(refused.stdout).toContain("status: not recorded; ");
+    expect(refused.stdout).toContain("recall: recorded 100.00%, this report 27.27%\n");
+    expect(refused.stdout).toContain("hint: pass --allow-regression to record it anyway\n");
+    // Assert 4
+    expect(allowed.status).toBe(0);
+    expect(allowed.stdout).toContain("status: replaced\n");
+    expect(again.status).toBe(0);
+    expect(again.stderr).toBe("");
   });
 
   it("benches the example by the relative path the README gives", () => {
@@ -736,6 +865,7 @@ describe("the packed tarball", () => {
     expect(readdirSync(join(project, "redact-bench-out")).sort()).toEqual([
       "predictions.jsonl",
       "report.json",
+      "report.md",
       "run.json",
     ]);
   });
@@ -751,14 +881,50 @@ describe("the packed tarball", () => {
     // Assert
     expect(Object.keys(api).sort()).toEqual([
       "builtinRedactor",
+      "compareReports",
       "evaluateGate",
       "generateCorpus",
       "readCorpus",
+      "renderMarkdown",
       "runRedactor",
       "scoreRun",
       "validateCorpus",
       "writeCorpus",
     ]);
+  });
+
+  it("scores, gates, compares and renders through the public API", async () => {
+    // Arrange
+    const installed = join(project, "node_modules", "redact-bench");
+    const api = (await import(pathToFileURL(join(installed, "dist", "index.js")).href)) as {
+      generateCorpus(options: object): { documents: unknown[] };
+      builtinRedactor(name: string): Promise<object>;
+      runRedactor(corpus: object, redactor: object): Promise<object>;
+      scoreRun(corpus: object, run: object, options?: object): Record<string, never>;
+      evaluateGate(report: object, gate: object, baseline?: object): { passed: boolean };
+      compareReports(reports: object[]): { rows: { redactor: { name: string } }[] };
+      renderMarkdown(value: object): string;
+    };
+    const corpus = api.generateCorpus({ seed: "api", docs: 4 });
+
+    // Act
+    const reports = [];
+    for (const name of ["noop", "redact-all", "regex-baseline"]) {
+      const run = await api.runRedactor(corpus, await api.builtinRedactor(name));
+      reports.push(api.scoreRun(corpus, run));
+    }
+    const comparison = api.compareReports(reports);
+    const [, ceiling] = reports;
+
+    // Assert
+    expect(comparison.rows.map((row) => row.redactor.name)).toEqual([
+      "redact-all",
+      "regex-baseline",
+      "noop",
+    ]);
+    expect(api.renderMarkdown(comparison)).toMatch(/^## redact-bench: comparison\n/);
+    expect(api.renderMarkdown(ceiling as object)).toMatch(/^## redact-bench: PASS\n/);
+    expect(api.evaluateGate(ceiling as object, { overRedaction: { max: 0.5 } }).passed).toBe(false);
   });
 
   it("ships the build and no tests or sources", () => {
@@ -778,6 +944,8 @@ describe("the packed tarball", () => {
     expect(files).toContain("schemas/report.schema.json");
     expect(files).toContain("schemas/run.schema.json");
     expect(files).toContain("schemas/doctor.schema.json");
+    expect(files).toContain("schemas/config.schema.json");
+    expect(files).toContain("schemas/baseline.schema.json");
     expect(files).toContain("schemas/protocol-ready.schema.json");
     expect(files).toContain("LICENSE");
     expect(files).toContain("README.md");
