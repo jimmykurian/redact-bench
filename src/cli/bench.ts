@@ -1,7 +1,7 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 import { benchDirectory, type RunPorts, runDirectory } from "../app/run-corpus.js";
-import { loadConfig, withBaseline } from "../app/settings.js";
+import { loadConfig, missingBaselineError, withBaseline } from "../app/settings.js";
 import { choiceFlag, type FlagSpec, flagOrConfig, readArguments } from "./args.js";
 import { EXIT_FAILED, EXIT_OK } from "./exit-codes.js";
 import {
@@ -79,8 +79,11 @@ export async function benchCommand(
   const { storage } = context.ports;
   const config = await loadConfig(parsed.flags.config, storage);
   const format = choiceFlag(parsed.flags, "format", REPORT_FORMATS, "text", BENCH);
-  // The baseline is read before the redactor starts, so a missing file costs no run.
-  const score = await withBaseline(scoreOptions(parsed.flags, BENCH, config), storage);
+  // A baseline that is not a baseline stops here, before the redactor starts.
+  const { options: score, missingBaseline } = await withBaseline(
+    scoreOptions(parsed.flags, BENCH, config),
+    storage,
+  );
   const chosen = chooseRedactor(parsed, BENCH, context.links, config.redactor);
   const corpus = flagOrConfig(parsed.flags, "corpus", config.corpus, "corpus", BENCH);
   const out = parsed.flags.out ?? config.out ?? DEFAULT_OUT;
@@ -89,6 +92,8 @@ export async function benchCommand(
     { ...context.ports, diagnostics: io.stderr },
   );
   await storage.writeFiles(out, reportFiles(report));
+  // The report is written first, so that the baseline can be recorded from it.
+  if (missingBaseline !== undefined) throw missingBaselineError(missingBaseline, out);
   printReport(report, format, io);
   for (const note of baselineNotes(report, score, out)) io.stderr(note);
   return report.gate.passed ? EXIT_OK : EXIT_FAILED;

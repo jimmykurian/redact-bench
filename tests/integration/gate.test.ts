@@ -29,6 +29,27 @@ function configFile(config: unknown): string {
   return path;
 }
 
+describe("the examples of SPEC 11", () => {
+  const spec = readFileSync(new URL("../../docs/SPEC.md", import.meta.url), "utf8");
+  const section = spec.slice(spec.indexOf("## 11. Gate and baseline"), spec.indexOf("## 12. CLI"));
+  const blocks = [...section.matchAll(/```json\n([\s\S]*?)```/g)].map((match) => match[1] ?? "");
+  const fixtureJson = (path: string) => JSON.parse(readFileSync(fixture(path), "utf8"));
+
+  it("are the config and the baseline in the fixtures", () => {
+    // Act
+    const [config, baseline] = blocks.map((block) => JSON.parse(block));
+
+    // Assert: the spec elides the digest, and the fixture fills it in.
+    expect(blocks).toHaveLength(2);
+    expect(config).toEqual(fixtureJson("config/spec-example.config.json"));
+    expect(baseline.corpus.digest).toBe("sha256:...");
+    expect({
+      ...baseline,
+      corpus: fixtureJson("baseline/spec-example.baseline.json").corpus,
+    }).toEqual(fixtureJson("baseline/spec-example.baseline.json"));
+  });
+});
+
 describe("the config file", () => {
   it("runs bench end to end with nothing but a config, and exits by its gate", async () => {
     // Arrange
@@ -177,26 +198,32 @@ describe("the config file", () => {
   });
 
   it.each([
-    "generate",
-    "validate",
-    "run",
-    "score",
-    "bench",
-    "compare",
-    "baseline",
-    "doctor",
-    "explain",
-  ])("is read by %s, which exits 2 when --config names no file", async (command) => {
-    // Act
-    const result = await cli([command, "--config", join(temp, "no-such-config.json")]);
+    { command: "generate", needs: ["--seed", "x", "--out", "unused"] },
+    { command: "validate", needs: [] },
+    { command: "run", needs: [] },
+    { command: "score", needs: ["--run", "unused"] },
+    { command: "bench", needs: [] },
+    { command: "compare", needs: ["--run", "unused"] },
+    { command: "baseline", needs: ["--report", "unused"] },
+    { command: "doctor", needs: [] },
+    { command: "explain", needs: ["--run", "unused", "--doc", "unused"] },
+  ])(
+    "is read by $command, which exits 2 when --config names no file",
+    async ({ command, needs }) => {
+      // Arrange
+      const missing = join(temp, "no-such-config.json");
 
-    // Assert
-    expect(result.code).toBe(2);
-    expect(result.stdout).toBe("");
-    expect(result.stderr).toMatch(
-      /^(Cannot read the config .*no-such-config\.json: there is no such file; check the path given to --config\.|The flag --[a-z]+ is required\. Usage: )/,
-    );
-  });
+      // Act
+      const result = await cli([command, ...needs, "--config", missing]);
+
+      // Assert
+      expect(result).toEqual({
+        code: 2,
+        stdout: "",
+        stderr: `Cannot read the config ${missing}: there is no such file; check the path given to --config.\n`,
+      });
+    },
+  );
 
   it("gives validate and doctor what they need", async () => {
     // Arrange
@@ -391,7 +418,7 @@ describe("the baseline ratchet", () => {
 
     // Assert
     expect(result.code).toBe(0);
-    expect(result.stdout).toMatch(new RegExp(`^baseline: ${named.replace(/[\\.]/g, "\\$&")}\n`));
+    expect(result.stdout.startsWith(`baseline: ${named}\n`)).toBe(true);
     expect(JSON.parse(readFileSync(named, "utf8")).recall.all).toBe(1);
   });
 
@@ -399,7 +426,7 @@ describe("the baseline ratchet", () => {
     {
       name: "a baseline file that does not exist",
       args: [...ALL, "--baseline", "no-such-baseline.json"],
-      says: /^The baseline no-such-baseline\.json does not exist; record one with "redact-bench baseline --report <report\.json> --out no-such-baseline\.json"\.\n$/,
+      says: /^The baseline no-such-baseline\.json does not exist, so the gate has nothing to compare with; write a report with --out DIR, then record it with "redact-bench baseline --report DIR\/report\.json --out no-such-baseline\.json"\.\n$/,
     },
     {
       name: "a baseline recorded on another corpus",

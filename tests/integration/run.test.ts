@@ -726,27 +726,30 @@ describe("run and bench, usage", () => {
   it.each([
     {
       flag: "--baseline",
-      says: 'The baseline no-such-file does not exist; record one with "redact-bench baseline --report <report.json> --out no-such-file".',
+      value: fixture("runs/handmade-all/run.json"),
+      says: "run.json is not a baseline this version reads",
     },
     {
       flag: "--config",
+      value: "no-such-file",
       says: "Cannot read the config no-such-file: there is no such file; check the path given to --config.",
     },
-    { flag: "--max-leaks", says: "--max-leaks must be a whole number, zero or more." },
+    {
+      flag: "--max-leaks",
+      value: "many",
+      says: "--max-leaks must be a whole number, zero or more.",
+    },
   ])(
-    "exits 2 for bench with $flag no-such-file, before the redactor starts",
-    async ({ flag, says }) => {
-      // Arrange
-      const out = outDir();
-
+    "exits 2 for bench with a bad $flag, before the redactor starts",
+    async ({ flag, value, says }) => {
       // Act
       const result = await cli([
         "bench",
         ...CORPUS,
         "--out",
-        out,
+        outDir(),
         flag,
-        "no-such-file",
+        value,
         "--",
         "redact-bench-no-such-program",
       ]);
@@ -757,6 +760,40 @@ describe("run and bench, usage", () => {
       expect(result.stderr).toContain(says);
     },
   );
+
+  it("writes the run and the report before it exits 2 on a baseline that is not recorded yet", async () => {
+    // Arrange
+    const out = outDir();
+    const baseline = join(outDir(), "baseline.json");
+    const bench = ["bench", ...CORPUS, "--out", out, "--baseline", baseline, ...NODE_EXAMPLE];
+
+    // Act: the first bench says how to record the baseline, and that command works.
+    const first = await cli(bench);
+    const recorded = await cli([
+      "baseline",
+      "--report",
+      join(out, "report.json"),
+      "--out",
+      baseline,
+    ]);
+    const second = await cli(bench);
+
+    // Assert
+    expect(first.code).toBe(2);
+    expect(first.stdout).toBe("");
+    expect(first.stderr).toBe(
+      `The baseline ${baseline} does not exist, so the gate has nothing to compare with; the report is written, so record it with "redact-bench baseline --report ${out}/report.json --out ${baseline}".\n`,
+    );
+    expect(recorded.code).toBe(0);
+    expect(second.code).toBe(0);
+    expect(second.stderr).toBe("");
+    expect(readdirSync(out).sort()).toEqual([
+      "predictions.jsonl",
+      "report.json",
+      "report.md",
+      "run.json",
+    ]);
+  });
 
   it("exits 2 on an invalid corpus before it starts the redactor", async () => {
     // Act: a redactor that could not start would give another message.

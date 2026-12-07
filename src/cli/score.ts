@@ -6,7 +6,7 @@ import { renderMarkdown } from "../adapters/report-markdown.js";
 import { renderText } from "../adapters/report-text.js";
 import type { CorpusPorts } from "../app/load-corpus.js";
 import { scoreDirectories } from "../app/score.js";
-import { loadConfig, withBaseline } from "../app/settings.js";
+import { loadConfig, missingBaselineError, withBaseline } from "../app/settings.js";
 import { improvements, regressions } from "../domain/baseline.js";
 import type { Config } from "../domain/config.js";
 import type { GateConfig } from "../domain/gate.js";
@@ -137,10 +137,15 @@ export async function scoreCommand(
   const flags = readFlags(argv, SPEC);
   const config = await loadConfig(flags.config, ports.storage);
   const format = choiceFlag(flags, "format", REPORT_FORMATS, "text", SPEC);
-  const options = await withBaseline(scoreOptions(flags, SPEC, config), ports.storage);
+  const { options, missingBaseline } = await withBaseline(
+    scoreOptions(flags, SPEC, config),
+    ports.storage,
+  );
   const corpus = flagOrConfig(flags, "corpus", config.corpus, "corpus", SPEC);
   const report = await scoreDirectories({ corpus, run: flags.run ?? "", options }, ports);
   if (flags.out !== undefined) await ports.storage.writeFiles(flags.out, reportFiles(report));
+  // The report is written first, so that the baseline can be recorded from it.
+  if (missingBaseline !== undefined) throw missingBaselineError(missingBaseline, flags.out);
   printReport(report, format, io);
   for (const note of baselineNotes(report, options, flags.out)) io.stderr(note);
   return report.gate.passed ? EXIT_OK : EXIT_FAILED;

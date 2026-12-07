@@ -38,15 +38,13 @@ export async function loadConfig(path: string | undefined, storage: Storage): Pr
   return parseConfig(text, file);
 }
 
-/** Reads a baseline file. A missing file is an error that says how to record one. */
-export async function loadBaseline(path: string, storage: Storage): Promise<Baseline> {
+/**
+ * Reads a baseline file, or resolves to `undefined` when there is no such file. A file
+ * that is there and is not a baseline is an error.
+ */
+export async function loadBaseline(path: string, storage: Storage): Promise<Baseline | undefined> {
   const bytes = await storage.readFile(path);
-  if (bytes === undefined) {
-    throw new RedactBenchError(
-      "baseline",
-      `The baseline ${path} does not exist; record one with "redact-bench baseline --report <report.json> --out ${path}".`,
-    );
-  }
+  if (bytes === undefined) return undefined;
   const text = decode(
     bytes,
     () =>
@@ -58,9 +56,40 @@ export async function loadBaseline(path: string, storage: Storage): Promise<Base
   return parseBaseline(text, path);
 }
 
-/** The score options, with the baseline the gate names read from its file. */
-export async function withBaseline(options: ScoreOptions, storage: Storage): Promise<ScoreOptions> {
+/** Score options with the gate's baseline read from its file. */
+export interface Gated {
+  readonly options: ScoreOptions;
+  /** The baseline file the gate names, when that file does not exist. */
+  readonly missingBaseline?: string;
+}
+
+/**
+ * Reads the baseline the gate names. A file that does not exist is reported, not thrown:
+ * the caller scores first and writes the report, so that there is something to record a
+ * baseline from, and then fails with {@link missingBaselineError}.
+ */
+export async function withBaseline(options: ScoreOptions, storage: Storage): Promise<Gated> {
   const path = options.gate?.baseline;
-  if (path === undefined || options.baseline !== undefined) return options;
-  return { ...options, baseline: await loadBaseline(path, storage) };
+  if (path === undefined || options.baseline !== undefined) return { options };
+  const baseline = await loadBaseline(path, storage);
+  return baseline === undefined
+    ? { options, missingBaseline: path }
+    : { options: { ...options, baseline } };
+}
+
+/**
+ * The error for a configured baseline that does not exist (SPEC 11). `reportDir` is where
+ * the report was written, when it was.
+ */
+export function missingBaselineError(
+  path: string,
+  reportDir: string | undefined,
+): RedactBenchError {
+  const command = `redact-bench baseline --report ${reportDir ?? "DIR"}/report.json --out ${path}`;
+  return new RedactBenchError(
+    "baseline",
+    reportDir === undefined
+      ? `The baseline ${path} does not exist, so the gate has nothing to compare with; write a report with --out DIR, then record it with "${command}".`
+      : `The baseline ${path} does not exist, so the gate has nothing to compare with; the report is written, so record it with "${command}".`,
+  );
 }
