@@ -51,7 +51,12 @@ const ROWS = [
     library: "@redactpii/node",
   },
 ];
-const PRESIDIO = { id: "presidio", library: "Presidio analyzer" };
+const PRESIDIO = { id: "presidio", library: "the Presidio analyzer" };
+
+// What has to be running before the presidio row's command: the analyzer, on port 5002.
+function presidioSetup(image) {
+  return `docker run -d -p 5002:3000 ${image}`;
+}
 
 function fail(message) {
   console.error(`scoreboard: ${message}`);
@@ -121,10 +126,11 @@ function lost(pairs) {
 }
 
 // Wraps prose at 90 columns, so that the generated markdown reads like the rest of docs/.
+// A code span is one word, however many spaces it holds, so it is never split.
 function wrap(text) {
   const lines = [];
   let line = "";
-  for (const word of text.split(/\s+/).filter((part) => part !== "")) {
+  for (const word of text.match(/(?:[^\s`]|`[^`]*`)+/g) ?? []) {
     if (line !== "" && line.length + 1 + word.length > 90) {
       lines.push(line);
       line = word;
@@ -286,7 +292,7 @@ function renderPage(entries, presidio) {
       : [
           "",
           ...wrap(
-            `The \`presidio\` row needs the analyzer listening on port 5002 first: \`docker run -p 5002:3000 ${presidio.image}\`.`,
+            `The \`presidio\` row needs the analyzer listening on port 5002 first: \`${presidioSetup(presidio.image)}\`.`,
           ),
         ]),
     "",
@@ -325,13 +331,16 @@ function renderReadmeBlock(entries) {
   const best = example(entries);
   const { report, row } = best;
   const version = report.redactor.version === null ? "" : ` ${report.redactor.version}`;
+  // A package name reads as code; a product's name reads as words.
+  const name = row.library.startsWith("@") ? `\`${row.library}\`` : row.library;
   const lines = [
     BEGIN,
     ...wrap(
-      `On the frozen corpus \`${CORPUS}\` (${report.corpus.documents} synthetic documents, ${report.summary.entities} identifiers), the library with the highest recall on its default settings, \`${row.library}\`${version}, fully redacts ${percent(report.byVariant.clean.recall)} of the identifiers in the clean documents and ${percent(report.byVariant.noisy.recall)} in the same documents after OCR noise. Of the identifiers it catches when the text is clean, it loses ${percent(report.pairs.lostRate)} to noise. One command reproduces it:`,
+      `On the frozen corpus \`${CORPUS}\` (${report.corpus.documents} synthetic documents, ${report.summary.entities} identifiers), the library with the highest recall on its default settings, ${name}${version}, fully redacts ${percent(report.byVariant.clean.recall)} of the identifiers in the clean documents and ${percent(report.byVariant.noisy.recall)} in the same documents after OCR noise. Of the identifiers it catches when the text is clean, it loses ${percent(report.pairs.lostRate)} to noise. ${row.setup === undefined ? "One command reproduces it" : "With the analyzer running, one command reproduces it"}:`,
     ),
     "",
     "```",
+    ...(row.setup === undefined ? [] : [row.setup]),
     command(row.args),
     "```",
     "",
@@ -390,7 +399,11 @@ function generate() {
       );
     }
     entries.push({
-      row: { ...PRESIDIO, args: presidioArgs(presidio.meta.image.split(":").pop()) },
+      row: {
+        ...PRESIDIO,
+        args: presidioArgs(presidio.meta.image.split(":").pop()),
+        setup: presidioSetup(presidio.meta.image),
+      },
       report,
     });
   }
