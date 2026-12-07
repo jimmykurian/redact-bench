@@ -126,7 +126,7 @@ describe("the built CLI", () => {
     expect(result).toEqual({ status: 0, stdout: golden, stderr: "" });
   });
 
-  it("scores corpus-spec-example as SPEC 6.3 says, the same bytes as the golden", () => {
+  it("scores corpus-spec-example as docs/reference/scoring.md says, the same bytes as the golden", () => {
     // Arrange
     const golden = readFileSync(join(fixtures, "goldens", "spec-example-6-3.report.json"), "utf8");
 
@@ -197,7 +197,7 @@ describe("the built CLI, with redactors", () => {
   afterAll(() => rmSync(work, { recursive: true, force: true }));
 
   it("benches the Node example into redact-bench-out/ in the current directory, and exits 0", () => {
-    // Arrange: the acceptance line of Phase 2, run from a copy of the example's folder.
+    // Arrange: run from a copy of the example's folder.
     const cwd = mkdtempSync(join(work, "cwd-"));
     const example = join(root, "examples", "node-regex", "redactor.mjs");
 
@@ -220,7 +220,7 @@ describe("the built CLI, with redactors", () => {
   });
 
   it("runs bench with nothing but redact-bench.config.json in the current directory, and exits by its gate", () => {
-    // Arrange: the acceptance line of Phase 4.
+    // Arrange
     const cwd = mkdtempSync(join(work, "cwd-"));
     const config = {
       corpus: join(fixtures, "corpus-handmade"),
@@ -879,7 +879,20 @@ describe("the packed tarball", () => {
     ]);
   });
 
-  it("exports the public API that exists so far", async () => {
+  it("emits the declaration file that is the public API, unchanged", async () => {
+    // Arrange
+    const installed = join(project, "node_modules", "redact-bench");
+
+    // Act
+    const declarations = readFileSync(join(installed, "dist", "index.d.ts"), "utf8");
+
+    // Assert: a change here is a change to docs/reference/api.md first.
+    await expect(declarations).toMatchFileSnapshot(
+      join(fixtures, "goldens", "public-api.d.ts.txt"),
+    );
+  });
+
+  it("exports the names docs/reference/api.md lists, and nothing else", async () => {
     // Arrange
     const installed = join(project, "node_modules", "redact-bench");
     const entry = pathToFileURL(join(installed, "dist", "index.js")).href;
