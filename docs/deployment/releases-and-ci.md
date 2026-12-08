@@ -111,9 +111,13 @@ on the page.
    `task release:scoreboard`. That copies in only regular files at paths the checkout
    already tracks as scoreboard output (`README.md` and `docs/scoreboard/`), stops on
    anything else, and commits any change through the GitHub API, signed by GitHub. A
-   commit made with the workflow token starts no workflow, so it then starts `ci.yml` on
-   the release branch by hand (`workflow_dispatch`), and the required checks arrive on
-   the new commit. Read that commit's diff with the rest of the release pull request.
+   commit made with the workflow token gets the pull request's runs held for approval,
+   and until they run the required checks count as missing, so the job then approves
+   them ([0022](../architecture/decisions/0022-the-release-workflow-approves-the-held-runs-on-its-scoreboard-commit.md)).
+   If GitHub refuses, the job fails and says so: approve the waiting runs on the pull
+   request by hand. If no run appears, it fails too: close and reopen the pull request.
+   Read that commit's diff with the rest of the
+   release pull request.
 4. Merging the pull request creates the `vX.Y.Z` tag and the GitHub Release. The publish
    job then checks out the tag, runs `task pack`, publishes the tarball to npm through
    trusted publishing with provenance (a short-lived token from GitHub's OIDC token, no

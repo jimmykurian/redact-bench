@@ -31,6 +31,7 @@ when the specification was split into these docs
 | [0019](0019-apache-2-0-with-per-file-headers.md) | Apache-2.0, with a copyright line in every source file | Accepted | 2026-12-07 |
 | [0020](0020-the-docs-replace-the-specification-and-the-plan.md) | The docs replace the specification and the plan | Accepted | 2026-12-07 |
 | [0021](0021-ci-skips-the-checks-that-read-only-code-when-no-code-changed.md) | CI skips the checks that read only code when no code changed | Accepted | 2026-12-08 |
+| [0022](0022-the-release-workflow-approves-the-held-runs-on-its-scoreboard-commit.md) | The release workflow approves the held runs on its scoreboard commit | Accepted | 2026-12-08 |
 
 ## When to write one
 

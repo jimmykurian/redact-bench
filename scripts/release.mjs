@@ -150,11 +150,45 @@ function commitScoreboard(branch, directory) {
   if (!oid) fail(`GitHub did not create the commit: ${JSON.stringify(result.errors ?? result)}`);
   console.log(`release: committed the scoreboard for ${version} to ${branch} as ${oid}.`);
 
-  // A commit made with the workflow token starts no workflow, so the pull request's
-  // required checks would never arrive on it. A workflow_dispatch is the one event that
-  // token may start; the checks of that run land on the new commit.
-  run("gh", ["workflow", "run", "ci.yml", "--ref", branch, "--repo", repository]);
-  console.log(`release: started ci on ${branch}.`);
+  approveHeldRuns(repository, oid);
+}
+
+// GitHub holds the pull request's runs on a commit the workflow token made until someone
+// approves them, and until then the pull request's required checks count as missing. A
+// run started some other way doesn't help: the pull request is judged by the held one.
+// So wait for the runs to appear and approve the held ones. If the token may not approve,
+// or no run appears, fail and say what to do, rather than leave the pull request blocked.
+function approveHeldRuns(repository, sha) {
+  const manually = "approve the waiting workflow runs on the release pull request.";
+  let runs = [];
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    runs = JSON.parse(
+      output("gh", [
+        "api",
+        `repos/${repository}/actions/runs?head_sha=${sha}&event=pull_request`,
+        "--jq",
+        "[.workflow_runs[] | {id, name, conclusion}]",
+      ]),
+    );
+    if (runs.length > 0) break;
+    spawnSync("sleep", ["5"]);
+  }
+  if (runs.length === 0) {
+    fail(`no pull request run started on ${sha}; close and reopen the release pull request.`);
+  }
+  const held = runs.filter((run) => run.conclusion === "action_required");
+  for (const { id, name } of held) {
+    const result = spawnSync(
+      "gh",
+      ["api", "-X", "POST", `repos/${repository}/actions/runs/${id}/approve`],
+      { encoding: "utf8" },
+    );
+    if (result.status !== 0) {
+      fail(`GitHub refused to approve "${name}" (${(result.stderr ?? "").trim()}); ${manually}`);
+    }
+    console.log(`release: approved "${name}" on ${sha}.`);
+  }
+  if (held.length === 0) console.log(`release: the pull request's runs on ${sha} were not held.`);
 }
 
 if (step === "publish") {
