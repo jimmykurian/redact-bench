@@ -1,6 +1,6 @@
 {
   "name": "redact-bench",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Scores any PII or PHI redactor against synthetic documents with known ground truth, measures what OCR noise does to that score, and fails CI when recall drops.",
   "keywords": [
     "pii",
