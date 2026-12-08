@@ -5,6 +5,14 @@ on `main`: a pull request is squash merged, so its title is the line that appear
 A change that alters what the generator writes says so in its title, with the new
 generator version.
 
+## [0.1.2](https://github.com/jimmykurian/redact-bench/compare/v0.1.1...v0.1.2) (2026-12-08)
+
+
+### Documentation
+
+* record the admin bypass of the main ruleset and auto-merge ([#32](https://github.com/jimmykurian/redact-bench/issues/32)) ([1a1c6ad](https://github.com/jimmykurian/redact-bench/commit/1a1c6adb7c5889867f1b30c42d50d5608a81a4b4))
+* **release:** describe publishing through the trusted publisher, and which commits release ([#30](https://github.com/jimmykurian/redact-bench/issues/30)) ([e8da4fc](https://github.com/jimmykurian/redact-bench/commit/e8da4fc75620778266419d7cb7527a24946b2462))
+
 ## [0.1.1](https://github.com/jimmykurian/redact-bench/compare/v0.1.0...v0.1.1) (2026-12-08)
 
 
