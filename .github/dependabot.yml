@@ -23,7 +23,9 @@ updates:
       prefix: build(deps)
     labels: [dependencies, security]
 
-  # The actions the workflows in .github/workflows use.
+  # The actions the workflows in .github/workflows use. They are pinned to commit SHAs,
+  # which Dependabot alerts don't cover, so this entry only applies if one is ever
+  # referenced by version; zizmor and CodeQL check the workflows instead.
   - package-ecosystem: github-actions
     directory: /
     schedule:
