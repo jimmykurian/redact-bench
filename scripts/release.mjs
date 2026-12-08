@@ -149,6 +149,12 @@ function commitScoreboard(branch, directory) {
   const oid = result.data?.createCommitOnBranch?.commit?.oid;
   if (!oid) fail(`GitHub did not create the commit: ${JSON.stringify(result.errors ?? result)}`);
   console.log(`release: committed the scoreboard for ${version} to ${branch} as ${oid}.`);
+
+  // A commit made with the workflow token starts no workflow, so the pull request's
+  // required checks would never arrive on it. A workflow_dispatch is the one event that
+  // token may start; the checks of that run land on the new commit.
+  run("gh", ["workflow", "run", "ci.yml", "--ref", branch, "--repo", repository]);
+  console.log(`release: started ci on ${branch}.`);
 }
 
 if (step === "publish") {
