@@ -78,9 +78,18 @@ export function redactorMarkdown(redactor: Report["redactor"]): string {
   ].join(" ");
 }
 
+/**
+ * One table cell: a pipe is escaped and a line break becomes a space, so the cell cannot
+ * break the table. Markdown pairs backslashes before it looks at a pipe, so a run of
+ * backslashes right before a pipe is doubled too, or it would cancel the escape. Other
+ * backslashes are left alone: inside a code span a doubled one would show as two.
+ */
+function cell(text: string): string {
+  return text.replace(/(\\*)\|/g, (_, run: string) => `${run}${run}\\|`).replace(/\r?\n/g, " ");
+}
+
 /** A markdown table with a header row. A pipe or a line break inside a cell is escaped. */
 export function table(header: readonly string[], rows: readonly (readonly string[])[]): string[] {
-  const line = (cells: readonly string[]) =>
-    `| ${cells.map((cell) => cell.replace(/\|/g, "\\|").replace(/\r?\n/g, " ")).join(" | ")} |`;
+  const line = (cells: readonly string[]) => `| ${cells.map(cell).join(" | ")} |`;
   return [line(header), line(header.map(() => "---")), ...rows.map(line)];
 }

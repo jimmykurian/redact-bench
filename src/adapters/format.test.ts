@@ -85,6 +85,18 @@ describe("table", () => {
     // Assert
     expect(lines.slice(2)).toEqual(["| A\\|B |", "| two lines |"]);
   });
+
+  it.each([
+    { name: "a backslash before a pipe", text: "a\\|b", cell: "a\\\\\\|b" },
+    { name: "two backslashes before a pipe", text: "a\\\\|b", cell: "a\\\\\\\\\\|b" },
+    { name: "a backslash away from a pipe", text: "C:\\x", cell: "C:\\x" },
+  ])("keeps $name from breaking the cell", ({ text, cell }) => {
+    // Act
+    const lines = table(["Value"], [[text]]);
+
+    // Assert
+    expect(lines[2]).toBe(`| ${cell} |`);
+  });
 });
 
 describe("a redactor in words", () => {
