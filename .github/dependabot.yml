@@ -1,0 +1,38 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+# Dependabot opens security updates only. Security updates are on in the repository's
+# settings; version updates are off here (open-pull-requests-limit 0), and security updates
+# don't count against that limit. This file gives security update pull requests a
+# Conventional Commits title and labels. The package has no runtime dependencies, so none
+# of them releases a version.
+version: 2
+updates:
+  # The development dependencies and the two optional peers the adapters are tested with.
+  # Dependabot resolves pnpm-lock.yaml on GitHub against the public registry, which is what
+  # decision 0004 asks of a lockfile; the architecture test still checks it.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    # zizmor asks for a cooldown; it delays version updates only, so it never holds back a
+    # security update.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: build(deps)
+    labels: [dependencies, security]
+
+  # The actions the workflows in .github/workflows use.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    # zizmor asks for a cooldown; it delays version updates only, so it never holds back a
+    # security update.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci(deps)
+    labels: [dependencies, security, ci/cd]
