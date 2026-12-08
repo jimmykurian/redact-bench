@@ -58,6 +58,14 @@ These live in GitHub, not in this tree, so they are written down here.
   merges it once the required checks pass and review threads are resolved.
 - **Actions** may create pull requests, which Release Please needs. The default workflow
   token is read-only.
+- **Security:** Dependabot alerts are on, from the dependency graph of `pnpm-lock.yaml`
+  and the workflows; Dependabot opens no pull requests, since security updates are off
+  and there is no `.github/dependabot.yml`. Fix an alert in a pull request of your own,
+  with the lockfile from the `lock` workflow. Code scanning uses CodeQL's default setup
+  for JavaScript and TypeScript and for Actions, on every pull request, every push to
+  `main` and weekly. Secret scanning and push protection are on, beside the gitleaks scan
+  in CI. Private vulnerability reporting is on, as [SECURITY.md](../../SECURITY.md)
+  asks reporters to use.
 
 ## The lockfile
 
