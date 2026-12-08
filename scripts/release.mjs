@@ -4,7 +4,8 @@
 //
 //   node scripts/release.mjs publish              publish the tarball in ./artifacts/ to npm, with provenance
 //   node scripts/release.mjs attach <tag>         attach it to the GitHub Release of that tag
-//   node scripts/release.mjs scoreboard <branch>  commit the regenerated scoreboard to the release PR's branch
+//   node scripts/release.mjs scoreboard <branch> <dir>  commit the scoreboard files downloaded to <dir>
+//                                                       to the release PR's branch
 //
 // Publishing uses npm trusted publishing: the workflow's OIDC token, no stored secret.
 // Attaching and the scoreboard commit need GH_TOKEN and GITHUB_REPOSITORY. None of these is
@@ -13,7 +14,7 @@
 // without the token.
 
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 function fail(message) {
@@ -70,6 +71,42 @@ function checkNpm() {
 // name, so the release PR fails `task scoreboard:check` until these are regenerated.
 const SCOREBOARD_PATHS = ["README.md", "docs/scoreboard"];
 
+// The files the scoreboard job uploaded are untrusted: that job ran third-party redactors,
+// which could have changed what it uploads. They are read from a directory outside the
+// checkout, and only regular files at paths the checkout already tracks as scoreboard
+// output are copied in. Anything else stops the step before a file is copied, so nothing
+// the upload carried can replace the code this step or a later one runs.
+function acceptScoreboard(directory) {
+  const allowed = new Set(
+    output("git", ["ls-files", "-z", "--", ...SCOREBOARD_PATHS])
+      .split("\0")
+      .filter((path) => path.length > 0),
+  );
+  const accepted = [];
+  const visit = (relative) => {
+    const absolute = relative === "" ? directory : join(directory, relative);
+    const entry = lstatSync(absolute);
+    if (entry.isDirectory()) {
+      for (const name of readdirSync(absolute).sort()) {
+        visit(relative === "" ? name : `${relative}/${name}`);
+      }
+    } else if (!entry.isFile()) {
+      fail(`the uploaded scoreboard has "${relative}", which is not a regular file.`);
+    } else if (!allowed.has(relative)) {
+      fail(`the uploaded scoreboard has "${relative}", which is not a scoreboard file.`);
+    } else {
+      accepted.push(relative);
+    }
+  };
+  if (!directory || !lstatSync(directory, { throwIfNoEntry: false })?.isDirectory()) {
+    fail(`"${directory ?? ""}" is not the directory the scoreboard was downloaded to.`);
+  }
+  visit("");
+  if (accepted.length === 0) fail("the uploaded scoreboard has no files.");
+  for (const path of accepted) writeFileSync(path, readFileSync(join(directory, path)));
+  console.log(`release: accepted ${accepted.length} scoreboard file(s).`);
+}
+
 const COMMIT_ON_BRANCH = `mutation ($input: CreateCommitOnBranchInput!) {
   createCommitOnBranch(input: $input) { commit { oid } }
 }`;
@@ -77,25 +114,24 @@ const COMMIT_ON_BRANCH = `mutation ($input: CreateCommitOnBranchInput!) {
 // Commits through the GraphQL API rather than git push, so the runner needs no git
 // credentials and GitHub signs the commit. expectedHeadOid makes it fail, not overwrite,
 // if Release Please moved the branch in the meantime.
-function commitScoreboard(branch) {
-  if (!branch) fail("give the branch, as in: node scripts/release.mjs scoreboard <branch>");
+function commitScoreboard(branch, directory) {
+  const usage = "node scripts/release.mjs scoreboard <branch> <downloaded directory>";
+  if (!branch || !directory) fail(`give the branch and the directory, as in: ${usage}`);
   const repository = process.env.GITHUB_REPOSITORY;
   if (!repository) fail("GITHUB_REPOSITORY is not set; the release workflow sets it.");
 
-  const changed = output("git", ["status", "--porcelain", "--", ...SCOREBOARD_PATHS])
-    .split("\n")
-    .filter((line) => line.length > 0);
+  acceptScoreboard(directory);
+  const changed = output("git", ["diff", "--name-only", "-z", "--", ...SCOREBOARD_PATHS])
+    .split("\0")
+    .filter((path) => path.length > 0);
   if (changed.length === 0) {
     console.log(`release: the scoreboard on ${branch} is already current.`);
     return;
   }
-  const additions = [];
-  const deletions = [];
-  for (const line of changed) {
-    const path = line.slice(3);
-    if (line.startsWith(" D")) deletions.push({ path });
-    else additions.push({ path, contents: readFileSync(path).toString("base64") });
-  }
+  const additions = changed.map((path) => ({
+    path,
+    contents: readFileSync(path).toString("base64"),
+  }));
 
   const version = JSON.parse(readFileSync("package.json", "utf8")).version;
   const body = JSON.stringify({
@@ -105,7 +141,7 @@ function commitScoreboard(branch) {
         branch: { repositoryNameWithOwner: repository, branchName: branch },
         message: { headline: `docs(scoreboard): name version ${version} in the reference rows` },
         expectedHeadOid: output("git", ["rev-parse", "HEAD"]).trim(),
-        fileChanges: { additions, deletions },
+        fileChanges: { additions },
       },
     },
   });
@@ -126,7 +162,7 @@ if (step === "publish") {
   run("gh", ["release", "upload", arg, tarball, "--clobber"]);
   console.log(`release: attach done for ${tarball}.`);
 } else if (step === "scoreboard") {
-  commitScoreboard(arg);
+  commitScoreboard(arg, process.argv[4]);
 } else {
   fail(`"${step ?? ""}" is not a step; use publish, attach or scoreboard.`);
 }
