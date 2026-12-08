@@ -85,6 +85,14 @@ describe("table", () => {
     // Assert
     expect(lines.slice(2)).toEqual(["| A\\|B |", "| two lines |"]);
   });
+
+  it("leaves a backslash before a pipe alone, which keeps one cell and a code span right", () => {
+    // Act
+    const lines = table(["Value"], [["a\\|b"], ["`a\\|b`"], ["C:\\x"]]);
+
+    // Assert
+    expect(lines.slice(2)).toEqual(["| a\\\\|b |", "| `a\\\\|b` |", "| C:\\x |"]);
+  });
 });
 
 describe("a redactor in words", () => {

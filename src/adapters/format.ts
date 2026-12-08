@@ -78,7 +78,12 @@ export function redactorMarkdown(redactor: Report["redactor"]): string {
   ].join(" ");
 }
 
-/** A markdown table with a header row. A pipe or a line break inside a cell is escaped. */
+/**
+ * A markdown table with a header row. A pipe or a line break inside a cell is escaped.
+ * GitHub's markdown reads `\|` as an escaped pipe whatever comes before it, so a backslash
+ * already before a pipe needs nothing more, and doubling it would show as two inside a
+ * code span, where redactor names and options are.
+ */
 export function table(header: readonly string[], rows: readonly (readonly string[])[]): string[] {
   const line = (cells: readonly string[]) =>
     `| ${cells.map((cell) => cell.replace(/\|/g, "\\|").replace(/\r?\n/g, " ")).join(" | ")} |`;
