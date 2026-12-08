@@ -112,10 +112,11 @@ on the page.
    already tracks as scoreboard output (`README.md` and `docs/scoreboard/`), stops on
    anything else, and commits any change through the GitHub API, signed by GitHub. A
    commit made with the workflow token gets the pull request's runs held for approval,
-   and until they run the required checks count as missing, so the job then approves
-   them ([0022](../architecture/decisions/0022-the-release-workflow-approves-the-held-runs-on-its-scoreboard-commit.md)).
+   and until they run the required checks count as missing, so the job then waits for
+   the `ci` run and approves every held run it sees ([0022](../architecture/decisions/0022-the-release-workflow-approves-the-held-runs-on-its-scoreboard-commit.md)).
    If GitHub refuses, the job fails and says so: approve the waiting runs on the pull
-   request by hand. If no run appears, it fails too: close and reopen the pull request.
+   request by hand. If `ci` doesn't appear, it fails too: close and reopen the pull
+   request.
    Read that commit's diff with the rest of the
    release pull request.
 4. Merging the pull request creates the `vX.Y.Z` tag and the GitHub Release. The publish

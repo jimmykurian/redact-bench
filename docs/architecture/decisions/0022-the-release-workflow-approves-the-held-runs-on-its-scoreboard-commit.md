@@ -19,11 +19,13 @@ them.
 
 ## Decision
 
-After its commit, the scoreboard commit job waits for the pull request's runs on the new
-commit to appear, and approves each one held for approval, with `actions: write`. If
+After its commit, the scoreboard commit job looks for the pull request's runs on the new
+commit until the `ci` run, which carries the required checks, has appeared, and approves
+each run held for approval that it sees on the way, with `actions: write`. Other runs,
+such as the labeller's, may appear first, so it does not stop at the first one. If
 GitHub refuses the workflow token, the job fails with a message saying to approve the
-waiting runs on the pull request by hand; if no run appears within a minute, it fails
-saying to close and reopen the pull request.
+waiting runs on the pull request by hand; if `ci` has not appeared within two minutes,
+it fails saying to close and reopen the pull request.
 
 The release workflow no longer starts `ci.yml` itself. `ci.yml` keeps its
 `workflow_dispatch` trigger for runs on demand. This replaces the part of 0021 that
