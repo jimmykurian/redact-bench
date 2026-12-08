@@ -58,15 +58,18 @@ These live in GitHub, not in this tree, so they are written down here.
   merges it once the required checks pass and review threads are resolved.
 - **Actions** may create pull requests, which Release Please needs. The default workflow
   token is read-only.
-- **Security:** Dependabot alerts are on, from the dependency graph of `pnpm-lock.yaml`
-  and the workflows. Dependabot security updates are on: for an alert with a fix, it opens
-  a pull request titled `build(deps): ...` or `ci(deps): ...` and labelled `dependencies`
-  and `security` (`.github/dependabot.yml`); version updates are off. Its
-  `pnpm-lock.yaml` is resolved on GitHub against the public registry, as
+- **Security:** Dependabot alerts are on for the npm dependencies, from the dependency
+  graph of `pnpm-lock.yaml`. Dependabot security updates are on: for an alert with a fix,
+  it opens a pull request titled `build(deps): ...` and labelled `dependencies` and
+  `security` (`.github/dependabot.yml`); version updates are off. Its `pnpm-lock.yaml` is
+  resolved on GitHub against the public registry, as
   [0004](../architecture/decisions/0004-the-lockfile-comes-from-a-public-runner.md) asks,
   and the architecture test checks it; `minimumReleaseAge` may keep it from taking a fix
   released less than a week ago. Its token is read-only, so the labeller, the assign
-  workflow and the check table skip its pull requests. Code scanning uses CodeQL's default setup
+  workflow and the check table skip its pull requests. The actions in the workflows are
+  pinned to commit SHAs, and Dependabot alerts cover only actions referenced by version,
+  so they get no alerts and no security pull requests: zizmor and CodeQL's Actions
+  analysis check the workflows, and a pin is moved by hand. Code scanning uses CodeQL's default setup
   for JavaScript and TypeScript and for Actions, on every pull request, every push to
   `main` and weekly. Secret scanning and push protection are on, beside the gitleaks scan
   in CI. Private vulnerability reporting is on, as [SECURITY.md](../../SECURITY.md)
