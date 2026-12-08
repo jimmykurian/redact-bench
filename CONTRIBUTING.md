@@ -176,7 +176,10 @@ for someone reading the changelog.
 - Branch from `main`; never commit to it.
 - Fill in [the template](.github/PULL_REQUEST_TEMPLATE.md).
 - `task ci` passes, and the docs are updated in the same pull request as the code.
-- CI runs on Linux, macOS and Windows, and on the oldest supported Node.
+- CI runs on Linux, macOS and Windows, and on the oldest supported Node. A change that
+  touches no code skips the type check, the unit and architecture tests and the other
+  platforms; [the CI docs](docs/deployment/releases-and-ci.md#workflows) list what counts
+  as code.
 
 ## Releases
 
