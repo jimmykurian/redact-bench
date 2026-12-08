@@ -8,12 +8,26 @@ actions are pinned to a full commit SHA with a version comment.
 
 | Workflow | When | What it does |
 | --- | --- | --- |
-| `ci.yml` | Every pull request, and every push to `main` | One job on Ubuntu with one step per task (format, types, headers, workflow lint, schemas, build, each test group, pack, package checks, scoreboard check, scrub) and a gitleaks scan of the history; `task test` on Windows, on macOS, and on Ubuntu with the oldest supported Node; ci-parity; and a job that posts a table of every check on the pull request |
+| `ci.yml` | Every pull request, every push to `main`, and on demand (the release workflow starts it on the release branch) | A job that finds what changed; one job on Ubuntu with one step per task (format, types, headers, workflow lint, schemas, build, each test group, pack, package checks, scoreboard check, scrub) and a gitleaks scan of the history; `task test` on Windows, on macOS, and on Ubuntu with the oldest supported Node; ci-parity; and a job that posts a table of every check on the pull request |
 | `lock.yml` | A push that changes `package.json`, or on demand | Resolves `pnpm-lock.yaml` against the public npm registry and uploads it as an artifact |
 | `adapters.yml` | On demand and nightly; never required to merge | Starts the Presidio analyzer image as a service, runs the `presidio` adapter tests against it, benches it on the frozen corpus and uploads that scoreboard row |
 | `labeler.yml` | Every pull request | Labels it by the paths it changes (`.github/labeler.yml`) |
 | `pr-assign-author.yml` | A pull request is opened or reopened | Assigns it to whoever opened it, or to the repository owner when a bot opened it, unless someone is already assigned |
 | `release.yml` | Every push to `main` | Release Please; then the scoreboard on the release pull request, or the publish, described below |
+
+`ci.yml` runs only the checks a change can affect
+([0021](../architecture/decisions/0021-ci-skips-the-checks-that-read-only-code-when-no-code-changed.md)).
+Its `changes` job matches the changed files against a list of code paths (`src/`,
+`tests/`, `scripts/`, `schemas/`, `corpora/`, `examples/`, the package, lockfile, build,
+test and tool configs, and `ci.yml` itself). When none matches, the types, unit and
+architecture steps of `Checks` are skipped, and so are the steps of the three platform
+jobs, which then run on Ubuntu, whatever their names say, and pass in seconds; the check
+table says "Skipped (no code changed)".
+Everything that reads the docs, the README or the tarball still runs: build, integration
+and end-to-end tests, pack, package checks, the scoreboard check, the lints, the scrub,
+gitleaks and ci-parity. A push to `main` runs everything, and so does a run whose
+`changes` job fails. When adding a file a build or a test reads, outside those paths, add
+its path to the list.
 
 `labeler.yml` and `pr-assign-author.yml` run on `pull_request`, never `pull_request_target`,
 so their token never acts on code from a fork. The cost: a pull request from a fork, or
@@ -69,8 +83,8 @@ on the page.
    `revert`, `docs` and `refactor`) is enough to open one. `chore`, `style`, `test`,
    `build` and `ci` are not, unless the commit is a breaking change (`build!:`, or a
    `BREAKING CHANGE` footer): a breaking commit of any type opens one.
-2. The release pull request is opened with `GITHUB_TOKEN`, so it does not start the other
-   workflows. Close and reopen it to run its checks.
+2. The release pull request is opened and updated with `GITHUB_TOKEN`. If its checks
+   have not started, close and reopen it.
 3. A version bump changes the version the three reference rows of the scoreboard name,
    so `task scoreboard:check` fails on the release branch until the scoreboard is
    regenerated. Two jobs of `release.yml` do that whenever Release Please opens or
@@ -80,8 +94,10 @@ on the page.
    installs nothing, downloads those files outside its checkout and runs
    `task release:scoreboard`. That copies in only regular files at paths the checkout
    already tracks as scoreboard output (`README.md` and `docs/scoreboard/`), stops on
-   anything else, and commits any change through the GitHub API, signed by GitHub. Read
-   that commit's diff with the rest of the release pull request.
+   anything else, and commits any change through the GitHub API, signed by GitHub. A
+   commit made with the workflow token starts no workflow, so it then starts `ci.yml` on
+   the release branch by hand (`workflow_dispatch`), and the required checks arrive on
+   the new commit. Read that commit's diff with the rest of the release pull request.
 4. Merging the pull request creates the `vX.Y.Z` tag and the GitHub Release. The publish
    job then checks out the tag, runs `task pack`, publishes the tarball to npm through
    trusted publishing with provenance (a short-lived token from GitHub's OIDC token, no
