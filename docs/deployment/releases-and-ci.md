@@ -21,7 +21,8 @@ Its `changes` job matches the changed files against a list of code paths (`src/`
 `tests/`, `scripts/`, `schemas/`, `corpora/`, `examples/`, the package, lockfile, build,
 test and tool configs, and `ci.yml` itself). When none matches, the types, unit and
 architecture steps of `Checks` are skipped, and so are the steps of the three platform
-jobs, which then pass in seconds; the check table says "Skipped (no code changed)".
+jobs, which then run on Ubuntu, whatever their names say, and pass in seconds; the check
+table says "Skipped (no code changed)".
 Everything that reads the docs, the README or the tarball still runs: build, integration
 and end-to-end tests, pack, package checks, the scoreboard check, the lints, the scrub,
 gitleaks and ci-parity. A push to `main` runs everything, and so does a run whose

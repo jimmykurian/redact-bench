@@ -29,7 +29,9 @@ README or the tarball.
 A check is skipped only when `changes` says `false`. A push to `main` runs everything, and
 so does a run whose `changes` job fails or says nothing. The platform jobs skip their
 steps, not the job: a skipped matrix job reports under its unexpanded name, so a required
-check such as `Tests (Windows)` would never arrive.
+check such as `Tests (Windows)` would never arrive. With no code changed they run on
+Ubuntu, because a step's condition is read only once a runner is assigned, and a job that
+waits for a macOS runner would hold up the run.
 
 `ci.yml` also runs on `workflow_dispatch`, and the release workflow starts it on the
 release branch after its scoreboard commit. The filter then compares the branch with

@@ -178,7 +178,8 @@ jobs:
     #
     # With no code changed, each step is skipped rather than the job: a skipped matrix job
     # reports under its unexpanded name, so the required "Tests (Windows)" check would
-    # never arrive. The job then passes in seconds.
+    # never arrive. Such a job runs on Ubuntu, whatever its name says, so it never waits
+    # for a macOS or Windows runner, and passes in seconds.
     needs: changes
     if: ${{ !cancelled() }}
     strategy:
@@ -194,7 +195,7 @@ jobs:
           - name: Linux, oldest Node
             os: ubuntu-latest
             node: 22.13.0
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ needs.changes.outputs.code == 'false' && 'ubuntu-latest' || matrix.os }}
     timeout-minutes: 20
     permissions:
       contents: read
