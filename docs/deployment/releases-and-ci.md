@@ -24,20 +24,24 @@ labelled and assigned by hand.
 
 These live in GitHub, not in this tree, so they are written down here.
 
-- **The ruleset "Protect main"** applies to the default branch, with no one allowed to
-  bypass it: no direct pushes, no force pushes, no deletion, linear history, signed
-  commits, squash merge only, review threads resolved, and the branch up to date with
-  `main` before it merges. The required checks are `Checks`, `Tests (Linux, oldest
-  Node)`, `Tests (Windows)` and `ci-parity`, each from GitHub Actions. `Tests (macOS)`
-  still runs on every pull request but does not block a merge, because hosted macOS
-  runners are sometimes unavailable for long spells; read its result before merging.
+- **The ruleset "Protect main"** applies to the default branch: no direct pushes, no
+  force pushes, no deletion, linear history, signed commits, squash merge only, review
+  threads resolved, and the branch up to date with `main` before it merges. The
+  repository Admin role, which only the maintainer holds, may bypass it for pull requests
+  only: GitHub then offers to merge a pull request whose checks have not passed, but a
+  direct push to `main` is still refused. The required checks are `Checks`,
+  `Tests (Linux, oldest Node)`, `Tests (Windows)` and `ci-parity`, each from GitHub
+  Actions. `Tests (macOS)` still runs on every pull request but does not block a merge,
+  because hosted macOS runners are sometimes unavailable for long spells; read its result
+  before merging.
   No approval is required: the only maintainer cannot approve their own pull request.
 - **The ruleset "Copilot reviews every pull request"** requests a Copilot review when a
   pull request is opened and again on each push, except on drafts. It does not block a
   merge.
 - **Merge settings:** squash merge only, with the pull request's title as the commit
   title and an empty body; head branches are deleted after a merge; the "Update branch"
-  button is on.
+  button is on. Auto-merge is allowed: "Enable auto-merge" on a pull request squash
+  merges it once the required checks pass and review threads are resolved.
 - **Actions** may create pull requests, which Release Please needs. The default workflow
   token is read-only.
 
