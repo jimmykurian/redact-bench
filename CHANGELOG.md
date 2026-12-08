@@ -5,6 +5,18 @@ on `main`: a pull request is squash merged, so its title is the line that appear
 A change that alters what the generator writes says so in its title, with the new
 generator version.
 
+## [0.1.1](https://github.com/jimmykurian/redact-bench/compare/v0.1.0...v0.1.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **release:** publish with an npm that supports trusted publishing ([#28](https://github.com/jimmykurian/redact-bench/issues/28)) ([956dff1](https://github.com/jimmykurian/redact-bench/commit/956dff17b312fb6daf5c0adb7b89dbe6daa03c9c))
+
+
+### Documentation
+
+* fix the changelog's layout and record that macOS no longer blocks a merge ([#27](https://github.com/jimmykurian/redact-bench/issues/27)) ([d1c7290](https://github.com/jimmykurian/redact-bench/commit/d1c7290b6c0d830574ddbaab987994775cf37876))
+
 ## 0.1.0 (2026-12-07)
 
 
