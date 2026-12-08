@@ -62,8 +62,9 @@ on the page.
    `CHANGELOG.md` from the Conventional Commits since the last release. A pull request is
    squash merged, so its title is the commit that the changelog shows. A commit whose type
    has a visible section in `.github/release-please-config.json` (`feat`, `fix`, `perf`,
-   `revert`, `docs` and `refactor`) is enough to open one; `chore`, `style`, `test`,
-   `build` and `ci` are not.
+   `revert`, `docs` and `refactor`) is enough to open one. `chore`, `style`, `test`,
+   `build` and `ci` are not, unless the commit is a breaking change (`build!:`, or a
+   `BREAKING CHANGE` footer): a breaking commit of any type opens one.
 2. The release pull request is opened with `GITHUB_TOKEN`, so it does not start the other
    workflows. Close and reopen it to run its checks.
 3. A version bump changes the version the three reference rows of the scoreboard name.
@@ -87,10 +88,12 @@ starts a project at 1.0.0.
 Publishing goes through a trusted publisher set on npmjs.com for the package: GitHub
 Actions, this repository, the workflow `release.yml`, no environment, with `npm publish`
 allowed as well as staged publishing. The package's publishing access is "Require
-two-factor authentication and disallow bypass 2fa tokens", so no token can publish it;
-only `release.yml` can. No npm token is stored in the repository. 0.1.0 was published
-once with a short-lived granular token, because a trusted publisher can only be set on a
-package that exists; every release since 0.1.1 has gone through `release.yml`.
+two-factor authentication and disallow bypass 2fa tokens", so no token can publish it.
+`release.yml` is the only automated way to publish; a maintainer can still run
+`npm publish` by hand and confirm it with 2FA, which a release never needs. No npm token
+is stored in the repository. 0.1.0 was published once with a short-lived granular token,
+because a trusted publisher can only be set on a package that exists; every release since
+0.1.1 has gone through `release.yml`.
 
 ## Package checks
 

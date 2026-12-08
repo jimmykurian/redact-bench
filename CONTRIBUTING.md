@@ -159,7 +159,8 @@ small. Commit messages carry no co-author, generated-by or session trailers.
 
 A pull request is squash merged, so its title becomes the commit on `main` and the line in
 the changelog. `feat`, `fix`, `perf`, `revert`, `docs` and `refactor` each appear in the
-changelog and lead to a release; write the title for someone reading the changelog.
+changelog and lead to a release, as does a breaking change of any type; write the title
+for someone reading the changelog.
 
 ## Git hooks
 
