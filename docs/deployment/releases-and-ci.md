@@ -13,7 +13,7 @@ actions are pinned to a full commit SHA with a version comment.
 | `adapters.yml` | On demand and nightly; never required to merge | Starts the Presidio analyzer image as a service, runs the `presidio` adapter tests against it, benches it on the frozen corpus and uploads that scoreboard row |
 | `labeler.yml` | Every pull request | Labels it by the paths it changes (`.github/labeler.yml`) |
 | `pr-assign-author.yml` | A pull request is opened or reopened | Assigns it to whoever opened it, or to the repository owner when a bot opened it, unless someone is already assigned |
-| `release.yml` | Every push to `main` | Release Please, then the publish described below |
+| `release.yml` | Every push to `main` | Release Please; then the scoreboard on the release pull request, or the publish, described below |
 
 `labeler.yml` and `pr-assign-author.yml` run on `pull_request`, never `pull_request_target`,
 so their token never acts on code from a fork. The cost: a pull request from a fork, or
@@ -67,9 +67,15 @@ on the page.
    `BREAKING CHANGE` footer): a breaking commit of any type opens one.
 2. The release pull request is opened with `GITHUB_TOKEN`, so it does not start the other
    workflows. Close and reopen it to run its checks.
-3. A version bump changes the version the three reference rows of the scoreboard name.
-   On the release branch, run `task scoreboard` and commit the result, or
-   `task scoreboard:check` fails.
+3. A version bump changes the version the three reference rows of the scoreboard name,
+   so `task scoreboard:check` fails on the release branch until the scoreboard is
+   regenerated. Two jobs of `release.yml` do that whenever Release Please opens or
+   updates the pull request, so nothing is left to do by hand. `scoreboard` runs
+   `task scoreboard` on the release branch with a read-only token, because it runs the
+   third-party redactors it measures, and uploads the result. `scoreboard-commit`
+   installs nothing, downloads those files and runs `task release:scoreboard`, which
+   commits any change through the GitHub API, signed by GitHub. Read that commit's diff
+   with the rest of the release pull request.
 4. Merging the pull request creates the `vX.Y.Z` tag and the GitHub Release. The publish
    job then checks out the tag, runs `task pack`, publishes the tarball to npm through
    trusted publishing with provenance (a short-lived token from GitHub's OIDC token, no
