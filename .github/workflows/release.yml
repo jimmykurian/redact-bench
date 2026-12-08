@@ -13,6 +13,9 @@ name: release
 # reopen it to run its checks before merging. A tag created with GITHUB_TOKEN doesn't start
 # workflows either, which is why publishing happens here rather than on a tag push.
 #
+# When Release Please opens or updates the release PR, the scoreboard job regenerates the
+# scoreboard on the PR's branch, because the version bump changes it.
+#
 # Publishing needs a trusted publisher set on npmjs.com for the redact-bench package: this
 # repository and this workflow file. docs/deployment/releases-and-ci.md has the steps.
 on:
@@ -36,6 +39,7 @@ jobs:
     outputs:
       release_created: ${{ steps.release.outputs.release_created }}
       tag_name: ${{ steps.release.outputs.tag_name }}
+      pr: ${{ steps.release.outputs.pr }}
     steps:
       - id: release
         uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
@@ -43,6 +47,39 @@ jobs:
           token: ${{ github.token }}
           config-file: .github/release-please-config.json
           manifest-file: .github/.release-please-manifest.json
+
+  # A version bump changes the version the scoreboard's reference rows name, so the release
+  # PR fails task scoreboard:check until the scoreboard is regenerated. Whenever Release
+  # Please opens or updates the PR, this regenerates it on the PR's branch and commits any
+  # change there.
+  scoreboard:
+    name: Scoreboard
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created != 'true' && needs.release-please.outputs.pr != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # the scoreboard commit on the release PR's branch
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
+          persist-credentials: false
+      - uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5.2.4
+        with:
+          version: 2026.10.21
+          install_args: task
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: task install
+      - name: Regenerate and commit the scoreboard
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ fromJSON(needs.release-please.outputs.pr).headBranchName }}
+        run: task release:scoreboard -- "$BRANCH"
 
   publish:
     name: Publish
