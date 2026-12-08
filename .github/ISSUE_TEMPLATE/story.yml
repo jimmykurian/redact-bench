@@ -1,0 +1,80 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+name: Story
+description: A roadmap feature, split into subtasks (maintainers)
+labels: ["story", "roadmap"]
+projects: ["jimmykurian/3"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A story is one feature on the [roadmap](https://github.com/users/jimmykurian/projects/3).
+        Its first subtask agrees its page in `docs/reference/` and, where it changes a
+        decision, a decision record, before any code. Add each subtask with the Subtask
+        template and link it here as a sub-issue. To suggest a feature, use the Feature
+        Request template instead.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What the feature is and who it is for, in a few sentences.
+    validations:
+      required: true
+
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: What is true when the story is done, as a checklist.
+      value: |
+        - [ ] 
+    validations:
+      required: true
+
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What this story does not do, so it stays small.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Set the same value in the project's Priority field.
+      options:
+        - P0 critical
+        - P1 high
+        - P2 medium
+        - P3 low
+      default: 2
+    validations:
+      required: true
+
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      description: >-
+        XS an hour or two, S about a day, M a few days, L about a week, XL more than a
+        week. Set the same value in the project's Size field.
+      options:
+        - XS
+        - S
+        - M
+        - L
+        - XL
+      default: 2
+    validations:
+      required: true
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Links, earlier discussion, the decision records it touches.
+    validations:
+      required: false

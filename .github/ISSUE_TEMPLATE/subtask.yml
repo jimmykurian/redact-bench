@@ -1,0 +1,70 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+name: Subtask
+description: One piece of a story, about one pull request (maintainers)
+labels: ["subtask", "roadmap"]
+projects: ["jimmykurian/3"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Title it "<story>: <what this does>", for example "Typed scoring: Add label maps to
+        the built-in adapters". Once it is open, add it to the story as a sub-issue, and
+        give it the story's milestone and area label.
+
+  - type: input
+    id: parent
+    attributes:
+      label: Parent story
+      description: The story's issue number.
+      placeholder: "#16"
+    validations:
+      required: true
+
+  - type: textarea
+    id: task
+    attributes:
+      label: Task
+      description: What to do, small enough for one pull request.
+    validations:
+      required: true
+
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: What is true when the pull request merges, as a checklist.
+      value: |
+        - [ ] 
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Usually the story's. Set the same value in the project's Priority field.
+      options:
+        - P0 critical
+        - P1 high
+        - P2 medium
+        - P3 low
+      default: 2
+    validations:
+      required: true
+
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      description: >-
+        XS an hour or two, S about a day, M a few days, L about a week. A subtask that is
+        XL should be split. Set the same value in the project's Size field.
+      options:
+        - XS
+        - S
+        - M
+        - L
+      default: 1
+    validations:
+      required: true

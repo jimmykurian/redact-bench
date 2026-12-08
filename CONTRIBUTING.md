@@ -19,7 +19,12 @@ redact-bench's behavior is a contract, so most changes start in the docs:
   or rejected.
 - The issues labelled
   [`roadmap`](https://github.com/jimmykurian/redact-bench/labels/roadmap) say what's
-  planned next.
+  planned next. Each feature is a `story`, split into `subtask` issues linked as
+  sub-issues, all under the milestone
+  [Roadmap after 0.1](https://github.com/jimmykurian/redact-bench/milestone/1). The
+  [roadmap project](https://github.com/users/jimmykurian/projects/3) shows them by status,
+  with a priority (P0 critical to P3 low) and a size (XS, an hour or two, to XL, more than
+  a week). Maintainers open them with the Story and Subtask issue templates.
 - [AGENTS.md](AGENTS.md) has the working rules for this repo, for people and coding agents
   alike.
 
