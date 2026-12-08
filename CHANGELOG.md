@@ -1,5 +1,10 @@
 # Changelog
 
+Every release, newest first. Release Please writes this file from the Conventional Commits
+on `main`: a pull request is squash merged, so its title is the line that appears here.
+A change that alters what the generator writes says so in its title, with the new
+generator version.
+
 ## 0.1.0 (2026-12-07)
 
 
@@ -19,10 +24,3 @@
 * **corpus:** make a document's dates, copays and addresses agree (generator version 2) ([#7](https://github.com/jimmykurian/redact-bench/issues/7)) ([170614b](https://github.com/jimmykurian/redact-bench/commit/170614b8199952449e1995f6fd59150018293ffa))
 * **release:** give npm publish a path it reads as a file, not a GitHub repository ([#25](https://github.com/jimmykurian/redact-bench/issues/25)) ([16f6597](https://github.com/jimmykurian/redact-bench/commit/16f659704b7c539632473745e2f1670807ac4fb9))
 * **release:** start releases at 0.1.0 ([#11](https://github.com/jimmykurian/redact-bench/issues/11)) ([5b2e85d](https://github.com/jimmykurian/redact-bench/commit/5b2e85d736f6b3cd2c180cfafcb5ee8b5a763016))
-
-## Changelog
-
-Every release, newest first. Release Please writes this file from the Conventional Commits
-on `main`: a pull request is squash merged, so its title is the line that appears here.
-A change that alters what the generator writes says so in its title, with the new
-generator version.
