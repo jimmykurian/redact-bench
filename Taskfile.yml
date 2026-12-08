@@ -137,6 +137,11 @@ tasks:
     cmds:
       - node scripts/release.mjs attach {{.CLI_ARGS}}
 
+  release:scoreboard:
+    desc: Commit the regenerated scoreboard to the release PR's branch (pass the branch after --)
+    cmds:
+      - node scripts/release.mjs scoreboard {{.CLI_ARGS}}
+
   scrub:
     desc: Grep the tree for the private terms in $SCRUB_TERMS_FILE
     cmds:
