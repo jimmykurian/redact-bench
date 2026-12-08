@@ -30,7 +30,27 @@ function run(program, args) {
   if (result.status !== 0) fail(`${program} ${args[0]} failed with exit ${result.status}.`);
 }
 
+// Trusted publishing needs npm 11.5.1 or later; an older npm publishes without the OIDC
+// token, and the registry answers 404.
+const TRUSTED_PUBLISHING_NPM = [11, 5, 1];
+
+function checkNpm() {
+  const result = spawnSync("npm", ["--version"], { encoding: "utf8" });
+  const found = (result.stdout ?? "").trim();
+  const parts = found.split(".").map(Number);
+  for (const [index, least] of TRUSTED_PUBLISHING_NPM.entries()) {
+    const part = parts[index] ?? Number.NaN;
+    if (part > least) return;
+    if (part !== least) {
+      fail(
+        `npm ${found || "(not found)"} cannot use trusted publishing; it needs ${TRUSTED_PUBLISHING_NPM.join(".")} or later. Run the publish job on Node 24.`,
+      );
+    }
+  }
+}
+
 if (step === "publish") {
+  checkNpm();
   run("npm", ["publish", tarball, "--provenance", "--access", "public"]);
 } else if (step === "attach") {
   if (!tag) fail("give the tag, as in: node scripts/release.mjs attach v0.1.0");

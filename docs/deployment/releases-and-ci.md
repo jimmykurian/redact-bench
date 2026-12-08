@@ -67,7 +67,9 @@ on the page.
 4. Merging the pull request creates the `vX.Y.Z` tag and the GitHub Release. The publish
    job then checks out the tag, runs `task pack`, publishes the tarball to npm through
    trusted publishing with provenance (a short-lived token from GitHub's OIDC token, no
-   stored secret), and attaches the tarball to the release.
+   stored secret), and attaches the tarball to the release. Trusted publishing needs npm
+   11.5.1 or later and Node 22 ships npm 10, so the publish job alone runs on Node 24;
+   `scripts/release.mjs` stops with a message if the npm is older.
 5. Afterwards, check that `npx redact-bench@X.Y.Z version` works from an empty directory
    and that the package page on npm shows provenance.
 
