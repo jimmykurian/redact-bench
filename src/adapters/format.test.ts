@@ -86,16 +86,12 @@ describe("table", () => {
     expect(lines.slice(2)).toEqual(["| A\\|B |", "| two lines |"]);
   });
 
-  it.each([
-    { name: "a backslash before a pipe", text: "a\\|b", cell: "a\\\\\\|b" },
-    { name: "two backslashes before a pipe", text: "a\\\\|b", cell: "a\\\\\\\\\\|b" },
-    { name: "a backslash away from a pipe", text: "C:\\x", cell: "C:\\x" },
-  ])("keeps $name from breaking the cell", ({ text, cell }) => {
+  it("leaves a backslash before a pipe alone, which keeps one cell and a code span right", () => {
     // Act
-    const lines = table(["Value"], [[text]]);
+    const lines = table(["Value"], [["a\\|b"], ["`a\\|b`"], ["C:\\x"]]);
 
     // Assert
-    expect(lines[2]).toBe(`| ${cell} |`);
+    expect(lines.slice(2)).toEqual(["| a\\\\|b |", "| `a\\\\|b` |", "| C:\\x |"]);
   });
 });
 
