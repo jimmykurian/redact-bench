@@ -11,11 +11,11 @@ describes the jobs). 0021 had it then start `ci.yml` by `workflow_dispatch`, so 
 required checks would arrive on that commit.
 
 On release 0.1.3 the dispatched run passed every check, but the pull request stayed
-blocked. Since the repository is public, GitHub creates the pull request's own runs on
-that commit and holds them for approval (`action_required`, under the policy "require
-approval for first-time contributors"). The pull request is judged by those held runs,
-not the dispatched one, so its required checks counted as missing until someone approved
-them.
+blocked. GitHub creates the pull request's own runs on that commit and, because a
+`pull_request` event caused by the workflow token needs approval, holds them
+(`action_required`), whatever the repository's policy for first-time contributors. The
+pull request is judged by those held runs, not the dispatched one, so its required checks
+counted as missing until someone approved them.
 
 ## Decision
 
@@ -42,9 +42,8 @@ says the release workflow starts it.
 
 ## Alternatives
 
-- Lower the approval policy to "first-time contributors who are new to GitHub", so the
-  bot's runs are never held. It would also stop holding runs from forks by new
-  contributors with older accounts, which keep a read-only token and no secrets but can
-  spend the repository's Actions minutes.
+- Lower the approval policy for first-time contributors. It would not help: runs caused
+  by the workflow token are held regardless of that policy, so it would only relax the
+  protection against runs from forks.
 - Keep starting `ci.yml` by `workflow_dispatch`: its runs land on the commit but don't
   count for the pull request, as release 0.1.3 showed.
