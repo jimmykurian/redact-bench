@@ -73,9 +73,11 @@ on the page.
    updates the pull request, so nothing is left to do by hand. `scoreboard` runs
    `task scoreboard` on the release branch with a read-only token, because it runs the
    third-party redactors it measures, and uploads the result. `scoreboard-commit`
-   installs nothing, downloads those files and runs `task release:scoreboard`, which
-   commits any change through the GitHub API, signed by GitHub. Read that commit's diff
-   with the rest of the release pull request.
+   installs nothing, downloads those files outside its checkout and runs
+   `task release:scoreboard`. That copies in only regular files at paths the checkout
+   already tracks as scoreboard output (`README.md` and `docs/scoreboard/`), stops on
+   anything else, and commits any change through the GitHub API, signed by GitHub. Read
+   that commit's diff with the rest of the release pull request.
 4. Merging the pull request creates the `vX.Y.Z` tag and the GitHub Release. The publish
    job then checks out the tag, runs `task pack`, publishes the tarball to npm through
    trusted publishing with provenance (a short-lived token from GitHub's OIDC token, no

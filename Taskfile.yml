@@ -138,7 +138,7 @@ tasks:
       - node scripts/release.mjs attach {{.CLI_ARGS}}
 
   release:scoreboard:
-    desc: Commit the regenerated scoreboard to the release PR's branch (pass the branch after --)
+    desc: Commit the downloaded scoreboard to the release PR's branch (pass the branch and the download directory after --)
     cmds:
       - node scripts/release.mjs scoreboard {{.CLI_ARGS}}
 
