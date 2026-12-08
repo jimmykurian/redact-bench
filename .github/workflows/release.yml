@@ -97,7 +97,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write # the scoreboard commit on the release PR's branch
-      actions: write # starts ci on that branch, since the commit starts no workflow itself
+      actions: write # approves the pull request's runs, which GitHub holds on this commit
     steps:
       # The commit the scoreboard job read, not the branch: if Release Please has moved the
       # branch since, the commit is refused rather than made on top of newer files.

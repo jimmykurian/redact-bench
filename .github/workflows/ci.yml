@@ -6,8 +6,7 @@ on:
   push:
     branches: [main]
   pull_request:
-  # The release workflow starts this on the release pull request's branch after it commits
-  # the scoreboard there: a commit made with the workflow token starts no workflow itself.
+  # On demand, on any branch; the changes job then compares the branch with main.
   workflow_dispatch:
 
 permissions:
