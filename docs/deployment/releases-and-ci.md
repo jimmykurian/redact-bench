@@ -40,7 +40,8 @@ These live in GitHub, not in this tree, so they are written down here.
   merge.
 - **Merge settings:** squash merge only, with the pull request's title as the commit
   title and an empty body; head branches are deleted after a merge; the "Update branch"
-  button is on.
+  button is on. Auto-merge is allowed: "Enable auto-merge" on a pull request squash
+  merges it once the required checks pass and review threads are resolved.
 - **Actions** may create pull requests, which Release Please needs. The default workflow
   token is read-only.
 
