@@ -1,12 +1,15 @@
 # Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-# Dependabot opens security updates only: open-pull-requests-limit 0 turns version updates
-# off, and security updates don't count against it. The package has no runtime
-# dependencies, so nothing here releases a version. A pull request that changes
-# package.json needs its pnpm-lock.yaml from the lock workflow (docs/deployment/).
+# Dependabot opens security updates only. Security updates are on in the repository's
+# settings; version updates are off here (open-pull-requests-limit 0), and security updates
+# don't count against that limit. This file gives security update pull requests a
+# Conventional Commits title and labels. The package has no runtime dependencies, so none
+# of them releases a version.
 version: 2
 updates:
   # The development dependencies and the two optional peers the adapters are tested with.
+  # Dependabot resolves pnpm-lock.yaml on GitHub against the public registry, which is what
+  # decision 0004 asks of a lockfile; the architecture test still checks it.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -18,6 +21,7 @@ updates:
       default-days: 7
     commit-message:
       prefix: build(deps)
+    labels: [dependencies, security]
 
   # The actions the workflows in .github/workflows use.
   - package-ecosystem: github-actions
@@ -31,3 +35,4 @@ updates:
       default-days: 7
     commit-message:
       prefix: ci(deps)
+    labels: [dependencies, security, ci/cd]

@@ -244,7 +244,13 @@ jobs:
   report:
     name: Check table
     needs: [changes, checks, platforms, ci-parity]
-    if: ${{ always() && github.event_name != 'push' }}
+    # A pull request from a fork, or one Dependabot opened, gets a read-only token, which
+    # cannot post the comment.
+    if: >-
+      always() && github.event_name != 'push' &&
+      (github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

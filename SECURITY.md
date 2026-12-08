@@ -72,6 +72,10 @@ unless you'd rather stay anonymous.
   the analyzer URL you give it.
 - **Synthetic data only.** A scrub check and a secret scan run before every commit and in
   CI.
+- **Scanning on GitHub.** CodeQL scans every pull request and `main`. Dependabot reports
+  a vulnerable development dependency or action and opens a pull request with the fix.
+  Secret scanning, with push protection, refuses a push that carries a known kind of
+  secret.
 - **Pinned CI.** Third-party actions are pinned to full commit SHAs, and workflows run
   with `contents: read` unless a job needs more.
 - **Provenance.** Releases are published to npm from `release.yml` through trusted
