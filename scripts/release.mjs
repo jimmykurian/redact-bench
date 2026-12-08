@@ -8,7 +8,9 @@
 //
 // Publishing uses npm trusted publishing: the workflow's OIDC token, no stored secret.
 // Attaching and the scoreboard commit need GH_TOKEN and GITHUB_REPOSITORY. None of these is
-// meant to run on a developer machine.
+// meant to run on a developer machine. The scoreboard step only commits what `task
+// scoreboard` already wrote: that runs third-party redactors, so it runs in another job,
+// without the token.
 
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
