@@ -5,6 +5,13 @@ on `main`: a pull request is squash merged, so its title is the line that appear
 A change that alters what the generator writes says so in its title, with the new
 generator version.
 
+## [0.1.3](https://github.com/jimmykurian/redact-bench/compare/v0.1.2...v0.1.3) (2026-12-08)
+
+
+### Documentation
+
+* say Dependabot covers the npm dependencies, not the SHA-pinned actions ([#81](https://github.com/jimmykurian/redact-bench/issues/81)) ([0dcffc5](https://github.com/jimmykurian/redact-bench/commit/0dcffc5230bccabe76cd00676c3ed66bbb948273))
+
 ## [0.1.2](https://github.com/jimmykurian/redact-bench/compare/v0.1.1...v0.1.2) (2026-12-08)
 
 
