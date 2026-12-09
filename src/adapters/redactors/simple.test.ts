@@ -104,6 +104,26 @@ describe("regex-baseline", () => {
     expect(found).toEqual(finds);
   });
 
+  it("labels each span with the name of its pattern", () => {
+    // Arrange
+    const text =
+      "Email jane.doe@harborlink.net, call (312) 555-0142, SSN 536-48-1297, card 4539 1488 0343 6467, seen 03/14/2024, ZIP 99213.";
+
+    // Act
+    const result = baseline.redact(text);
+
+    // Assert
+    if (result instanceof Promise || !("spans" in result)) throw new Error("Expected spans.");
+    expect(result.spans.map(({ start, end, label }) => [text.slice(start, end), label])).toEqual([
+      ["jane.doe@harborlink.net", "EMAIL"],
+      ["(312) 555-0142", "PHONE"],
+      ["536-48-1297", "SSN"],
+      ["4539 1488 0343 6467", "CARD"],
+      ["03/14/2024", "DATE"],
+      ["99213", "ZIP"],
+    ]);
+  });
+
   it.each([
     { what: "a name", text: "Patient: Jane Doe" },
     { what: "a facility", text: "Lakeshore Family Clinic" },
@@ -126,14 +146,6 @@ describe("regex-baseline", () => {
 
     // Assert
     expect(found).toEqual(["99213"]);
-  });
-
-  it("returns no label", () => {
-    // Act
-    const result = baseline.redact("SSN: 536-48-1297, jane.doe@harborlink.net");
-
-    // Assert
-    expect(JSON.stringify(result)).not.toContain("label");
   });
 
   it("answers the same twice, since its patterns keep no state between calls", () => {

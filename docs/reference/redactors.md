@@ -83,7 +83,7 @@ value that parses as JSON is JSON, otherwise a string). An unknown option exits 
 |---|---|
 | `noop` | Redacts nothing. The floor: recall 0 |
 | `redact-all` | One span over the whole text. The ceiling: recall 1, over-redaction 1 |
-| `regex-baseline` | Six textbook patterns, in this repo: email, US phone, SSN in 3-2-4 groups, card number with a Luhn check, numeric date, ZIP code. No names, no labels, no context. It is the line a real redactor has to beat. Do not use it as one |
+| `regex-baseline` | Six textbook patterns, in this repo: email, US phone, SSN in 3-2-4 groups, card number with a Luhn check, numeric date, ZIP code. No names, no field labels, no context. Each span is labeled with its pattern's name: `EMAIL`, `PHONE`, `SSN`, `CARD`, `DATE` or `ZIP`. It is the line a real redactor has to beat. Do not use it as one |
 | `openredaction` | `@openredaction/core` (optional peer) |
 | `redactpii` | `@redactpii/node` (optional peer) |
 | `presidio` | A running Presidio analyzer, over HTTP |

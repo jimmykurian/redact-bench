@@ -32,32 +32,37 @@ function luhn(digits: string): boolean {
   return sum % 10 === 0;
 }
 
-// Six textbook patterns: no names, no labels, no context.
+// Six textbook patterns: no names, no field labels, no context. Each span is labelled with
+// its pattern's name, which the built-in label map reads (docs/reference/labels.md).
 const PATTERNS: readonly {
+  readonly label: string;
   readonly pattern: RegExp;
   readonly keep?: (match: string) => boolean;
 }[] = [
   // Email address.
-  { pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
+  { label: "EMAIL", pattern: /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g },
   // US phone number, with or without a country code and an area code in parentheses.
   {
+    label: "PHONE",
     pattern:
       /(?<![0-9])(?:\+?1[ .-]?)?(?:\([0-9]{3}\) ?|[0-9]{3}[ .-])[0-9]{3}[ .-][0-9]{4}(?![0-9])/g,
   },
   // Social Security number in 3-2-4 groups.
-  { pattern: /(?<![0-9])[0-9]{3}-[0-9]{2}-[0-9]{4}(?![0-9])/g },
+  { label: "SSN", pattern: /(?<![0-9])[0-9]{3}-[0-9]{2}-[0-9]{4}(?![0-9])/g },
   // Card number: 13 to 19 digits, single spaces or hyphens between them, Luhn-valid.
   {
+    label: "CARD",
     pattern: /(?<![0-9])[0-9](?:[ -]?[0-9]){12,18}(?![0-9])/g,
     keep: (match) => luhn(match.replace(/[ -]/g, "")),
   },
   // Numeric date: 03/14/2024, 3-14-24 or 2024-03-14.
   {
+    label: "DATE",
     pattern:
       /(?<![0-9])(?:[0-9]{1,2}[/-][0-9]{1,2}[/-](?:[0-9]{4}|[0-9]{2})|[0-9]{4}-[0-9]{2}-[0-9]{2})(?![0-9])/g,
   },
   // ZIP code, with or without the four-digit extension.
-  { pattern: /(?<![0-9])[0-9]{5}(?:-[0-9]{4})?(?![0-9])/g },
+  { label: "ZIP", pattern: /(?<![0-9])[0-9]{5}(?:-[0-9]{4})?(?![0-9])/g },
 ];
 
 /**
@@ -70,11 +75,11 @@ export function regexBaseline(version: string): Redactor {
     version,
     offsets: "utf16",
     redact(text) {
-      const spans: { start: number; end: number }[] = [];
-      for (const { pattern, keep } of PATTERNS) {
+      const spans: { start: number; end: number; label: string }[] = [];
+      for (const { label, pattern, keep } of PATTERNS) {
         for (const match of text.matchAll(pattern)) {
           if (keep !== undefined && !keep(match[0])) continue;
-          spans.push({ start: match.index, end: match.index + match[0].length });
+          spans.push({ start: match.index, end: match.index + match[0].length, label });
         }
       }
       return { spans };
