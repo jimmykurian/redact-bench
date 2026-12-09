@@ -11,9 +11,9 @@ digest is on every report:
 
 | Redactor | Version | Options | Recall | 95% interval | Clean | Noisy | Lost to noise | Precision | Over-redaction | Decoys redacted | Errors |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `noop` | 0.1.3 | defaults | 0.0% | 0.0% to 0.1% | 0.0% | 0.0% | none | none | 0.0% | 0 of 3960 | 0 |
-| `redact-all` | 0.1.3 | defaults | 100.0% | 100.0% to 100.0% | 100.0% | 100.0% | 0.0% | 25.3% | 100.0% | 3960 of 3960 | 0 |
-| `regex-baseline` | 0.1.3 | defaults | 25.7% | 24.7% to 26.6% | 30.2% | 21.1% | 30.2% | 87.0% | 1.3% | 672 of 3960 | 0 |
+| `noop` | 0.1.4 | defaults | 0.0% | 0.0% to 0.1% | 0.0% | 0.0% | none | none | 0.0% | 0 of 3960 | 0 |
+| `redact-all` | 0.1.4 | defaults | 100.0% | 100.0% to 100.0% | 100.0% | 100.0% | 0.0% | 25.3% | 100.0% | 3960 of 3960 | 0 |
+| `regex-baseline` | 0.1.4 | defaults | 25.7% | 24.7% to 26.6% | 30.2% | 21.1% | 30.2% | 87.0% | 1.3% | 672 of 3960 | 0 |
 | `openredaction` | 2.0.2 | defaults | 43.8% | 42.8% to 44.9% | 47.2% | 40.5% | 17.4% | 27.1% | 47.4% | 831 of 3960 | 0 |
 | `openredaction` | 2.0.2 | `preset=hipaa` | 37.8% | 36.7% to 38.8% | 40.0% | 35.5% | 15.2% | 25.2% | 46.9% | 716 of 3960 | 0 |
 | `redactpii` | 1.0.19 | defaults | 18.7% | 17.9% to 19.5% | 21.5% | 15.8% | 26.9% | 100.0% | 0.0% | 0 of 3960 | 0 |
