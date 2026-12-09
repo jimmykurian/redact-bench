@@ -1,6 +1,6 @@
 # 0023. Label agreement is reported beside recall, through label maps, and never gated
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-08
 
 ## Context
