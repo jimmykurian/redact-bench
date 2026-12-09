@@ -3,7 +3,7 @@
 Whether a redactor names what it finds: label maps, the label-agreement metric, the report
 fields it adds, and where they appear.
 
-Proposed in [0023](../architecture/decisions/0023-label-agreement-is-reported-beside-recall-and-never-gated.md)
+Decided in [0023](../architecture/decisions/0023-label-agreement-is-reported-beside-recall-and-never-gated.md)
 for [#16](https://github.com/jimmykurian/redact-bench/issues/16). Nothing on this page is
 in a release yet. The pages it touches ([scoring](scoring.md), [reports](reports.md),
 [gate](gate.md), [redactors](redactors.md), [API](api.md)) take its text when the code
