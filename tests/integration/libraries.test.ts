@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { builtinRedactor } from "../../src/adapters/redactors/index.js";
 import { runRedactor } from "../../src/adapters/run-redactor.js";
 import { readCorpus } from "../../src/adapters/storage.js";
+import { BUILTIN_LABEL_MAPS } from "../../src/domain/label-maps.js";
 import { resolveResult } from "../../src/domain/redactor.js";
 import { spanOf } from "../support/builders.js";
 import { cli, fixture } from "../support/cli.js";
@@ -225,5 +226,21 @@ describe("the options of the library adapters", () => {
     // Assert
     expect(plain.redactor.mode).toBe("redacted");
     expect(aggressive).toMatchObject({ errors: 0, redactor: { mode: "redacted" } });
+  });
+});
+
+describe("the openredaction label map", () => {
+  it("lists every type of the pinned library's patterns, and nothing else", async () => {
+    // Arrange
+    const { allPatterns } = (await import("@openredaction/core")) as unknown as {
+      allPatterns: readonly { type: string }[];
+    };
+
+    // Act
+    const library = [...new Set(allPatterns.map(({ type }) => type))].sort();
+    const mapped = [...(BUILTIN_LABEL_MAPS.get("openredaction")?.keys() ?? [])].sort();
+
+    // Assert
+    expect(mapped).toEqual(library);
   });
 });
