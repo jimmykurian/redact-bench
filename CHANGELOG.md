@@ -5,6 +5,14 @@ on `main`: a pull request is squash merged, so its title is the line that appear
 A change that alters what the generator writes says so in its title, with the new
 generator version.
 
+## [0.1.4](https://github.com/jimmykurian/redact-bench/compare/v0.1.3...v0.1.4) (2026-12-09)
+
+
+### Documentation
+
+* accept record 0023, label agreement ([#86](https://github.com/jimmykurian/redact-bench/issues/86)) ([a3219d2](https://github.com/jimmykurian/redact-bench/commit/a3219d24d60d45deb60cf9a452f92409bb4d81dc))
+* propose label maps and label agreement (record 0023) ([#84](https://github.com/jimmykurian/redact-bench/issues/84)) ([329ead9](https://github.com/jimmykurian/redact-bench/commit/329ead995d106e5ecd09fa5e767809999373cdfe))
+
 ## [0.1.3](https://github.com/jimmykurian/redact-bench/compare/v0.1.2...v0.1.3) (2026-12-08)
 
 
