@@ -47,26 +47,80 @@ otherwise `builtin` when a built-in map applied, otherwise `none`.
 A config map whose value names a type that no entity of the corpus has exits 2. The
 message names the label and the type and lists the corpus's types, as `--types` does
 ([0007](../architecture/decisions/0007-score-refuses-a-type-the-corpus-does-not-have.md)).
-A built-in map is written for `us-medical`, and its types that a corpus lacks are
-ignored.
+A built-in map is written for `us-medical`. On a corpus that lacks every type an entry
+names, that entry is left out, so the label is unknown there and named in the note on
+the terminal. An entry that maps to `[]` stays known.
 
 ### The built-in maps
 
 Every built-in map lists every label its library can return, from the library's source at
-the version the adapter is written against. A label for something that is not a corpus
-type maps to `[]`. An entry maps to more than one type only when the library's own
-documentation gives the label that range. The maps are added by
-[#55](https://github.com/jimmykurian/redact-bench/issues/55) and listed on this page in
-that pull request.
+the version the adapter is written against. An entry maps to more than one type only when
+the library's own documentation gives the label that range. Three rules decide the rest:
 
-- `openredaction`: a map of its detection `type` values.
-- `presidio`: a map of the analyzer's predefined `entity_type` values.
-- `regex-baseline`: starts labelling its spans with its pattern names, `EMAIL`, `PHONE`,
-  `SSN`, `CARD`, `DATE` and `ZIP`. Its map is `EMAIL` to `EMAIL`, `PHONE` to `PHONE`,
-  `SSN` to `US_SSN`, `CARD` to `CREDIT_CARD`, `DATE` to `DATE_OF_BIRTH` and `ZIP` to
-  `ZIP_CODE`. Its spans and recall do not change.
-- `noop`, `redact-all` and `redactpii` give no labels and have no map. `redactpii`
-  answers in `redacted` mode, so every entity it finds is unlabeled.
+- A label means what its library says it is. A country in the label does not matter:
+  `PHONE_UK` is a phone number and `POSTCODE_UK` is a ZIP code.
+- A broader label means every corpus type inside it. A date (`DATE`, `DATE_TIME`) means
+  `DATE_OF_BIRTH`, the corpus's only date type.
+- Another kind of identifier is not the type, whatever its shape. A bank account
+  (`BANK_ACCOUNT_UK`, `US_BANK_NUMBER`) is not a patient's account number, another
+  country's Medicare number is not an MBI, and an NPI belongs to a provider. Such a label
+  maps to `[]`, and an entity it lands on is `wrong`.
+
+`openredaction`, against `@openredaction/core` 2.0.2: the 575 types of its `allPatterns`,
+which are the only labels `detect` gives under the options the adapter allows. A test
+checks this list against the pinned library.
+
+| Label | Types |
+|---|---|
+| `NAME` | `PERSON` |
+| `DATE_OF_BIRTH`, `DATE` | `DATE_OF_BIRTH` |
+| `ADDRESS_STREET`, `ADDRESS_PO_BOX` | `STREET_ADDRESS` |
+| `ZIP_CODE_US`, `POSTCODE_UK` | `ZIP_CODE` |
+| `PHONE_US`, `PHONE_UK`, `PHONE_UK_MOBILE`, `PHONE_INTERNATIONAL`, `PHONE_LINE_NUMBER` | `PHONE` |
+| `EMAIL` | `EMAIL` |
+| `SSN` | `US_SSN` |
+| `CREDIT_CARD` | `CREDIT_CARD` |
+| `MEDICAL_RECORD_NUMBER`, `PATIENT_ID` | `MRN` |
+| `HOSPITAL_ACCOUNT` | `ACCOUNT_NUMBER` |
+| `HEALTH_PLAN_NUMBER` ("health plan beneficiary/member numbers") | `MEMBER_ID`, `MEDICARE_MBI` |
+| `POLICY_HOLDER_ID` | `MEMBER_ID` |
+| the other 555 | none: `[]` |
+
+No `openredaction` label means `CITY`.
+
+`presidio`, against the analyzer 2.2.362: the 63 entities of its predefined recognizers,
+enabled or not, and the ones its spaCy labels become (`supported_entities.md` and
+`conf/default.yaml` at that tag).
+
+| Label | Types |
+|---|---|
+| `PERSON` | `PERSON` |
+| `LOCATION` (cities, and through spaCy's `FAC`, buildings and roads) | `CITY`, `STREET_ADDRESS` |
+| `DATE_TIME` | `DATE_OF_BIRTH` |
+| `UK_POSTCODE` | `ZIP_CODE` |
+| `PHONE_NUMBER` | `PHONE` |
+| `EMAIL_ADDRESS` | `EMAIL` |
+| `US_SSN` | `US_SSN` |
+| `CREDIT_CARD` | `CREDIT_CARD` |
+| `US_MBI` | `MEDICARE_MBI` |
+| the other 54 | none: `[]` |
+
+No `presidio` label means `MRN`, `ACCOUNT_NUMBER` or `MEMBER_ID`.
+
+`regex-baseline` labels each span with its pattern's name. Its spans and recall are the
+same as before.
+
+| Label | Types |
+|---|---|
+| `EMAIL` | `EMAIL` |
+| `PHONE` | `PHONE` |
+| `SSN` | `US_SSN` |
+| `CARD` | `CREDIT_CARD` |
+| `DATE` | `DATE_OF_BIRTH` |
+| `ZIP` | `ZIP_CODE` |
+
+`noop`, `redact-all` and `redactpii` give no labels and have no map. `redactpii` answers
+in `redacted` mode, so every entity it finds is unlabeled.
 
 ## Per entity
 
