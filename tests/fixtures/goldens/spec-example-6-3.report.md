@@ -13,14 +13,17 @@ Redactor `my-redactor` 0.3.1 on `corpus-spec-example`
 | Over-redaction | 29.6% of other text |
 | Decoys redacted | 1 of 2 |
 | Errors | 0 |
+| Label agreement | none (0 of 0 found entities with a known label; no map) |
+| Found with no known label | 2 |
+| Spans with an unknown label | 3 |
 
 ### By type
 
-| Type | Entities | Recall | 95% interval | Partial | Missed |
-| --- | --- | --- | --- | --- | --- |
-| CREDIT_CARD | 1 | 0.0% | 0.0% to 79.4% | 0 | 1 |
-| PERSON | 1 | 100.0% | 20.7% to 100.0% | 0 | 0 |
-| US_SSN | 1 | 0.0% | 0.0% to 79.4% | 1 | 0 |
+| Type | Entities | Recall | 95% interval | Partial | Missed | Label agreement |
+| --- | --- | --- | --- | --- | --- | --- |
+| CREDIT_CARD | 1 | 0.0% | 0.0% to 79.4% | 0 | 1 | none (0 of 0) |
+| PERSON | 1 | 100.0% | 20.7% to 100.0% | 0 | 0 | none (0 of 0) |
+| US_SSN | 1 | 0.0% | 0.0% to 79.4% | 1 | 0 | none (0 of 0) |
 
 ### By noise
 

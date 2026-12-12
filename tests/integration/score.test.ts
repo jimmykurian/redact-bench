@@ -26,57 +26,100 @@ const GATED = [
   fixture("runs/handmade-mixed"),
 ];
 
+// The spans of the scoring example carry the labels of docs/reference/labels.md, which no map knows
+// unless the config gives one.
+const NO_MAP_NOTE =
+  'note: 3 spans have labels the label map does not know: NAME (1), SSN (1), ZIP (1). Map them under "labels" in the config to count them.\n';
+const CONFIG_MAP_NOTE =
+  'note: 1 span has a label the label map does not know: ZIP (1). Map it under "labels" in the config to count it.\n';
+
 const temp = mkdtempSync(join(tmpdir(), "redact-bench-score-"));
 afterAll(() => rmSync(temp, { recursive: true, force: true }));
 
 describe("score, against the goldens", () => {
   it.each([
-    { golden: "spec-example-6-3.report.json", args: [...SPEC, "--format", "json"], code: 0 },
-    { golden: "spec-example-6-3.report.txt", args: SPEC, code: 0 },
+    {
+      golden: "spec-example-6-3.report.json",
+      args: [...SPEC, "--format", "json"],
+      code: 0,
+      stderr: NO_MAP_NOTE,
+    },
+    { golden: "spec-example-6-3.report.txt", args: SPEC, code: 0, stderr: NO_MAP_NOTE },
     {
       golden: "spec-example-6-3.min-recall.report.json",
       args: [...SPEC, "--format", "json", "--min-recall", "0.5"],
       code: 1,
+      stderr: NO_MAP_NOTE,
     },
     {
       golden: "spec-example-6-3.min-recall.report.txt",
       args: [...SPEC, "--format", "text", "--min-recall", "0.5", "--min-precision", "0.75"],
       code: 1,
+      stderr: NO_MAP_NOTE,
     },
-    { golden: "handmade-mixed.report.json", args: [...MIXED, "--format", "json"], code: 1 },
-    { golden: "handmade-mixed.report.txt", args: MIXED, code: 1 },
+    {
+      golden: "handmade-mixed.report.json",
+      args: [...MIXED, "--format", "json"],
+      code: 1,
+      stderr: NO_MAP_NOTE,
+    },
+    { golden: "handmade-mixed.report.txt", args: MIXED, code: 1, stderr: NO_MAP_NOTE },
     {
       golden: "handmade-mixed.types.report.json",
       args: [...MIXED, "--format", "json", "--types", "US_SSN,PERSON", "--max-errors", "1"],
       code: 0,
+      stderr: NO_MAP_NOTE,
     },
     {
       golden: "handmade-all.report.json",
       args: [...ALL, "--format", "json", "--min-recall", "1", "--min-precision", "1"],
       code: 0,
+      stderr: "",
     },
-    { golden: "handmade-all.report.txt", args: [...ALL, "--min-recall", "1"], code: 0 },
-    { golden: "spec-example-6-3.report.md", args: [...SPEC, "--format", "markdown"], code: 0 },
+    { golden: "handmade-all.report.txt", args: [...ALL, "--min-recall", "1"], code: 0, stderr: "" },
+    {
+      golden: "spec-example-6-3.report.md",
+      args: [...SPEC, "--format", "markdown"],
+      code: 0,
+      stderr: NO_MAP_NOTE,
+    },
     {
       golden: "spec-example-6-3.min-recall.report.md",
       args: [...SPEC, "--format", "markdown", "--min-recall", "0.5", "--min-precision", "0.75"],
       code: 1,
+      stderr: NO_MAP_NOTE,
     },
-    { golden: "handmade-mixed.report.md", args: [...MIXED, "--format", "markdown"], code: 1 },
+    {
+      golden: "handmade-mixed.report.md",
+      args: [...MIXED, "--format", "markdown"],
+      code: 1,
+      stderr: NO_MAP_NOTE,
+    },
     {
       golden: "handmade-all.report.md",
       args: [...ALL, "--format", "markdown", "--min-recall", "1"],
       code: 0,
+      stderr: "",
     },
-    { golden: "handmade-mixed.gate.report.json", args: [...GATED, "--format", "json"], code: 1 },
-    { golden: "handmade-mixed.gate.report.txt", args: GATED, code: 1 },
-    { golden: "handmade-mixed.gate.report.md", args: [...GATED, "--format", "markdown"], code: 1 },
-  ])("writes $golden and exits $code", async ({ golden, args, code }) => {
+    {
+      golden: "handmade-mixed.gate.report.json",
+      args: [...GATED, "--format", "json"],
+      code: 1,
+      stderr: CONFIG_MAP_NOTE,
+    },
+    { golden: "handmade-mixed.gate.report.txt", args: GATED, code: 1, stderr: CONFIG_MAP_NOTE },
+    {
+      golden: "handmade-mixed.gate.report.md",
+      args: [...GATED, "--format", "markdown"],
+      code: 1,
+      stderr: CONFIG_MAP_NOTE,
+    },
+  ])("writes $golden and exits $code", async ({ golden, args, code, stderr }) => {
     // Act
     const result = await cli(["score", ...args]);
 
     // Assert
-    expect(result.stderr).toBe("");
+    expect(result.stderr).toBe(stderr);
     expect(result.code).toBe(code);
     expect(result.stdout).not.toContain("\r");
     await expect(result.stdout).toMatchFileSnapshot(fixture(`goldens/${golden}`));

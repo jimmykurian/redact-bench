@@ -176,7 +176,7 @@ describe("the config file", () => {
     {
       name: "text that is not JSON",
       config: "{ corpus: us-medical-v1 }",
-      says: /is not JSON; write it as a JSON object with the keys corpus, redactor, out, scope, gate\.\n$/,
+      says: /is not JSON; write it as a JSON object with the keys corpus, redactor, out, scope, gate, labels\.\n$/,
     },
     {
       name: "a threshold for a type that is not in scope",
@@ -244,6 +244,10 @@ describe("the config file", () => {
 });
 
 describe("the baseline ratchet", () => {
+  // The mixed run labels spans as docs/reference/labels.md does, and no map knows those labels.
+  const unknownLabels =
+    'note: 3 spans have labels the label map does not know: NAME (1), SSN (1), ZIP (1). Map them under "labels" in the config to count them.\n';
+
   it("records, notes an improvement, refuses a regression, and gives way to --allow-regression", async () => {
     // Arrange
     const baseline = place("baseline.json");
@@ -308,7 +312,7 @@ describe("the baseline ratchet", () => {
     await expect(first).toMatchFileSnapshot(fixture("goldens/handmade-mixed.baseline.json"));
     // Assert 2
     expect(same.code).toBe(0);
-    expect(same.stderr).toBe("");
+    expect(same.stderr).toBe(unknownLabels);
     // Assert 3
     expect(better.code).toBe(0);
     expect(better.stdout).toMatch(/^verdict: PASS\n/);
@@ -328,7 +332,7 @@ describe("the baseline ratchet", () => {
     expect(locked.stdout).toContain("recall: 100.00%\n");
     // Assert 4
     expect(worse.code).toBe(1);
-    expect(worse.stderr).toBe("");
+    expect(worse.stderr).toBe(unknownLabels);
     expect(worse.stdout).toContain(
       [
         "gate: FAIL",

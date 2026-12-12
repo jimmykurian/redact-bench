@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "corpus": {
     "name": "corpus-handmade",
     "digest": "sha256:6de14b7a90e56e3631a6a3971ef343db06c40678e999957a8efdc51ed0109913",
@@ -75,6 +75,13 @@
           ],
           "charRecall": 0
         }
+      },
+      "labels": {
+        "found": 2,
+        "right": 0,
+        "wrong": 0,
+        "unlabeled": 2,
+        "agreement": null
       }
     },
     "US_SSN": {
@@ -110,6 +117,13 @@
           "recallInterval": null,
           "charRecall": null
         }
+      },
+      "labels": {
+        "found": 3,
+        "right": 0,
+        "wrong": 0,
+        "unlabeled": 3,
+        "agreement": null
       }
     }
   },
@@ -243,6 +257,15 @@
     "cleanRedacted": 2,
     "lost": 1,
     "lostRate": 0.5
+  },
+  "labels": {
+    "map": "none",
+    "found": 5,
+    "right": 0,
+    "wrong": 0,
+    "unlabeled": 5,
+    "agreement": null,
+    "unknownSpans": 3
   },
   "gate": {
     "passed": true,

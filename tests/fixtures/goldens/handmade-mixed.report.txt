@@ -13,10 +13,14 @@ precision: 80.3%
 over-redaction: 14.8% of other text
 decoys redacted: 2 of 6
 errors: 1
-type CREDIT_CARD: entities 2; recall 50.0%; 95% interval 9.5% to 90.6%; partial 0; missed 1
-type PERSON: entities 4; recall 50.0%; 95% interval 15.0% to 85.0%; partial 0; missed 2
-type PHONE: entities 1; recall 0.0%; 95% interval 0.0% to 79.4%; partial 0; missed 1
-type US_SSN: entities 4; recall 50.0%; 95% interval 15.0% to 85.0%; partial 1; missed 1
+label map: none
+label agreement: none (0 of 0 found entities with a known label)
+found with no known label: 6
+spans with an unknown label: 3
+type CREDIT_CARD: entities 2; recall 50.0%; 95% interval 9.5% to 90.6%; partial 0; missed 1; label agreement none (0 of 0)
+type PERSON: entities 4; recall 50.0%; 95% interval 15.0% to 85.0%; partial 0; missed 2; label agreement none (0 of 0)
+type PHONE: entities 1; recall 0.0%; 95% interval 0.0% to 79.4%; partial 0; missed 1; label agreement none (0 of 0)
+type US_SSN: entities 4; recall 50.0%; 95% interval 15.0% to 85.0%; partial 1; missed 1; label agreement none (0 of 0)
 noise none: entities 1; recall 100.0%; caught when clean 1 of 1; lost to noise 0 (0.0%)
 noise confusable: entities 0; recall none; caught when clean 0 of 0; lost to noise 0 (none)
 noise label-split: entities 0; recall none; caught when clean 0 of 0; lost to noise 0 (none)
