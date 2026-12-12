@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanEnvironment, run } from "../support/action.js";
-import { type FakeApi, fakeGitHubApi, PULL, REPO } from "../support/github-api.js";
+import { ACTIONS, type FakeApi, fakeGitHubApi, PERSON, PULL, REPO } from "../support/github-api.js";
 
 // The action's comment step, scripts/action-comment.mjs, against a stand-in for the GitHub
 // API (docs/reference/action.md, "The comment").
@@ -26,8 +26,11 @@ describe("the action's comment step", () => {
   });
   afterEach(() => api.close());
 
-  /** Runs the step for a pull_request event on HEAD, with `env` over the defaults. */
-  async function comment(env: Record<string, string> = {}) {
+  /**
+   * Runs the step for a pull_request event on HEAD, with `env` over the defaults and
+   * `node` as Node's own arguments.
+   */
+  async function comment(env: Record<string, string> = {}, node: string[] = []) {
     const dir = mkdtempSync(join(work, "run-"));
     const event = join(dir, "event.json");
     const markdown = join(dir, "summary.md");
@@ -35,11 +38,13 @@ describe("the action's comment step", () => {
     writeFileSync(event, JSON.stringify({ pull_request: { number: PULL, head: { sha: HEAD } } }));
     writeFileSync(markdown, MARKDOWN);
     writeFileSync(output, "");
-    const result = await run(process.execPath, [join(root, "scripts", "action-comment.mjs")], {
+    const script = join(root, "scripts", "action-comment.mjs");
+    const result = await run(process.execPath, [...node, script], {
       cwd: dir,
       env: {
         ...cleanEnvironment(),
         GITHUB_API_URL: api.url,
+        GITHUB_GRAPHQL_URL: api.graphqlUrl,
         GITHUB_EVENT_NAME: "pull_request",
         GITHUB_EVENT_PATH: event,
         GITHUB_OUTPUT: output,
@@ -54,7 +59,8 @@ describe("the action's comment step", () => {
     return { ...result, output: readFileSync(output, "utf8") };
   }
 
-  const writes = () => api.requests.filter((request) => request.method !== "GET");
+  const writes = () =>
+    api.requests.filter((request) => request.method !== "GET" && request.path !== "/graphql");
 
   it("writes the first comment: the marker on its own first line, then the markdown", async () => {
     // Act
@@ -74,7 +80,7 @@ describe("the action's comment step", () => {
   it("edits its comment in place on a later run, and writes no other", async () => {
     // Arrange
     api.add("a reviewer's comment");
-    const own = api.add(`${MARKER}\nan earlier report\n`);
+    const own = api.add(`${MARKER}\nan earlier report\n`, ACTIONS);
 
     // Act
     const result = await comment();
@@ -94,7 +100,7 @@ describe("the action's comment step", () => {
   it("finds its comment on a later page of comments", async () => {
     // Arrange
     for (let index = 0; index < 100; index += 1) api.add(`comment ${index}`);
-    const own = api.add(`${MARKER}\nan earlier report\n`);
+    const own = api.add(`${MARKER}\nan earlier report\n`, ACTIONS);
 
     // Act
     await comment();
@@ -115,6 +121,38 @@ describe("the action's comment step", () => {
     expect(writes().map((request) => request.method)).toEqual(["POST"]);
     expect(other.body).toBe("<!-- redact-bench:second-config -->\nanother job's report\n");
     expect(api.comments).toHaveLength(2);
+  });
+
+  it("never edits a comment someone else wrote, even one that starts with the marker", async () => {
+    // Arrange: a person's comment, and one whose author's account was deleted.
+    const person = api.add(`${MARKER}\na person's own notes\n`, PERSON);
+    const ghost = api.add(`${MARKER}\nan old report\n`, null);
+
+    // Act
+    const result = await comment();
+
+    // Assert
+    expect(writes().map((request) => [request.method, request.path])).toEqual([
+      ["POST", `/repos/${REPO}/issues/${PULL}/comments`],
+    ]);
+    expect(person.body).toBe(`${MARKER}\na person's own notes\n`);
+    expect(ghost.body).toBe(`${MARKER}\nan old report\n`);
+    expect(result.stdout).not.toContain("::warning");
+  });
+
+  it("finds the comments of a token that is a person's, not the job's", async () => {
+    // Arrange
+    api.viewer = "example-user";
+    api.add(`${MARKER}\nthe job token's report\n`, ACTIONS);
+    const own = api.add(`${MARKER}\nan earlier report\n`, "example-user");
+
+    // Act
+    await comment();
+
+    // Assert
+    expect(writes().map((request) => [request.method, request.path])).toEqual([
+      ["PATCH", `/repos/${REPO}/issues/comments/${own.id}`],
+    ]);
   });
 
   it("takes the marker only on a comment's first line", async () => {
@@ -146,8 +184,8 @@ describe("the action's comment step", () => {
 
   it("edits the oldest of two marked comments and names the other in a warning", async () => {
     // Arrange
-    const oldest = api.add(`${MARKER}\nfirst\n`);
-    const second = api.add(`${MARKER}\nsecond\n`);
+    const oldest = api.add(`${MARKER}\nfirst\n`, ACTIONS);
+    const second = api.add(`${MARKER}\nsecond\n`, ACTIONS);
 
     // Act
     const result = await comment();
@@ -192,6 +230,26 @@ describe("the action's comment step", () => {
     expect(result.stdout).toMatch(
       /^::warning title=redact-bench::The comment was not written: .+\. The job summary has the report\.\n$/,
     );
+  });
+
+  it("warns and exits 0 when an answer never ends, once the deadline passes", async () => {
+    // Arrange: the answer starts and stops; the deadline is cut to 200 ms for the test.
+    api.stall = true;
+    const short =
+      "const timeout = AbortSignal.timeout.bind(AbortSignal); AbortSignal.timeout = () => timeout(200);";
+
+    // Act
+    const result = await comment({}, [
+      "--import",
+      `data:text/javascript,${encodeURIComponent(short)}`,
+    ]);
+
+    // Assert
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe(
+      `::warning title=redact-bench::The comment was not written: GET /repos/${REPO}/pulls/${PULL} did not answer within 30 seconds. The job summary has the report.\n`,
+    );
+    expect(writes()).toEqual([]);
   });
 
   it.each([

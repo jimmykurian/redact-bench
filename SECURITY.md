@@ -48,7 +48,8 @@ unless you'd rather stay anonymous.
   line. Only `explain` prints text, and only to the terminal
 - A network request other than the `presidio` adapter calling the URL it was given, or
   the GitHub Action posting its comment to the GitHub API
-- The GitHub Action's comment holding anything but the markdown report
+- The GitHub Action's comment holding anything but the markdown report, or the action
+  editing a comment its token's account did not write
 - A corpus, config, run or baseline file that makes redact-bench run code, write outside
   the directory it was told to write to, or hang or use unbounded memory
 - A redactor being handed a credential or an environment secret by redact-bench

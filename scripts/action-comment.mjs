@@ -2,8 +2,9 @@
 
 // The comment step of the GitHub Action (action.yml, docs/reference/action.md). Writes the
 // markdown the bench step wrote (MARKDOWN) to one pull request comment, found by a marker
-// on its first line, through the GitHub REST API at GITHUB_API_URL with TOKEN. It creates
-// the comment on the first run and edits it on every later one.
+// on its first line among the comments TOKEN's own identity wrote. It reads the comments
+// through the GraphQL API at GITHUB_GRAPHQL_URL and writes through the REST API at
+// GITHUB_API_URL. It creates the comment on the first run and edits it on every later one.
 //
 // It always exits 0: a comment that cannot be written is a warning in the log, never the
 // reason a step fails. It never prints the comment's body.
@@ -19,6 +20,9 @@ function warn(message) {
   console.log(`::warning title=redact-bench::${message}`);
 }
 
+/** The seconds one API call may take, its answer's body included. */
+const DEADLINE_SECONDS = 30;
+
 /** A failed API call: its status and GitHub's message, which hold no report text. */
 class ApiError extends Error {
   constructor(method, path, status, message) {
@@ -27,34 +31,78 @@ class ApiError extends Error {
   }
 }
 
-async function api(method, path, body) {
-  const response = await fetch(`${input("GITHUB_API_URL") || "https://api.github.com"}${path}`, {
-    method,
-    headers: {
-      accept: "application/vnd.github+json",
-      authorization: `Bearer ${input("TOKEN")}`,
-      "user-agent": "redact-bench-action",
-      "x-github-api-version": "2022-11-28",
-      ...(body === undefined ? {} : { "content-type": "application/json" }),
-    },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await response.text();
-  const json = text === "" ? undefined : JSON.parse(text);
-  if (!response.ok) throw new ApiError(method, path, response.status, json?.message);
-  return json;
+/** One call to `url`, shown in messages as `method path`. Gives up after the deadline. */
+async function call(url, method, path, body) {
+  try {
+    const response = await fetch(url, {
+      method,
+      headers: {
+        accept: "application/vnd.github+json",
+        authorization: `Bearer ${input("TOKEN")}`,
+        "user-agent": "redact-bench-action",
+        "x-github-api-version": "2022-11-28",
+        ...(body === undefined ? {} : { "content-type": "application/json" }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      // The signal covers reading the body too, so an answer that never ends still ends.
+      signal: AbortSignal.timeout(DEADLINE_SECONDS * 1000),
+    });
+    const text = await response.text();
+    const json = text === "" ? undefined : JSON.parse(text);
+    if (!response.ok) throw new ApiError(method, path, response.status, json?.message);
+    return json;
+  } catch (error) {
+    if (error?.name !== "TimeoutError") throw error;
+    throw new Error(`${method} ${path} did not answer within ${DEADLINE_SECONDS} seconds`);
+  }
 }
 
-/** Every comment on the pull request, oldest first, page by page. */
-async function commentsOn(repo, number) {
-  const comments = [];
-  for (let page = 1; ; page += 1) {
-    const batch = await api(
-      "GET",
-      `/repos/${repo}/issues/${number}/comments?per_page=100&page=${page}`,
+/** A call to the REST API. */
+function api(method, path, body) {
+  const base = input("GITHUB_API_URL") || "https://api.github.com";
+  return call(`${base}${path}`, method, path, body);
+}
+
+const COMMENTS = `query ($owner: String!, $name: String!, $number: Int!, $after: String) {
+  viewer { login }
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      comments(first: 100, after: $after) {
+        nodes { fullDatabaseId body url author { login } }
+        pageInfo { hasNextPage endCursor }
+      }
+    }
+  }
+}`;
+
+/** A bot's login is `name[bot]` in some answers and `name` in others. */
+function login(name) {
+  return name.replace(/\[bot\]$/, "");
+}
+
+/**
+ * The comments on the pull request that the token's own identity wrote, oldest first,
+ * page by page. Someone else's comment is never one of them, whatever its first line.
+ */
+async function ownCommentsOn(repo, number) {
+  const [owner, name] = repo.split("/");
+  const url = input("GITHUB_GRAPHQL_URL") || "https://api.github.com/graphql";
+  const own = [];
+  for (let after = null; ; ) {
+    const answer = await call(url, "POST", "/graphql", {
+      query: COMMENTS,
+      variables: { owner, name, number, after },
+    });
+    if (answer?.errors?.length) {
+      throw new Error(`the GraphQL query for the comments failed: ${answer.errors[0].message}`);
+    }
+    const viewer = login(answer.data.viewer.login);
+    const { nodes, pageInfo } = answer.data.repository.pullRequest.comments;
+    own.push(
+      ...nodes.filter((node) => node.author !== null && login(node.author.login) === viewer),
     );
-    comments.push(...batch);
-    if (batch.length < 100) return comments;
+    if (!pageInfo.hasNextPage) return own;
+    after = pageInfo.endCursor;
   }
 }
 
@@ -89,17 +137,17 @@ async function main() {
     return;
   }
 
-  const marked = (await commentsOn(repo, pull.number)).filter(
-    (comment) => (comment.body ?? "").split("\n", 1)[0].trim() === marker,
+  const marked = (await ownCommentsOn(repo, pull.number)).filter(
+    (comment) => comment.body.split("\n", 1)[0].trim() === marker,
   );
   const [oldest, ...others] = marked;
   const written = oldest
-    ? await api("PATCH", `/repos/${repo}/issues/comments/${oldest.id}`, { body })
+    ? await api("PATCH", `/repos/${repo}/issues/comments/${oldest.fullDatabaseId}`, { body })
     : await api("POST", `/repos/${repo}/issues/${pull.number}/comments`, { body });
   console.log(`${oldest ? "Edited" : "Wrote"} the comment: ${written.html_url}`);
   if (others.length > 0) {
     warn(
-      `${others.length} more ${others.length === 1 ? "comment carries" : "comments carry"} the marker ${marker}, from runs that overlapped: ${others.map((comment) => comment.html_url).join(", ")}. The action edits the oldest; delete the others.`,
+      `${others.length} more ${others.length === 1 ? "comment carries" : "comments carry"} the marker ${marker}, from runs that overlapped: ${others.map((comment) => comment.url).join(", ")}. The action edits the oldest; delete the others.`,
     );
   }
   appendFileSync(input("GITHUB_OUTPUT"), `comment-url=${written.html_url}\n`);

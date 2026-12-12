@@ -189,6 +189,7 @@ describe.skipIf(process.platform === "win32")("the GitHub Action", () => {
     writeFileSync(event, JSON.stringify({ pull_request: { number: PULL, head: { sha: head } } }));
     const github = {
       GITHUB_API_URL: api.url,
+      GITHUB_GRAPHQL_URL: api.graphqlUrl,
       GITHUB_EVENT_NAME: "pull_request",
       GITHUB_EVENT_PATH: event,
       GITHUB_REPOSITORY: REPO,

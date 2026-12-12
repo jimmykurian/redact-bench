@@ -3,17 +3,24 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 
-// A stand-in for the few GitHub REST API routes the action's comment step calls: one pull
-// request's head, its comments (paged), creating a comment and editing one. It records
-// every request so a test can say which calls were made.
+// A stand-in for the few GitHub API calls the action's comment step makes: one pull
+// request's head (REST), its comments with their authors and the token's own login
+// (GraphQL, paged), creating a comment and editing one (REST). It records every request so
+// a test can say which calls were made.
 
 export const REPO = "example-owner/example-repo";
 export const PULL = 7;
+/** The login GraphQL gives as a comment's author when the job's token wrote it. */
+export const ACTIONS = "github-actions";
+/** The author of a comment a person wrote. */
+export const PERSON = "a-reviewer";
 
 export interface FakeComment {
   readonly id: number;
   body: string;
   readonly html_url: string;
+  /** The author's login as GraphQL gives it; null for a deleted account. */
+  readonly author: string | null;
 }
 
 export interface FakeRequest {
@@ -26,15 +33,34 @@ export interface FakeRequest {
 export interface FakeApi {
   /** The URL to give as GITHUB_API_URL. */
   readonly url: string;
+  /** The URL to give as GITHUB_GRAPHQL_URL. */
+  readonly graphqlUrl: string;
   readonly comments: FakeComment[];
   readonly requests: FakeRequest[];
   /** The pull request's head commit, as the API reports it now. */
   head: string;
   /** When false, creating or editing a comment answers 403, as for a fork's token. */
   canWrite: boolean;
-  /** Adds a comment as if someone had written it before the run, and returns it. */
-  add(body: string): FakeComment;
+  /**
+   * The token's own login, as GraphQL's viewer gives it. For the job's token that is
+   * `github-actions[bot]`, while its comments' author is `github-actions`.
+   */
+  viewer: string;
+  /** When true, the head of the pull request answers with a body that never ends. */
+  stall: boolean;
+  /** Adds a comment as if `author` had written it before the run, and returns it. */
+  add(body: string, author?: string | null): FakeComment;
   close(): Promise<void>;
+}
+
+interface GraphQlRequest {
+  readonly query: string;
+  readonly variables: {
+    readonly owner: string;
+    readonly name: string;
+    readonly number: number;
+    readonly after: string | null;
+  };
 }
 
 function send(response: ServerResponse, status: number, body: unknown): void {
@@ -53,16 +79,20 @@ export async function fakeGitHubApi(head: string): Promise<FakeApi> {
   let nextId = 1000;
   const api = {
     url: "",
+    graphqlUrl: "",
     comments: [] as FakeComment[],
     requests: [] as FakeRequest[],
     head,
     canWrite: true,
-    add(body: string): FakeComment {
+    viewer: `${ACTIONS}[bot]`,
+    stall: false,
+    add(body: string, author: string | null = PERSON): FakeComment {
       nextId += 1;
       const comment = {
         id: nextId,
         body,
         html_url: `https://github.example/${REPO}/pull/${PULL}#issuecomment-${nextId}`,
+        author,
       };
       api.comments.push(comment);
       return comment;
@@ -79,18 +109,21 @@ export async function fakeGitHubApi(head: string): Promise<FakeApi> {
       body,
     });
     const base = `/repos/${REPO}`;
-    if (request.method === "GET" && url.pathname === `${base}/pulls/${PULL}`) {
+    if (request.method === "GET" && url.pathname === `${base}/pulls/${PULL}` && api.stall) {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.write("{");
+    } else if (request.method === "GET" && url.pathname === `${base}/pulls/${PULL}`) {
       send(response, 200, { number: PULL, head: { sha: api.head } });
-    } else if (request.method === "GET" && url.pathname === `${base}/issues/${PULL}/comments`) {
-      const size = Number(url.searchParams.get("per_page") ?? "30");
-      const page = Number(url.searchParams.get("page") ?? "1");
-      send(response, 200, api.comments.slice((page - 1) * size, page * size));
+    } else if (request.method === "POST" && url.pathname === "/graphql") {
+      send(response, 200, comments(body as GraphQlRequest));
     } else if (
       request.method === "POST" &&
       url.pathname === `${base}/issues/${PULL}/comments` &&
       api.canWrite
     ) {
-      send(response, 201, api.add((body as { body: string }).body));
+      const own = api.viewer.replace(/\[bot\]$/, "");
+      const comment = api.add((body as { body: string }).body, own);
+      send(response, 201, { id: comment.id, body: comment.body, html_url: comment.html_url });
     } else if (request.method === "PATCH" && url.pathname.startsWith(`${base}/issues/comments/`)) {
       const id = Number(url.pathname.split("/").pop());
       const comment = api.comments.find((each) => each.id === id);
@@ -101,15 +134,56 @@ export async function fakeGitHubApi(head: string): Promise<FakeApi> {
         return;
       }
       comment.body = (body as { body: string }).body;
-      send(response, 200, comment);
+      send(response, 200, { id: comment.id, body: comment.body, html_url: comment.html_url });
     } else if (!api.canWrite && request.method === "POST") {
       send(response, 403, { message: "Resource not accessible by integration" });
     } else {
       send(response, 404, { message: "Not Found" });
     }
   });
+  /** One page of the comments query: 100 comments after the cursor, which is an index. */
+  function comments({ query, variables }: GraphQlRequest): unknown {
+    const [owner, name] = REPO.split("/");
+    if (
+      !query.includes("comments(first: 100") ||
+      variables.owner !== owner ||
+      variables.name !== name ||
+      variables.number !== PULL
+    ) {
+      return { errors: [{ message: "Could not resolve to a PullRequest." }] };
+    }
+    const start = variables.after === null ? 0 : Number(variables.after);
+    const page = api.comments.slice(start, start + 100);
+    return {
+      data: {
+        viewer: { login: api.viewer },
+        repository: {
+          pullRequest: {
+            comments: {
+              nodes: page.map((each) => ({
+                fullDatabaseId: String(each.id),
+                body: each.body,
+                url: each.html_url,
+                author: each.author === null ? null : { login: each.author },
+              })),
+              pageInfo: {
+                hasNextPage: start + 100 < api.comments.length,
+                endCursor: String(start + page.length),
+              },
+            },
+          },
+        },
+      },
+    };
+  }
+
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
   api.url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  api.close = () => new Promise<void>((done) => server.close(() => done()));
+  api.graphqlUrl = `${api.url}/graphql`;
+  api.close = () =>
+    new Promise<void>((done) => {
+      server.close(() => done());
+      server.closeAllConnections();
+    });
   return api;
 }
