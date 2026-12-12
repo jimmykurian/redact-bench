@@ -17,6 +17,8 @@ it, produced by `task scoreboard` and never edited by hand.
   committed files differ. A dependency bump that changes a library's score therefore has
   to regenerate the scoreboard in the same pull request. The `presidio` row comes from
   the on-demand adapters workflow and carries its image tag and date.
+- The table has a `Label agreement` column after `Precision`
+  ([labels](labels.md)); the README's short table does not.
 - The page repeats the limits from [the README](../../README.md#limits), and says how to run the same comparison on a
   fresh seed.
 
