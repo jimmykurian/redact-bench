@@ -122,6 +122,7 @@ describe("the scoreboard", () => {
         "byNoise",
         "byMention",
         "pairs",
+        "labels",
         "gate",
         "leaks",
       ]);
