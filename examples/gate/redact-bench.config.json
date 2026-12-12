@@ -1,0 +1,11 @@
+{
+  "corpus": "us-medical-v1",
+  "redactor": { "command": ["node", "../node-regex/redactor.mjs"] },
+  "scope": { "types": ["EMAIL", "PHONE", "US_SSN"] },
+  "gate": {
+    "recall": { "byType": { "EMAIL": 0.9 } },
+    "precision": { "min": 0.99 },
+    "overRedaction": { "max": 0.01 },
+    "decoyHitRate": { "max": 0 }
+  }
+}
