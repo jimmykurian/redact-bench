@@ -62,7 +62,8 @@ built-in or an adapter module is a worker thread, so that one that hangs can be 
   [generator reference](../reference/generator.md#determinism).
 - **Speed.** Generating `us-medical-v1` takes under 5 seconds and scoring a run on it
   under 2 seconds on a laptop.
-- **Privacy.** No telemetry, and no network access outside the `presidio` adapter.
+- **Privacy.** No telemetry, and no network access outside the `presidio` adapter. The
+  GitHub Action, outside the package, posts the markdown report through the GitHub API.
   Reports, errors and logs never contain text or values; `explain` is the one command
   that prints text, to the terminal only.
 - **Accessibility.** Status in words, no color, no symbols that carry meaning, tables with

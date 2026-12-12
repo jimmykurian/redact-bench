@@ -46,7 +46,9 @@ unless you'd rather stay anonymous.
 
 - Document text or an entity value in a report, a run file, a baseline, an error or a log
   line. Only `explain` prints text, and only to the terminal
-- A network request other than the `presidio` adapter calling the URL it was given
+- A network request other than the `presidio` adapter calling the URL it was given, or
+  the GitHub Action posting its comment to the GitHub API
+- The GitHub Action's comment holding anything but the markdown report
 - A corpus, config, run or baseline file that makes redact-bench run code, write outside
   the directory it was told to write to, or hang or use unbounded memory
 - A redactor being handed a credential or an environment secret by redact-bench
@@ -69,7 +71,8 @@ unless you'd rather stay anonymous.
 - **No runtime dependencies.** The package installs nothing but itself. The two redaction
   libraries it can drive are optional peers that you install.
 - **No network, no telemetry.** The one exception is the `presidio` adapter, which calls
-  the analyzer URL you give it.
+  the analyzer URL you give it. The GitHub Action, which is not part of the package, also
+  calls the GitHub API, to post the markdown report as a pull request comment.
 - **Synthetic data only.** A scrub check and a secret scan run before every commit and in
   CI.
 - **Scanning on GitHub.** CodeQL scans every pull request and `main`, the workflows

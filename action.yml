@@ -1,7 +1,8 @@
 # Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 # The redact-bench GitHub Action: installs redact-bench beside the project, runs `bench`,
-# writes the markdown report to the job summary and fails the step when the gate fails.
+# writes the markdown report to the job summary and to one pull request comment, and fails
+# the step when the gate fails.
 # docs/reference/action.md is its contract; record 0024 says why it is built this way.
 #
 # Inputs reach the scripts as environment variables, never inside a `run:` script.
@@ -32,6 +33,15 @@ inputs:
   packages:
     description: More npm packages to install beside redact-bench, separated by spaces, such as the optional peer of a built-in redactor.
     default: ""
+  comment:
+    description: false writes the job summary only.
+    default: "true"
+  comment-key:
+    description: Tells this action's comment apart from another run of it on the same pull request, such as a second job with another config.
+    default: redact-bench
+  token:
+    description: The token that writes the comment. Needs pull-requests write.
+    default: ${{ github.token }}
 
 outputs:
   exit-code:
@@ -46,6 +56,9 @@ outputs:
   report:
     description: The path of report.json, relative to the workspace; empty when there is none.
     value: ${{ steps.bench.outputs.report }}
+  comment-url:
+    description: The comment's URL; empty when no comment was written.
+    value: ${{ steps.comment.outputs.comment-url }}
 
 runs:
   using: composite
@@ -85,6 +98,15 @@ runs:
         TIMEOUT: ${{ inputs.timeout }}
         STARTUP_TIMEOUT: ${{ inputs.startup-timeout }}
       run: node "$GITHUB_ACTION_PATH/scripts/action-bench.mjs"
+
+    - id: comment
+      shell: bash
+      env:
+        COMMENT: ${{ inputs.comment }}
+        COMMENT_KEY: ${{ inputs.comment-key }}
+        TOKEN: ${{ inputs.token }}
+        MARKDOWN: ${{ steps.bench.outputs.markdown }}
+      run: node "$GITHUB_ACTION_PATH/scripts/action-comment.mjs"
 
     - id: result
       shell: bash
