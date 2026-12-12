@@ -5,11 +5,29 @@ import {
   code,
   exactPercent,
   optionPairs,
+  printable,
   redactorMarkdown,
   redactorWords,
   shortDigest,
   table,
 } from "./format.js";
+
+describe("printable", () => {
+  it.each([
+    { name: "a plain label", text: "PHONE_UK", shown: "PHONE_UK" },
+    { name: "a line break", text: "A\nnote: forged", shown: "A\\u{a}note: forged" },
+    { name: "an escape sequence", text: "\u001b[2JX", shown: "\\u{1b}[2JX" },
+    { name: "a bidi override", text: "AB\u202eC", shown: "AB\\u{202e}C" },
+    { name: "a line separator", text: "A\u2028B", shown: "A\\u{2028}B" },
+    { name: "letters beyond ASCII", text: "Name_é_\u{1F600}", shown: "Name_é_\u{1F600}" },
+  ])("shows $name on one printable line", ({ text, shown }) => {
+    // Act
+    const result = printable(text);
+
+    // Assert
+    expect(result).toBe(shown);
+  });
+});
 
 describe("exactPercent", () => {
   it.each([

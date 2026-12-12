@@ -6,6 +6,18 @@
 import type { Report, Row } from "../domain/report.js";
 import { tenThousandths } from "../domain/statistics.js";
 
+/**
+ * A string from outside, such as a redactor's label, made safe to print on one terminal
+ * line: every control or format character, a line break or an escape sequence included,
+ * becomes `\u{1b}`, its code point in hex.
+ */
+export function printable(text: string): string {
+  return text.replace(
+    /[\p{Cc}\p{Cf}\u2028\u2029]/gu,
+    (character) => `\\u{${(character.codePointAt(0) ?? 0).toString(16)}}`,
+  );
+}
+
 /** What a renderer writes for a ratio with a zero denominator. */
 export const NONE = "none";
 

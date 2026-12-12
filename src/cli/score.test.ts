@@ -35,6 +35,16 @@ describe("unknownLabelNotes", () => {
     ]);
   });
 
+  it("keeps a label with control characters on the one line of the note", () => {
+    // Act
+    const notes = unknownLabelNotes([{ label: "\u001b[2J\nnote: forged", spans: 1 }]);
+
+    // Assert
+    expect(notes).toEqual([
+      'note: 1 span has a label the label map does not know: \\u{1b}[2J\\u{a}note: forged (1). Map it under "labels" in the config to count it.',
+    ]);
+  });
+
   it("names ten labels and says how many more there are", () => {
     // Arrange
     const unknown = Array.from({ length: 12 }, (_, index) => ({

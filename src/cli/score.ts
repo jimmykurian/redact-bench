@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-import { exactPercent } from "../adapters/format.js";
+import { exactPercent, printable } from "../adapters/format.js";
 import { renderJson } from "../adapters/report-json.js";
 import { renderMarkdown } from "../adapters/report-markdown.js";
 import { renderText } from "../adapters/report-text.js";
@@ -114,7 +114,7 @@ export function unknownLabelNotes(unknown: readonly UnknownLabel[]): string[] {
   const one = unknown.length === 1;
   const named = unknown
     .slice(0, NAMED_LABELS)
-    .map(({ label, spans: count }) => `${label} (${count})`);
+    .map(({ label, spans: count }) => `${printable(label)} (${count})`);
   const more = unknown.length - named.length;
   const list = more === 0 ? named.join(", ") : `${named.join(", ")} and ${more} more`;
   const it = one ? "it" : "them";

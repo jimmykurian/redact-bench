@@ -242,7 +242,9 @@ note: 1 span has a label the label map does not know: ZIP (1). Map it under "lab
 note: 14 spans have labels the label map does not know: FAX (9), PAGER (5). Map them under "labels" in the config to count them.
 ```
 
-Past ten labels, the list ends `and 3 more`, with the number of labels left out.
+Past ten labels, the list ends `and 3 more`, with the number of labels left out. A control
+or format character in a label, such as a line break or an escape sequence, is shown as
+its code point, `\u{1b}`, so the note stays one printable line.
 
 `explain` already prints every span's label, and still does.
 
