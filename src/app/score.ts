@@ -1,9 +1,8 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 import { RedactBenchError } from "../domain/errors.js";
-import type { Report } from "../domain/report.js";
 import { parseRun, type Run } from "../domain/run.js";
-import { type ScoreOptions, scoreRun } from "../domain/scoring.js";
+import { type ScoredRun, type ScoreOptions, scoreRunWithLabels } from "../domain/scoring.js";
 import { type CorpusPorts, loadCorpus } from "./load-corpus.js";
 import type { Storage } from "./ports.js";
 
@@ -32,9 +31,15 @@ export interface ScoreRequest {
   readonly options: ScoreOptions;
 }
 
-/** The score use case: reads a corpus and a run, and scores one against the other. */
-export async function scoreDirectories(request: ScoreRequest, ports: CorpusPorts): Promise<Report> {
+/**
+ * The score use case: reads a corpus and a run, and scores one against the other. The
+ * unknown labels come beside the report, for the terminal only.
+ */
+export async function scoreDirectories(
+  request: ScoreRequest,
+  ports: CorpusPorts,
+): Promise<ScoredRun> {
   const corpus = await loadCorpus(request.corpus, ports);
   const run = await loadRun(request.run, ports.storage);
-  return scoreRun(corpus, run, request.options);
+  return scoreRunWithLabels(corpus, run, request.options);
 }

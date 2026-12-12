@@ -19,6 +19,7 @@ import {
   SCORE_FLAGS,
   SCORE_USAGE,
   scoreOptions,
+  unknownLabelNotes,
 } from "./score.js";
 
 const RUN: FlagSpec = {
@@ -87,7 +88,7 @@ export async function benchCommand(
   const chosen = chooseRedactor(parsed, BENCH, context.links, config.redactor);
   const corpus = flagOrConfig(parsed.flags, "corpus", config.corpus, "corpus", BENCH);
   const out = parsed.flags.out ?? config.out ?? DEFAULT_OUT;
-  const { report } = await benchDirectory(
+  const { report, unknownLabels } = await benchDirectory(
     { corpus, out, score, ...chosen },
     { ...context.ports, diagnostics: io.stderr },
   );
@@ -95,6 +96,7 @@ export async function benchCommand(
   // The report is written first, so that the baseline can be recorded from it.
   if (missingBaseline !== undefined) throw missingBaselineError(missingBaseline, out);
   printReport(report, format, io);
+  for (const note of unknownLabelNotes(unknownLabels)) io.stderr(note);
   for (const note of baselineNotes(report, score, out)) io.stderr(note);
   return report.gate.passed ? EXIT_OK : EXIT_FAILED;
 }
