@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,7 +8,8 @@ import { fileURLToPath } from "node:url";
 // Reads action.yml, the composite action at the root, and runs its steps the way a runner
 // does: each `run:` script in bash, with its `env:` and `working-directory:`, the inputs
 // and earlier steps' outputs in place of their expressions, and the files a runner gives a
-// step (GITHUB_OUTPUT, GITHUB_STEP_SUMMARY). It reads only the shape action.yml has.
+// step (GITHUB_OUTPUT, GITHUB_STEP_SUMMARY). It reads only the shape action.yml has, and
+// evaluates only `inputs.*`, `steps.*.outputs.*` and `github.token`.
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -135,20 +136,65 @@ export interface ActionRun {
   readonly summary: string;
 }
 
+/** What a runner knows about the run: the event and the job's token. */
+export interface RunContext {
+  /** GITHUB_ variables such as GITHUB_EVENT_NAME, GITHUB_EVENT_PATH and GITHUB_API_URL. */
+  readonly github?: Readonly<Record<string, string>>;
+  /** `github.token`. */
+  readonly token?: string;
+}
+
+/**
+ * The environment of this process without the variables a runner sets, so that a test run
+ * on a runner never sees the real event, token or output files.
+ */
+export function cleanEnvironment(): Record<string, string> {
+  const env: Record<string, string> = {};
+  for (const [name, value] of Object.entries(process.env)) {
+    if (value !== undefined && !/^(GITHUB_|RUNNER_|ACTIONS_)/.test(name)) env[name] = value;
+  }
+  return env;
+}
+
+/** Runs a process to its end without blocking this one, so a test server can answer it. */
+export function run(
+  command: string,
+  args: readonly string[],
+  options: { readonly cwd: string; readonly env: Readonly<Record<string, string>> },
+): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  return new Promise((done, fail) => {
+    const child = spawn(command, args, { cwd: options.cwd, env: options.env });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+      stderr += chunk;
+    });
+    child.on("error", fail);
+    child.on("close", (status) => done({ status, stdout, stderr }));
+  });
+}
+
 /**
  * Runs the action's steps in `workspace` with `inputs` over the defaults, stopping at the
  * first step that fails, as a runner does.
  */
-export function runAction(workspace: string, inputs: Readonly<Record<string, string>>): ActionRun {
+export async function runAction(
+  workspace: string,
+  inputs: Readonly<Record<string, string>>,
+  context: RunContext = {},
+): Promise<ActionRun> {
   const action = readAction();
   const temp = mkdtempSync(join(workspace, "..", "runner-temp-"));
   const summary = join(temp, "summary.md");
   writeFileSync(summary, "");
-  const values: Record<string, string> = {};
-  for (const input of action.inputs) values[`inputs.${input.name}`] = input.default;
-  for (const [name, value] of Object.entries(inputs)) values[`inputs.${name}`] = value;
+  const values: Record<string, string> = { "github.token": context.token ?? "" };
   const evaluate = (text: string) =>
     text.replace(/\$\{\{\s*([\w.-]+)\s*\}\}/g, (_, name: string) => values[name] ?? "");
+  for (const input of action.inputs) values[`inputs.${input.name}`] = evaluate(input.default);
+  for (const [name, value] of Object.entries(inputs)) values[`inputs.${name}`] = value;
 
   const results: StepResult[] = [];
   for (const step of action.steps) {
@@ -158,11 +204,11 @@ export function runAction(workspace: string, inputs: Readonly<Record<string, str
     writeFileSync(script, step.run);
     const stepEnv: Record<string, string> = {};
     for (const [name, value] of Object.entries(step.env)) stepEnv[name] = evaluate(value);
-    const result = spawnSync("bash", ["--noprofile", "--norc", "-eo", "pipefail", script], {
+    const result = await run("bash", ["--noprofile", "--norc", "-eo", "pipefail", script], {
       cwd: join(workspace, evaluate(step.workingDirectory ?? ".")),
-      encoding: "utf8",
       env: {
-        ...process.env,
+        ...cleanEnvironment(),
+        ...context.github,
         ...stepEnv,
         GITHUB_ACTION_PATH: root,
         GITHUB_OUTPUT: output,
@@ -171,12 +217,7 @@ export function runAction(workspace: string, inputs: Readonly<Record<string, str
         RUNNER_TEMP: temp,
       },
     });
-    results.push({
-      id: step.id,
-      status: result.status,
-      stdout: result.stdout,
-      stderr: result.stderr,
-    });
+    results.push({ id: step.id, ...result });
     for (const [name, value] of Object.entries(outputsIn(output))) {
       values[`steps.${step.id}.outputs.${name}`] = value;
     }

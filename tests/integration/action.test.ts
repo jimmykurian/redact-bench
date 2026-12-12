@@ -31,13 +31,14 @@ describe("action.yml", () => {
   it("has only inputs the reference page lists, with the defaults it gives", () => {
     // Arrange
     const listed = table(page, "Inputs");
-    // How the page writes a default; each release writes the version's.
+    // How the page writes a default: each release writes the version's, and an expression
+    // such as ${{ github.token }} is written without its braces.
     const written = (input: { name: string; default: string }) =>
       input.name === "version"
         ? "the action's own version"
         : input.default === ""
           ? "none"
-          : `\`${input.default}\``;
+          : `\`${input.default.replace(/^\$\{\{\s*(.+?)\s*\}\}$/, "$1")}\``;
 
     // Act
     const mismatched = action.inputs.filter((input) => listed.get(input.name) !== written(input));
