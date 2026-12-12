@@ -6,7 +6,10 @@
 import type { Mention, NoiseModel, Variant } from "./corpus.js";
 
 /** The report format this version writes. */
-export const REPORT_FORMAT = 1;
+export const REPORT_FORMAT = 2;
+
+/** The report formats `baseline --report` reads: they hold recall in the same place. */
+export const RECORDED_REPORT_FORMATS: readonly number[] = [1, 2];
 
 /** How many leaks a report lists unless told otherwise. */
 export const DEFAULT_MAX_LEAKS = 50;
@@ -38,6 +41,25 @@ export interface PairCounts {
   /** Of those, the pairs not redacted on the noisy variant. */
   readonly lost: number;
   readonly lostRate: number | null;
+}
+
+/** Whether the found entities were called what they are (docs/reference/labels.md). */
+export interface LabelCounts {
+  /** In-scope entities that were redacted or partially redacted. */
+  readonly found: number;
+  readonly right: number;
+  readonly wrong: number;
+  /** Found entities that no span with a known label covers. */
+  readonly unlabeled: number;
+  /** right / (right + wrong); `null` when both are 0. */
+  readonly agreement: number | null;
+}
+
+/** The label counts of the whole run, the map they were read under, and the unknown spans. */
+export interface LabelSummary extends LabelCounts {
+  readonly map: "config" | "builtin" | "none";
+  /** Predicted spans whose label the map does not know, as the redactor gave them. */
+  readonly unknownSpans: number;
 }
 
 /** The headline row and the numbers that are not per entity. */
@@ -90,11 +112,14 @@ export interface Report {
   };
   readonly scope: { readonly types: readonly string[] };
   readonly summary: Summary;
-  readonly byType: Readonly<Record<string, Row & { readonly byMention: Record<Mention, Row> }>>;
+  readonly byType: Readonly<
+    Record<string, Row & { readonly byMention: Record<Mention, Row>; readonly labels: LabelCounts }>
+  >;
   readonly byVariant: Readonly<Record<Variant, Row>>;
   readonly byNoise: Readonly<Record<"none" | NoiseModel, Row & PairCounts>>;
   readonly byMention: Readonly<Record<Mention, Row>>;
   readonly pairs: PairCounts;
+  readonly labels: LabelSummary;
   readonly gate: GateResult;
   readonly leaks: readonly Leak[];
 }

@@ -17,6 +17,7 @@ import {
   improvements,
   incomparable,
   parseBaseline,
+  parseRecordedReport,
   regressions,
   serializeBaseline,
 } from "./baseline.js";
@@ -161,6 +162,28 @@ describe("parseBaseline", () => {
 
     // Assert
     expect(read).toEqual(RECORDED);
+  });
+});
+
+describe("parseRecordedReport", () => {
+  const written = (change: Record<string, unknown>) => JSON.stringify({ ...REPORT, ...change });
+
+  it.each([1, 2])("reads the recall of a report of format %i", (format) => {
+    // Act
+    const read = parseRecordedReport(written({ format }), "report.json");
+
+    // Assert
+    expect(read.summary.recall).toBe(0.3333);
+    expect(read.byType.PERSON?.recall).toBe(1);
+  });
+
+  it("refuses a format it does not know, and names the ones it reads", () => {
+    // Act
+    const act = () => parseRecordedReport(written({ format: 3 }), "report.json");
+
+    // Assert
+    expect(act).toThrow(RedactBenchError);
+    expect(act).toThrow('its "format" is 3, and must be 1 or 2');
   });
 });
 

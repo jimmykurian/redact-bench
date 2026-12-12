@@ -19,7 +19,11 @@ const ROW: Row = {
 
 function typeRow(values: Partial<Row>): Scored["byType"][string] {
   const row = { ...ROW, ...values };
-  return { ...row, byMention: { labeled: row, bare: { ...row, entities: 0 } } };
+  return {
+    ...row,
+    byMention: { labeled: row, bare: { ...row, entities: 0 } },
+    labels: { found: 3, right: 0, wrong: 0, unlabeled: 3, agreement: null },
+  };
 }
 
 /** The report of docs/reference/scoring.md, with one row per type beside it. */

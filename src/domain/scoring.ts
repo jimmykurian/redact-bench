@@ -18,7 +18,18 @@ import {
 import { RedactBenchError } from "./errors.js";
 import { evaluateGate, type GateConfig } from "./gate.js";
 import {
+  chooseLabelMap,
+  corpusTypes,
+  countUnknownLabels,
+  type LabelOutcome,
+  labelOutcome,
+  labelReader,
+  type UnknownLabel,
+  unknownLabelList,
+} from "./labels.js";
+import {
   DEFAULT_MAX_LEAKS,
+  type LabelCounts,
   type Leak,
   type Outcome,
   type PairCounts,
@@ -26,7 +37,7 @@ import {
   type Report,
   type Row,
 } from "./report.js";
-import type { Run } from "./run.js";
+import type { PredictedSpan, Run } from "./run.js";
 import { countCovered, coverageMask, type Span, toCodePointSpans } from "./spans.js";
 import { ratio, wilsonInterval } from "./statistics.js";
 import { codePointLength, significantMask } from "./text.js";
@@ -41,6 +52,11 @@ export interface ScoreOptions {
   readonly baseline?: Baseline;
   /** How many leaks the report lists. */
   readonly maxLeaks?: number;
+  /**
+   * Label map entries, laid over the built-in map of a built-in redactor: each label to one
+   * corpus type or a list of them (docs/reference/labels.md).
+   */
+  readonly labels?: Readonly<Record<string, string | readonly string[]>>;
 }
 
 /** One in-scope entity of a scored document. */
@@ -157,6 +173,24 @@ const tally = (): Tally => ({
 });
 const pairTally = (): PairTally => ({ paired: 0, cleanRedacted: 0, lost: 0 });
 
+interface LabelTally {
+  found: number;
+  right: number;
+  wrong: number;
+  unlabeled: number;
+}
+
+const labelTally = (): LabelTally => ({ found: 0, right: 0, wrong: 0, unlabeled: 0 });
+
+function addLabel(target: LabelTally, outcome: LabelOutcome): void {
+  target.found += 1;
+  target[outcome] += 1;
+}
+
+function labelCounts(source: LabelTally): LabelCounts {
+  return { ...source, agreement: ratio(source.right, source.right + source.wrong) };
+}
+
 function add(target: Tally, score: EntityScore): void {
   target.entities += 1;
   target[score.outcome] += 1;
@@ -219,14 +253,17 @@ function scopeOf(corpus: Corpus, requested: readonly string[] | undefined): stri
 }
 
 /** The predicted spans of each document by id, or `undefined` for an errored document. */
-function predictionsOf(corpus: Corpus, run: Run): Map<string, readonly Span[] | undefined> {
+function predictionsOf(
+  corpus: Corpus,
+  run: Run,
+): Map<string, readonly PredictedSpan[] | undefined> {
   if (run.corpus.digest !== corpus.digest) {
     throw mismatch(
       `The run was made on a corpus with digest ${run.corpus.digest.slice(0, 15)}, but corpus "${corpus.name}" has ${corpus.digest.slice(0, 15)}; run the redactor again on this corpus.`,
     );
   }
   const texts = new Map(corpus.documents.map((document) => [document.id, document.text]));
-  const found = new Map<string, readonly Span[] | undefined>();
+  const found = new Map<string, readonly PredictedSpan[] | undefined>();
   for (const prediction of run.predictions) {
     const text = texts.get(prediction.id);
     if (text === undefined) {
@@ -262,14 +299,37 @@ function predictionsOf(corpus: Corpus, run: Run): Map<string, readonly Span[] | 
  * per document. The same corpus, run and options always give the same report.
  */
 export function scoreRun(corpus: Corpus, run: Run, options: ScoreOptions = {}): Report {
+  return scoreRunWithLabels(corpus, run, options).report;
+}
+
+/** A report, and the labels behind its `labels.unknownSpans`, which stay out of it. */
+export interface ScoredRun {
+  readonly report: Report;
+  /** The labels the map does not know, most spans first, then by name. */
+  readonly unknownLabels: readonly UnknownLabel[];
+}
+
+/** {@link scoreRun}, also giving the labels the map does not know, for a note on the terminal. */
+export function scoreRunWithLabels(
+  corpus: Corpus,
+  run: Run,
+  options: ScoreOptions = {},
+): ScoredRun {
   const predictions = predictionsOf(corpus, run);
   const types = scopeOf(corpus, options.types);
   const scope = new Set(types);
+  const labelMap = chooseLabelMap(corpus, run, options.labels);
+  const read = labelReader(labelMap, corpusTypes(corpus));
 
   const all = tally();
   const byType = new Map(
-    types.map((type) => [type, { all: tally(), labeled: tally(), bare: tally() }]),
+    types.map((type) => [
+      type,
+      { all: tally(), labeled: tally(), bare: tally(), labels: labelTally() },
+    ]),
   );
+  const allLabels = labelTally();
+  const unknown = new Map<string, number>();
   const byVariant: Record<Variant, Tally> = { clean: tally(), noisy: tally() };
   const byMention: Record<Mention, Tally> = { labeled: tally(), bare: tally() };
   const noiseRows = ["none", ...NOISE_MODELS] as const;
@@ -299,6 +359,8 @@ export function scoreRun(corpus: Corpus, run: Run, options: ScoreOptions = {}): 
     const predicted = predictions.get(document.id);
     if (predicted === undefined) errors += 1;
     const score = scoreDocument(document, predicted ?? [], scope);
+    const significant = significantMask(document.text);
+    countUnknownLabels(predicted ?? [], read, unknown);
     tp += score.tp;
     fp += score.fp;
     other += score.other;
@@ -316,6 +378,11 @@ export function scoreRun(corpus: Corpus, run: Run, options: ScoreOptions = {}): 
       if (typeRows !== undefined) {
         add(typeRows.all, entityScore);
         if (mention !== undefined) add(typeRows[mention], entityScore);
+      }
+      if (entityScore.outcome !== "missed") {
+        const outcome = labelOutcome(entity, predicted ?? [], significant, read);
+        addLabel(allLabels, outcome);
+        if (typeRows !== undefined) addLabel(typeRows.labels, outcome);
       }
       if (variant !== undefined) add(byVariant[variant], entityScore);
       if (mention !== undefined) add(byMention[mention], entityScore);
@@ -389,12 +456,17 @@ export function scoreRun(corpus: Corpus, run: Run, options: ScoreOptions = {}): 
     byType: Object.fromEntries(
       [...byType].map(([type, rows]) => [
         type,
-        { ...row(rows.all), byMention: { labeled: row(rows.labeled), bare: row(rows.bare) } },
+        {
+          ...row(rows.all),
+          byMention: { labeled: row(rows.labeled), bare: row(rows.bare) },
+          labels: labelCounts(rows.labels),
+        },
       ]),
     ),
   };
 
-  return {
+  const unknownLabels = unknownLabelList(unknown);
+  const report: Report = {
     format: REPORT_FORMAT,
     corpus: scored.corpus,
     redactor: {
@@ -409,7 +481,13 @@ export function scoreRun(corpus: Corpus, run: Run, options: ScoreOptions = {}): 
     byNoise: Object.fromEntries(noiseEntries) as Report["byNoise"],
     byMention: { labeled: row(byMention.labeled), bare: row(byMention.bare) },
     pairs: pairs(allPairs),
+    labels: {
+      map: labelMap.source,
+      ...labelCounts(allLabels),
+      unknownSpans: unknownLabels.reduce((sum, { spans }) => sum + spans, 0),
+    },
     gate: evaluateGate(scored, options.gate, options.baseline),
     leaks: leaks.slice(0, options.maxLeaks ?? DEFAULT_MAX_LEAKS),
   };
+  return { report, unknownLabels };
 }
