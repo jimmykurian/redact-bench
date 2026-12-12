@@ -3,7 +3,7 @@
 The composite action that runs `bench` in a workflow, writes the markdown report to the job
 summary and to one pull request comment, and fails the step when the gate fails.
 
-Proposed in [0024](../architecture/decisions/0024-the-github-action-is-a-composite-action-released-with-the-package.md)
+Decided in [0024](../architecture/decisions/0024-the-github-action-is-a-composite-action-released-with-the-package.md)
 for [#19](https://github.com/jimmykurian/redact-bench/issues/19). Nothing on this page is
 built yet.
 

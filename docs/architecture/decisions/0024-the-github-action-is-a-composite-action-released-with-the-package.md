@@ -1,6 +1,6 @@
 # 0024. The GitHub Action is a composite action, released with the package, that posts its own comment
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-12
 
 ## Context
