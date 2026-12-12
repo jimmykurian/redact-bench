@@ -46,7 +46,8 @@ The [action page](../../reference/action.md) has the full text.
 - One comment per pull request and `comment-key`. The example workflow puts the job in a
   `concurrency` group per pull request that cancels the run in progress, so runs do not
   overlap. The action also skips the comment when the pull request's head is no longer
-  the commit it scored, and when two comments carry the marker it edits the oldest and
+  the head commit its event names (`pull_request.head.sha`, not the merge commit in
+  `GITHUB_SHA`), and when two comments carry the marker it edits the oldest and
   warns about the rest.
 - The comment is written only for `pull_request` events. The page says not to run the
   action on `pull_request_target`, or with any token that can write, on a pull request's

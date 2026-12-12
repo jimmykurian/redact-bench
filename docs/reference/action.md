@@ -121,9 +121,12 @@ on every later run. The action finds it by a marker on its first line,
 
 - Runs must not overlap. With the `concurrency` block of the example, a new push cancels
   the run before it, and only one run per pull request writes at a time.
-- Before it writes, the action reads the pull request's head commit. When that is no
-  longer the commit this run scored, it leaves the comment alone and says so in the log,
-  so an older report never replaces a newer one.
+- Before it writes, the action reads the pull request's head commit from the API and
+  compares it with the head commit the run's event names, `pull_request.head.sha`. That
+  is the pushed commit, not `GITHUB_SHA`, which on a `pull_request` event is the merge
+  commit `actions/checkout` checks out. When the two differ, a newer push has arrived:
+  the action leaves the comment alone and says so in the log, so an older report never
+  replaces a newer one.
 - If overlapping runs did create two comments with the same marker, the action edits the
   oldest one and names the others in a warning in the log, for a person to delete.
 - The comment is written only for a `pull_request` event. On any other event the action
