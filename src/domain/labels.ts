@@ -93,35 +93,71 @@ export function labelReader(chosen: ChosenLabelMap, types: ReadonlySet<string>):
   return (label) => readLabel(label, chosen.map, types);
 }
 
-function coversSignificant(span: PredictedSpan, entity: Entity, significant: Uint8Array): boolean {
-  for (const part of entity.spans) {
-    const end = Math.min(span.end, part.end);
-    for (let position = Math.max(span.start, part.start); position < end; position += 1) {
-      if (significant[position] === 1) return true;
-    }
-  }
-  return false;
+interface KnownSpan {
+  readonly start: number;
+  readonly end: number;
+  readonly types: readonly string[];
 }
 
+/** How many of the spans cover each position of a text of `length` code points. */
+function coverCounts(length: number, spans: readonly KnownSpan[]): Int32Array {
+  const counts = new Int32Array(length + 1);
+  for (const { start, end } of spans) {
+    counts[start] = (counts[start] ?? 0) + 1;
+    counts[end] = (counts[end] ?? 0) - 1;
+  }
+  for (let position = 1; position <= length; position += 1) {
+    counts[position] = (counts[position] ?? 0) + (counts[position - 1] ?? 0);
+  }
+  return counts;
+}
+
+/** The label outcome of one found entity of a document. */
+export type LabelOutcomeOf = (entity: Entity) => LabelOutcome;
+
 /**
- * The label outcome of a found entity: `right` when every covering span with a known label
- * gives its type, `wrong` when one gives another, `unlabeled` when none has a known label.
- * A covering span covers at least one significant position of the entity.
+ * The label outcomes of a document's found entities: `right` when every covering span with
+ * a known label gives the entity's type, `wrong` when one gives another, `unlabeled` when
+ * none has a known label. A covering span covers at least one significant position of the
+ * entity. Each label is read once, and each entity reads only its own positions, so a
+ * document costs its length and its spans once per entity type, not entities times spans.
  */
-export function labelOutcome(
-  entity: Entity,
+export function labelOutcomes(
   predicted: readonly PredictedSpan[],
   significant: Uint8Array,
   read: LabelReader,
-): LabelOutcome {
-  let outcome: LabelOutcome = "unlabeled";
+): LabelOutcomeOf {
+  const length = significant.length;
+  const known: KnownSpan[] = [];
   for (const span of predicted) {
     const reading = read(span.label);
-    if (reading.kind !== "known" || !coversSignificant(span, entity, significant)) continue;
-    if (!reading.types.includes(entity.type)) return "wrong";
-    outcome = "right";
+    const start = Math.max(0, span.start);
+    const end = Math.min(length, span.end);
+    if (reading.kind === "known" && start < end) known.push({ start, end, types: reading.types });
   }
-  return outcome;
+  const covered = coverCounts(length, known);
+  // Per entity type: how many known spans that do not give that type cover each position.
+  const against = new Map<string, Int32Array>();
+  return (entity) => {
+    let others = against.get(entity.type);
+    if (others === undefined) {
+      others = coverCounts(
+        length,
+        known.filter((span) => !span.types.includes(entity.type)),
+      );
+      against.set(entity.type, others);
+    }
+    let outcome: LabelOutcome = "unlabeled";
+    for (const part of entity.spans) {
+      const end = Math.min(length, part.end);
+      for (let position = Math.max(0, part.start); position < end; position += 1) {
+        if (significant[position] !== 1) continue;
+        if ((others[position] ?? 0) > 0) return "wrong";
+        if ((covered[position] ?? 0) > 0) outcome = "right";
+      }
+    }
+    return outcome;
+  };
 }
 
 /** One label the map does not know, and how many spans gave it. */

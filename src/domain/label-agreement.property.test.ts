@@ -6,10 +6,18 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { corpusOf, runOf, SPEC_DOCUMENT, SPEC_TEXT } from "../../tests/support/builders.js";
+import type { Entity } from "./corpus.js";
+import {
+  chooseLabelMap,
+  corpusTypes,
+  type LabelOutcome,
+  labelOutcomes,
+  labelReader,
+} from "./labels.js";
 import type { Report } from "./report.js";
 import type { PredictedSpan } from "./run.js";
 import { type ScoreOptions, scoreRun } from "./scoring.js";
-import { codePointLength } from "./text.js";
+import { codePointLength, significantMask } from "./text.js";
 
 const CORPUS = corpusOf([SPEC_DOCUMENT]);
 const LENGTH = codePointLength(SPEC_TEXT);
@@ -151,6 +159,66 @@ describe("label agreement invariants (docs/reference/labels.md)", () => {
         expect(report.labels.unlabeled).toBe(report.labels.found);
         expect(report.labels.agreement).toBeNull();
         expect(report.labels.unknownSpans).toBe(0);
+      }),
+    );
+  });
+});
+
+describe("label outcomes, against their definition", () => {
+  // The SSN of the example as one entity in two parts, beside the entities of the example.
+  const entities: readonly Entity[] = [
+    ...SPEC_DOCUMENT.entities,
+    {
+      id: "e4",
+      type: "US_SSN",
+      spans: [
+        { start: 47, end: 54 },
+        { start: 55, end: 59 },
+      ],
+    },
+  ];
+  const significant = significantMask(SPEC_TEXT);
+
+  /** The definition of docs/reference/labels.md, read literally: every span against every entity. */
+  function defined(
+    entity: Entity,
+    predicted: readonly PredictedSpan[],
+    known: (label: string | undefined) => readonly string[] | undefined,
+  ): LabelOutcome {
+    const covering = predicted.filter((span) =>
+      entity.spans.some((part) => {
+        for (let p = Math.max(span.start, part.start); p < Math.min(span.end, part.end); p += 1) {
+          if (significant[p] === 1) return true;
+        }
+        return false;
+      }),
+    );
+    const types = covering.flatMap((span) => {
+      const meant = known(span.label);
+      return meant === undefined ? [] : [meant];
+    });
+    if (types.length === 0) return "unlabeled";
+    return types.every((meant) => meant.includes(entity.type)) ? "right" : "wrong";
+  }
+
+  it("gives every entity the outcome the definition gives it", () => {
+    fc.assert(
+      fc.property(spans, labelMap, (predicted, labels) => {
+        // Arrange
+        const run = runOf([{ id: SPEC_DOCUMENT.id, spans: predicted }]);
+        const read = labelReader(chooseLabelMap(CORPUS, run, labels), corpusTypes(CORPUS));
+        const known = (label: string | undefined) => {
+          const reading = read(label);
+          return reading.kind === "known" ? reading.types : undefined;
+        };
+
+        // Act
+        const outcomeOf = labelOutcomes(predicted, significant, read);
+
+        // Assert
+        for (const entity of entities) {
+          expect(outcomeOf(entity)).toBe(defined(entity, predicted, known));
+        }
       }),
     );
   });

@@ -22,7 +22,7 @@ import {
   corpusTypes,
   countUnknownLabels,
   type LabelOutcome,
-  labelOutcome,
+  labelOutcomes,
   labelReader,
   type UnknownLabel,
   unknownLabelList,
@@ -359,7 +359,7 @@ export function scoreRunWithLabels(
     const predicted = predictions.get(document.id);
     if (predicted === undefined) errors += 1;
     const score = scoreDocument(document, predicted ?? [], scope);
-    const significant = significantMask(document.text);
+    const labelOutcomeOf = labelOutcomes(predicted ?? [], significantMask(document.text), read);
     countUnknownLabels(predicted ?? [], read, unknown);
     tp += score.tp;
     fp += score.fp;
@@ -380,7 +380,7 @@ export function scoreRunWithLabels(
         if (mention !== undefined) add(typeRows[mention], entityScore);
       }
       if (entityScore.outcome !== "missed") {
-        const outcome = labelOutcome(entity, predicted ?? [], significant, read);
+        const outcome = labelOutcomeOf(entity);
         addLabel(allLabels, outcome);
         if (typeRows !== undefined) addLabel(typeRows.labels, outcome);
       }
