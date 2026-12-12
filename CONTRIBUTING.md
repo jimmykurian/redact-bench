@@ -111,7 +111,8 @@ hand. [docs/architecture/](docs/architecture/README.md) has the rest.
 - Document text and entity values appear only in `explain` output on the terminal.
   Reports, logs, errors and markdown carry ids, types, counts and offsets, never values.
 - No network access except the `presidio` adapter calling the URL it was given. No
-  telemetry. Redactors are never handed credentials.
+  telemetry. Redactors are never handed credentials. Outside the package, the action's
+  `scripts/action-comment.mjs` calls the GitHub API, and sends it only the markdown report.
 - The public API is what [the API reference](docs/reference/api.md) lists, with TSDoc on
   every export. Everything else stays unexported.
 - Every `.ts` and `.mjs` file, YAML file and git hook starts with the copyright line.

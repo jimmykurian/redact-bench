@@ -3,6 +3,8 @@
 // The `bench` step of the GitHub Action (action.yml, docs/reference/action.md). Runs
 // `redact-bench bench` from the package the install step put in PACKAGE, in the current
 // directory, then writes the job summary and the step's outputs from the report it wrote.
+// The summary's markdown also goes to a file under RUNNER_TEMP, named by the `markdown`
+// output, for the comment step.
 // It exits 0 whatever `bench` returned: the action's last step fails the job on the
 // `exit-code` output, after every other step has run.
 //
@@ -10,7 +12,15 @@
 // which holds no document text or entity value; stderr may (the redactor's own output).
 
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
+import {
+  appendFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 
 const NO_SCORE = [
@@ -61,10 +71,14 @@ const result = spawnSync(process.execPath, [cliOf(input("PACKAGE")), ...args], {
 });
 const code = result.status;
 
-appendFileSync(
-  input("GITHUB_STEP_SUMMARY"),
-  existsSync(reportMd) ? readFileSync(reportMd, "utf8") : NO_SCORE,
+const markdown = existsSync(reportMd) ? readFileSync(reportMd, "utf8") : NO_SCORE;
+appendFileSync(input("GITHUB_STEP_SUMMARY"), markdown);
+const copy = join(
+  mkdtempSync(join(input("RUNNER_TEMP") || tmpdir(), "redact-bench-")),
+  "summary.md",
 );
+writeFileSync(copy, markdown);
+output("markdown", copy);
 
 if (code !== 0 && code !== 1 && code !== 2) {
   const how = code === null ? `was stopped by ${result.signal ?? result.error}` : `exited ${code}`;

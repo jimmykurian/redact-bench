@@ -4,9 +4,8 @@ The composite action that runs `bench` in a workflow, writes the markdown report
 summary and to one pull request comment, and fails the step when the gate fails.
 
 Decided in [0024](../architecture/decisions/0024-the-github-action-is-a-composite-action-released-with-the-package.md)
-for [#19](https://github.com/jimmykurian/redact-bench/issues/19). The comment, with its
-inputs `comment`, `comment-key` and `token` and its output `comment-url`, is not built yet,
-and the action is not in a release yet.
+for [#19](https://github.com/jimmykurian/redact-bench/issues/19). The action is not in a
+release yet.
 
 ## Use
 
@@ -122,7 +121,9 @@ has the command that records the baseline. When it wrote none, both are:
 
 One comment per pull request and `comment-key`, made on the first run and edited in place
 on every later run. The action finds it by a marker on its first line,
-`<!-- redact-bench:KEY -->`, which a reader does not see. It never deletes a comment.
+`<!-- redact-bench:KEY -->`, which a reader does not see, among the comments that
+`token`'s own account wrote: `github-actions` for the job's token. It never edits a
+comment someone else wrote, even one that starts with the marker, and never deletes one.
 
 - Runs must not overlap. With the `concurrency` block of the example, a new push cancels
   the run before it, and only one run per pull request writes at a time.
@@ -143,9 +144,12 @@ on every later run. The action finds it by a marker on its first line,
   types, counts and offsets, and no document text or entity value
   ([reports](reports.md)).
 
-The action talks to the GitHub API at `GITHUB_API_URL` with `token`, and only to post
-and edit this comment. `redact-bench` itself still makes no network call
-([redactors](redactors.md) has the one exception, `presidio`).
+The action talks to the GitHub API with `token`, and only to post and edit this comment:
+it reads the comments through the GraphQL API at `GITHUB_GRAPHQL_URL`, and reads the head
+commit and writes the comment through the REST API at `GITHUB_API_URL`. Each call has 30
+seconds to answer in full; one that takes longer is a warning, like any other failed call.
+`redact-bench` itself still makes no network call ([redactors](redactors.md) has the one
+exception, `presidio`).
 
 ## Untrusted code
 
