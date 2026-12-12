@@ -137,13 +137,9 @@ export interface ActionRun {
 
 /**
  * Runs the action's steps in `workspace` with `inputs` over the defaults, stopping at the
- * first step that fails, as a runner does. `env` is added to every step's environment.
+ * first step that fails, as a runner does.
  */
-export function runAction(
-  workspace: string,
-  inputs: Readonly<Record<string, string>>,
-  env: Readonly<Record<string, string>> = {},
-): ActionRun {
+export function runAction(workspace: string, inputs: Readonly<Record<string, string>>): ActionRun {
   const action = readAction();
   const temp = mkdtempSync(join(workspace, "..", "runner-temp-"));
   const summary = join(temp, "summary.md");
@@ -167,7 +163,6 @@ export function runAction(
       encoding: "utf8",
       env: {
         ...process.env,
-        ...env,
         ...stepEnv,
         GITHUB_ACTION_PATH: root,
         GITHUB_OUTPUT: output,

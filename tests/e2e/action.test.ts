@@ -17,11 +17,15 @@ import { afterAll, describe, expect, it } from "vitest";
 import { runAction } from "../support/action.js";
 
 // Runs the steps of action.yml in bash, as a runner does, with the packed tarball as the
-// version to install (docs/reference/action.md). `task test:e2e` packs first. The steps are
+// version to install (docs/reference/action.md). `task test:e2e` packs first. The install
+// step fetches pnpm with npx, and the peer test its peer, from the registry. The steps are
 // bash scripts, and the guide's example runs the action on Linux, so this runs off Windows.
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const fixtures = join(root, "tests", "fixtures");
+const manifest = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
+  devDependencies: Record<string, string>;
+};
 const tarball = join(
   root,
   "artifacts",
@@ -29,8 +33,6 @@ const tarball = join(
 );
 const NO_SCORE =
   "## redact-bench: no score\n\n`bench` exited 2 before it scored. The step's log says why.\n";
-// The tarball is on disk, so npm need not ask the registry about it.
-const offline = { npm_config_offline: "true" };
 
 describe.skipIf(process.platform === "win32")("the GitHub Action", () => {
   // The real path, as the steps see it from their working directory (macOS links /var).
@@ -58,11 +60,7 @@ describe.skipIf(process.platform === "win32")("the GitHub Action", () => {
     const path = workspace("app");
 
     // Act
-    const run = runAction(
-      path,
-      { version: `file:${tarball}`, "working-directory": "app" },
-      offline,
-    );
+    const run = runAction(path, { version: `file:${tarball}`, "working-directory": "app" });
 
     // Assert
     expect(run.steps.map((step) => [step.id, step.status])).toEqual([
@@ -96,7 +94,7 @@ describe.skipIf(process.platform === "win32")("the GitHub Action", () => {
     const path = workspace(".", { gate: { recall: { min: 0.25, byType: { US_SSN: 1 } } } });
 
     // Act
-    const run = runAction(path, { version: `file:${tarball}`, out: "results" }, offline);
+    const run = runAction(path, { version: `file:${tarball}`, out: "results" });
 
     // Assert
     expect(run.steps.map((step) => [step.id, step.status])).toEqual([
@@ -122,7 +120,7 @@ describe.skipIf(process.platform === "win32")("the GitHub Action", () => {
     });
 
     // Act
-    const run = runAction(path, { version: `file:${tarball}` }, offline);
+    const run = runAction(path, { version: `file:${tarball}` });
 
     // Assert
     expect(run.steps.map((step) => step.status)).toEqual([0, 0, 1]);
@@ -139,7 +137,7 @@ describe.skipIf(process.platform === "win32")("the GitHub Action", () => {
     writeFileSync(join(path, "redact-bench-out", "report.json"), "{}");
 
     // Act
-    const run = runAction(path, { version: `file:${tarball}` }, offline);
+    const run = runAction(path, { version: `file:${tarball}` });
 
     // Assert
     expect(run.steps.map((step) => step.status)).toEqual([0, 0, 1]);
@@ -151,6 +149,20 @@ describe.skipIf(process.platform === "win32")("the GitHub Action", () => {
     expect(existsSync(join(path, "redact-bench-out", "report.md"))).toBe(false);
   });
 
+  it("installs the optional peer a built-in redactor needs, named in packages, beside redact-bench", () => {
+    // Arrange: the peer at the version the adapter was written against.
+    const path = workspace(".", { redactor: { builtin: "openredaction" } });
+    const peer = `@openredaction/core@${manifest.devDependencies["@openredaction/core"]}`;
+
+    // Act
+    const run = runAction(path, { version: `file:${tarball}`, packages: peer });
+
+    // Assert
+    expect(run.steps.map((step) => step.status)).toEqual([0, 0, 0]);
+    expect(run.steps[1]?.stdout).toContain("\nredactor: openredaction ");
+    expect(readdirSync(path).sort()).toEqual(["redact-bench-out", "redact-bench.config.json"]);
+  });
+
   it("passes the config, the time limits and the output directory as flags, and nothing else", () => {
     // Arrange: the config is not in the default place.
     const path = workspace(".");
@@ -160,11 +172,12 @@ describe.skipIf(process.platform === "win32")("the GitHub Action", () => {
     rmSync(config);
 
     // Act
-    const run = runAction(
-      path,
-      { version: `file:${tarball}`, config: "gate.json", timeout: "5", "startup-timeout": "6" },
-      offline,
-    );
+    const run = runAction(path, {
+      version: `file:${tarball}`,
+      config: "gate.json",
+      timeout: "5",
+      "startup-timeout": "6",
+    });
 
     // Assert
     expect(run.steps.map((step) => step.status)).toEqual([0, 0, 0]);

@@ -78,6 +78,18 @@ describe("action.yml", () => {
     });
   });
 
+  it("installs with the pnpm this repository builds with", () => {
+    // Arrange
+    const manifest = JSON.parse(read("package.json")) as { packageManager: string };
+    const install = action.steps.find((step) => step.id === "install");
+
+    // Act
+    const pinned = install?.run.match(/npx --yes (pnpm@[^\s]+) add /)?.[1];
+
+    // Assert
+    expect(pinned).toBe(manifest.packageManager);
+  });
+
   it("passes every input to its steps through the environment, never inside a script", () => {
     // Act
     const inScripts = action.steps.filter((step) => step.run.includes("${{"));
