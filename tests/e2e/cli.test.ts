@@ -38,6 +38,9 @@ function node(script: string, args: readonly string[], cwd: string) {
 }
 
 const handmade = ["--corpus", join(fixtures, "corpus-handmade")];
+// The spans of the scoring example carry labels that no map knows (docs/reference/labels.md).
+const specExampleNote =
+  'note: 3 spans have labels the label map does not know: NAME (1), SSN (1), ZIP (1). Map them under "labels" in the config to count them.\n';
 const doubles = join(fixtures, "redactors");
 const nodeExample = ["--", "node", join("examples", "node-regex", "redactor.mjs")];
 // The Python example runs only where `python3` exists.
@@ -123,7 +126,7 @@ describe("the built CLI", () => {
     const result = node(cli, ["score", ...specExample, "--format", "markdown"], root);
 
     // Assert
-    expect(result).toEqual({ status: 0, stdout: golden, stderr: "" });
+    expect(result).toEqual({ status: 0, stdout: golden, stderr: specExampleNote });
   });
 
   it("scores corpus-spec-example as docs/reference/scoring.md says, the same bytes as the golden", () => {
@@ -134,7 +137,7 @@ describe("the built CLI", () => {
     const result = node(cli, ["score", ...specExample, "--format", "json"], root);
 
     // Assert
-    expect(result).toEqual({ status: 0, stdout: golden, stderr: "" });
+    expect(result).toEqual({ status: 0, stdout: golden, stderr: specExampleNote });
     expect(JSON.parse(result.stdout).summary).toMatchObject({
       recall: 0.3333,
       charRecall: 0.375,
@@ -159,7 +162,7 @@ describe("the built CLI", () => {
     );
 
     // Assert
-    expect(result).toEqual({ status: 1, stdout: golden, stderr: "" });
+    expect(result).toEqual({ status: 1, stdout: golden, stderr: specExampleNote });
     expect(JSON.parse(result.stdout).gate).toEqual({
       passed: false,
       failures: [{ check: "recall", required: 0.5, actual: 0.3333 }],
@@ -422,8 +425,10 @@ describe("the built CLI, with redactors", () => {
       root,
     );
 
-    // Assert
-    expect(result.stderr).toBe("");
+    // Assert: the handmade corpus has no ZIP_CODE, so the ZIP label means nothing there.
+    expect(result.stderr).toBe(
+      'note: 3 spans have a label the label map does not know: ZIP (3). Map it under "labels" in the config to count it.\n',
+    );
     expect(result.status).toBe(0);
     expect(readJson(join(out, "run.json")).redactor).toEqual({
       name: "regex-baseline",
