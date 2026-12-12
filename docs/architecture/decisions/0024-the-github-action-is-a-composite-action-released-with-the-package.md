@@ -24,18 +24,32 @@ The [action page](../../reference/action.md) has the full text.
   writes the version into `action.yml` on each release, as the default of the `version`
   input, so a tag installs the package of the same version from npm. The package itself
   does not change: `action.yml` and the script it runs are not in the tarball.
-- The action installs `redact-bench` into a directory of its own under `$RUNNER_TEMP` and
-  runs `bench --format markdown` with the project's config. All that is scored comes from
-  the config; the action's inputs are only where to run, the config path, the output
-  directory, the version and the comment.
+- The action installs `redact-bench` into a directory of its own under `$RUNNER_TEMP`, with
+  any packages the `packages` input names beside it, and runs `bench` with the project's
+  config. A built-in redactor loads its optional peer from beside `redact-bench`, so the
+  peer is named in `packages`; the project's own `node_modules` is never touched. All
+  that is scored comes from the config; the action's inputs are only where to run, the
+  config path, the output directory, the version, the extra packages and the comment.
 - The action does not install Node, check out, or install the project's dependencies. It
   needs Node 22.13 or later on the `PATH` and says so when it is missing.
 - A plain `.mjs` script in this repository, run by the action with `node`, posts and edits
   the comment through the GitHub REST API with the job's token. It uses no third-party
   action and no dependency. It finds its comment by a hidden marker, one per pull request
   and `comment-key`, as the check table in `ci.yml` does.
-- The comment and the job summary are `bench`'s stdout, the markdown report, and nothing
-  else. stderr stays in the log, because it carries the redactor's own diagnostics.
+- The comment and the job summary are the `report.md` that `bench` writes into the output
+  directory, and nothing else. The action removes any earlier report first. Reading the
+  file, not stdout, also covers `bench` exiting 2 after scoring, when a baseline is not
+  recorded yet: it writes the report and prints nothing. With no report, both say there
+  was no score and point to the log. stdout and stderr stay in the log, because stderr
+  carries the redactor's own diagnostics.
+- One comment per pull request and `comment-key`. The example workflow puts the job in a
+  `concurrency` group per pull request that cancels the run in progress, so runs do not
+  overlap. The action also skips the comment when the pull request's head is no longer
+  the commit it scored, and when two comments carry the marker it edits the oldest and
+  warns about the rest.
+- The comment is written only for `pull_request` events. The page says not to run the
+  action on `pull_request_target`, or with any token that can write, on a pull request's
+  own code.
 - The step fails on exit 1 or 2, after the summary, the comment and the outputs are
   written. A comment that cannot be written is a warning, never a failure.
 
@@ -55,8 +69,8 @@ The [action page](../../reference/action.md) has the full text.
 - `ci-parity` checks `run:` steps in `.github/workflows` only. The action's own `run:`
   steps call `node` and the CLI, since a project that uses the action has no Taskfile.
 - Tests run the comment script against a local HTTP server that stands in for the API,
-  covering the first comment, the edit, a second key, a token that cannot write and an
-  event with no pull request.
+  covering the first comment, the edit, a second key, a stale head, two marked comments, a
+  token that cannot write and an event with no pull request.
 
 ## Alternatives
 
@@ -76,5 +90,10 @@ The [action page](../../reference/action.md) has the full text.
 - **The project's own `node_modules/.bin/redact-bench`, when there is one.** Which binary
   ran would depend on the project's lockfile in a way the action's inputs don't show.
   `version` takes any spec, so a project that wants its own version can name it.
+- **Installing `redact-bench` into the project with `npm install --no-save`**, so that it
+  finds the project's peers. It would change the caller's `node_modules`, which later
+  steps may use, for one step's sake.
+- **`pull_request_target`, so that pull requests from forks get a comment too.** It hands
+  a token that can write to the code of whoever opened the pull request.
 - **A separate repository for the action.** Its version would drift from the package's,
   and every release would need two tags in two places.

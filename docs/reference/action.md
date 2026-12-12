@@ -15,6 +15,10 @@ on: pull_request
 permissions:
   contents: read
   pull-requests: write # the comment
+# One run per pull request at a time, so that two runs never race to write the comment.
+concurrency:
+  group: redact-bench-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 jobs:
   redact-bench:
     runs-on: ubuntu-latest
@@ -32,12 +36,13 @@ The action is `action.yml` at the root of this repository. A release tag, such a
 any third-party action. The action does not install Node: it needs Node 22.13 or later on
 the `PATH`, and stops with a message saying so otherwise. It does not check out the
 repository or install the project's dependencies; the steps before it do, as the
-redactor needs them anyway.
+redactor needs them anyway. The `concurrency` block is part of the example: without it,
+two runs on one pull request can overlap ([the comment](#the-comment)).
 
 Everything about what is scored comes from the config, `redact-bench.config.json` or the
 file `config` names ([gate and baseline](gate.md)): the corpus, the redactor, the scope,
 the gate, the baseline and the label map. The action takes no flag of `bench` other than
-`--config`, `--out` and `--format`.
+`--config` and `--out`.
 
 ## Inputs
 
@@ -47,6 +52,7 @@ the gate, the baseline and the label map. The action takes no flag of `bench` ot
 | `config` | none | Passed as `--config`. Without it, `bench` reads `redact-bench.config.json` in the working directory, if there is one |
 | `out` | `redact-bench-out` | Passed as `--out`, relative to the working directory. The config's `out` does not apply |
 | `version` | the action's own version | The `redact-bench` version to install from npm: an exact version, or any spec `npm install` takes |
+| `packages` | none | More npm packages to install beside `redact-bench`, separated by spaces: the optional peer of a built-in redactor, such as `@openredaction/core@2.0.2` |
 | `comment` | `true` | `false` writes the job summary only |
 | `comment-key` | `redact-bench` | Tells this action's comment apart from another run of it on the same pull request, such as a second job with another config |
 | `token` | `github.token` | The token that writes the comment. Needs `pull-requests: write` |
@@ -56,15 +62,26 @@ the package of the same version. The action installs it into a directory of its 
 under `$RUNNER_TEMP`, never into the project, so it does not touch `package.json`, the
 lockfile or `node_modules`.
 
+A built-in redactor that needs an optional peer (`openredaction`, `redactpii`,
+[redactors](redactors.md)) loads it from beside `redact-bench`, so a peer installed only
+in the project is not found there, and `bench` exits 2 with the install command. Name the
+peer in `packages`, at the version the adapter was written against. A redactor given as a
+command, or as an adapter module by path, runs from the project and uses the project's
+own dependencies.
+
 ## What it runs
 
-```
-redact-bench bench [--config CONFIG] --out OUT --format markdown
+```text
+redact-bench bench [--config CONFIG] --out OUT
 ```
 
-in `working-directory`. stdout, the markdown report, goes to the job summary and to the
-comment. stderr goes to the step's log only, never to the summary or the comment: it
-carries the redactor's own diagnostics, which may hold document text.
+in `working-directory`, after removing `report.json` and `report.md` from `OUT`, so that
+a report from an earlier run is never taken for this one. The job summary and the comment
+are the `report.md` that `bench` writes into `OUT`, which is the same markdown as
+`--format markdown` prints. It is there even when `bench` exits 2 after scoring, which
+prints nothing. stdout, the text report, and stderr go to the step's log only, never to
+the summary or the comment: stderr carries the redactor's own diagnostics, which may hold
+document text.
 
 ## Outputs
 
@@ -83,10 +100,10 @@ passes when it exits 0. It fails only after the summary, the comment and the out
 written, so a failed gate still shows its report.
 
 When `bench` exits 2 and wrote a report (a baseline that is not recorded yet,
-[gate and baseline](gate.md)), the summary and the comment are that report. When it wrote
-none, both are:
+[gate and baseline](gate.md)), the summary and the comment are that report, and the log
+has the command that records the baseline. When it wrote none, both are:
 
-```
+```markdown
 ## redact-bench: no score
 
 `bench` exited 2 before it scored. The step's log says why.
@@ -96,12 +113,18 @@ none, both are:
 
 One comment per pull request and `comment-key`, made on the first run and edited in place
 on every later run. The action finds it by a marker on its first line,
-`<!-- redact-bench:KEY -->`, which a reader does not see. It never deletes a comment and
-never writes more than one per key.
+`<!-- redact-bench:KEY -->`, which a reader does not see. It never deletes a comment.
 
-- The comment is written only for a `pull_request` or `pull_request_target` event. On any
-  other event the action writes the job summary and says in the log that there is no pull
-  request to comment on.
+- Runs must not overlap. With the `concurrency` block of the example, a new push cancels
+  the run before it, and only one run per pull request writes at a time.
+- Before it writes, the action reads the pull request's head commit. When that is no
+  longer the commit this run scored, it leaves the comment alone and says so in the log,
+  so an older report never replaces a newer one.
+- If overlapping runs did create two comments with the same marker, the action edits the
+  oldest one and names the others in a warning in the log, for a person to delete.
+- The comment is written only for a `pull_request` event. On any other event the action
+  writes the job summary and says in the log that there is no pull request to comment
+  on.
 - When the token cannot write, as for a pull request from a fork, the action writes a
   warning to the log and goes on. The comment is never the reason a step fails.
 - The comment is the markdown report and nothing else. Like every report, it holds ids,
@@ -111,6 +134,15 @@ never writes more than one per key.
 The action talks to the GitHub API at `GITHUB_API_URL` with `token`, and only to post
 and edit this comment. `redact-bench` itself still makes no network call
 ([redactors](redactors.md) has the one exception, `presidio`).
+
+## Untrusted code
+
+The action runs the redactor and whatever the steps before it installed, with the job's
+token in reach. Run it on `pull_request`, where a pull request from a fork gets a
+read-only token. Do not run it on `pull_request_target`, or on any event with a token
+that can write, with the pull request's own code checked out: its install scripts and its
+redactor would run with the base repository's permissions. This follows the security
+guidance of `actions/checkout`.
 
 ## Permissions
 
