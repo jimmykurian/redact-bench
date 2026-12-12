@@ -83,6 +83,8 @@ ci/cd:
   - changed-files:
       - any-glob-to-any-file:
           - ".github/**"
+          - "action.yml"
+          - "scripts/action-*.mjs"
 
 configuration:
   - changed-files:

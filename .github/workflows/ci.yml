@@ -74,6 +74,7 @@ jobs:
               - '.node-version'
               - '.gitattributes'
               - '.github/workflows/ci.yml'
+              - 'action.yml'
 
   checks:
     name: Checks
