@@ -16,7 +16,13 @@ import {
   table,
   verdict,
 } from "./format.js";
-import { failureWords } from "./report-text.js";
+import { agreementOf, failureWords } from "./report-text.js";
+
+const MAP_WORDS: Record<Report["labels"]["map"], string> = {
+  config: "map from the config",
+  builtin: "built-in map",
+  none: "no map",
+};
 
 function reportMarkdown(report: Report): string {
   const { summary, corpus, gate } = report;
@@ -40,13 +46,22 @@ function reportMarkdown(report: Report): string {
         ["Over-redaction", `${percent(summary.overRedaction)} of other text`],
         ["Decoys redacted", `${summary.decoyHits} of ${summary.decoys}`],
         ["Errors", String(summary.errors)],
+        [
+          "Label agreement",
+          agreementOf(
+            report.labels,
+            ` found entities with a known label; ${MAP_WORDS[report.labels.map]}`,
+          ),
+        ],
+        ["Found with no known label", String(report.labels.unlabeled)],
+        ["Spans with an unknown label", String(report.labels.unknownSpans)],
       ],
     ),
     "",
     "### By type",
     "",
     ...table(
-      ["Type", "Entities", "Recall", "95% interval", "Partial", "Missed"],
+      ["Type", "Entities", "Recall", "95% interval", "Partial", "Missed", "Label agreement"],
       Object.entries(report.byType).map(([type, row]) => [
         type,
         String(row.entities),
@@ -54,6 +69,7 @@ function reportMarkdown(report: Report): string {
         interval(row),
         String(row.partial),
         String(row.missed),
+        agreementOf(row.labels),
       ]),
     ),
     "",

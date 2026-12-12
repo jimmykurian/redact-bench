@@ -78,7 +78,7 @@ describe("the report renderers", () => {
     const json = renderJson(report);
 
     // Assert
-    expect(json.startsWith('{\n  "format": 1,\n  "corpus": {')).toBe(true);
+    expect(json.startsWith('{\n  "format": 2,\n  "corpus": {')).toBe(true);
     expect(json.endsWith("}\n")).toBe(true);
     expect(json).not.toContain("\r");
     expect(JSON.parse(json)).toEqual(report);
