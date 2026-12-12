@@ -54,7 +54,7 @@ them, the action passes only `--config` and `--out`. `--max-leaks` keeps its def
 | `working-directory` | `.` | The directory `bench` runs in. Paths in the config are relative to it |
 | `config` | none | Passed as `--config`. Without it, `bench` reads `redact-bench.config.json` in the working directory, if there is one |
 | `out` | `redact-bench-out` | Passed as `--out`, relative to the working directory. The config's `out` does not apply |
-| `version` | the action's own version | The `redact-bench` version to install from npm: an exact version, or any spec `npm install` takes |
+| `version` | the action's own version | The `redact-bench` version to install from npm: an exact version, or any spec `pnpm add` takes |
 | `timeout` | `30` | Passed as `--timeout`: the seconds one document may take ([protocol](protocol.md)) |
 | `startup-timeout` | `120` | Passed as `--startup-timeout`: the seconds the redactor may take to start |
 | `packages` | none | More npm packages to install beside `redact-bench`, separated by spaces: the optional peer of a built-in redactor, such as `@openredaction/core@2.0.2` |
@@ -65,7 +65,11 @@ them, the action passes only `--config` and `--out`. `--max-leaks` keeps its def
 The default `version` is written into `action.yml` by each release, so a tag always runs
 the package of the same version. The action installs it into a directory of its own
 under `$RUNNER_TEMP`, never into the project, so it does not touch `package.json`, the
-lockfile or `node_modules`.
+lockfile or `node_modules`. It installs with pnpm 11.21.0, the version this repository
+builds with, which `npx` fetches because hosted runners have no pnpm; the project may use
+any package manager. pnpm's defaults apply: the install fails if a package needs a build
+script, and a version published less than a day ago is installed only when no older
+version matches the spec.
 
 A built-in redactor that needs an optional peer (`openredaction`, `redactpii`,
 [redactors](redactors.md)) loads it from beside `redact-bench`, so a peer installed only

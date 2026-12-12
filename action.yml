@@ -21,7 +21,7 @@ inputs:
     description: Passed as --out, relative to the working directory. The config's out does not apply.
     default: redact-bench-out
   version:
-    description: The redact-bench version to install from npm, or any spec npm install takes.
+    description: The redact-bench version to install from npm, or any spec pnpm add takes.
     default: "0.2.0" # x-release-please-version
   timeout:
     description: Passed as --timeout, the seconds one document may take.
@@ -57,7 +57,7 @@ runs:
         PACKAGES: ${{ inputs.packages }}
       # There is no lockfile to install from: the version and the packages are inputs, and
       # the version defaults to the exact one released with this action (record 0024).
-      run: | # zizmor: ignore[adhoc-packages]
+      run: |
         if ! command -v node >/dev/null 2>&1; then
           echo "::error title=redact-bench::Node 22.13 or later is not on the PATH. Add actions/setup-node before this step."
           exit 1
@@ -67,10 +67,12 @@ runs:
           exit 1
         fi
         dir="$(mktemp -d "$RUNNER_TEMP/redact-bench-XXXXXX")"
-        # PACKAGES is split on spaces on purpose; set -f keeps a * in it from matching files.
+        # pnpm is not on hosted runners, so npx fetches this exact version, the one in this
+        # repository's packageManager field. PACKAGES is split on spaces on purpose; set -f
+        # keeps a * in it from matching files.
         set -f
         # shellcheck disable=SC2086
-        npm install --prefix "$dir" --no-audit --no-fund "redact-bench@$VERSION" $PACKAGES
+        npx --yes pnpm@11.21.0 add --dir "$dir" --config.update-notifier=false "redact-bench@$VERSION" $PACKAGES
         echo "package=$dir/node_modules/redact-bench" >> "$GITHUB_OUTPUT"
 
     - id: bench
