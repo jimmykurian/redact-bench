@@ -25,6 +25,8 @@ export interface Config {
   readonly out?: string;
   readonly scope?: { readonly types?: readonly string[] };
   readonly gate?: GateConfig;
+  /** Label map entries: each label to one corpus type or a list of them (docs/reference/labels.md). */
+  readonly labels?: Readonly<Record<string, string | readonly string[]>>;
 }
 
 type Fail = (key: string, problem: string) => RedactBenchError;
@@ -161,7 +163,22 @@ function readGate(value: unknown, fail: Fail): GateConfig {
   return read;
 }
 
-const TOP_KEYS = ["corpus", "redactor", "out", "scope", "gate"] as const;
+function readLabels(value: unknown, fail: Fail): NonNullable<Config["labels"]> {
+  if (!isObject(value)) throw fail("labels", "must be an object of labels and the types they mean");
+  const named = (item: unknown) => typeof item === "string" && item !== "";
+  for (const [label, meant] of Object.entries(value)) {
+    if (!(named(meant) || (Array.isArray(meant) && meant.every(named)))) {
+      throw fail(
+        `labels.${label}`,
+        "must be a type name, or a list of type names, which may be empty",
+      );
+    }
+  }
+  // Built with fromEntries, so that a label such as "__proto__" stays an ordinary key.
+  return Object.fromEntries(Object.entries(value)) as Record<string, string | string[]>;
+}
+
+const TOP_KEYS = ["corpus", "redactor", "out", "scope", "gate", "labels"] as const;
 
 /**
  * Reads a config file. Throws a `config` error that names the file, the key and what the
@@ -185,5 +202,6 @@ export function parseConfig(source: string, path: string): Config {
     ...(top.out === undefined ? {} : { out: text(top.out, "out", fail) }),
     ...(top.scope === undefined ? {} : { scope: readScope(top.scope, fail) }),
     ...(top.gate === undefined ? {} : { gate: readGate(top.gate, fail) }),
+    ...(top.labels === undefined ? {} : { labels: readLabels(top.labels, fail) }),
   };
 }

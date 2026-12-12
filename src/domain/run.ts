@@ -34,7 +34,7 @@ export const RUN_MODES = ["spans", "redacted", "masked", "mixed", "none"] as con
 /** One of {@link RUN_MODES}. */
 export type RunMode = (typeof RUN_MODES)[number];
 
-/** A span a redactor would remove. The label is recorded, not scored. */
+/** A span a redactor would remove. Its label never changes what it covers; label agreement reads it. */
 export interface PredictedSpan extends Span {
   readonly label?: string;
 }

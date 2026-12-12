@@ -8,5 +8,6 @@
     "overRedaction": { "max": 0.05 },
     "decoyHitRate": { "max": 0.1 },
     "maxErrors": 1
-  }
+  },
+  "labels": { "NAME": "PERSON", "SSN": ["CREDIT_CARD"] }
 }

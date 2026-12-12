@@ -3,7 +3,7 @@
 // `--format text` (docs/reference/reports.md): `key: value` lines, one fact per line, no table drawing.
 // Status is a word, and nothing depends on color or position.
 
-import type { GateFailure, PairCounts, Report, Row } from "../domain/report.js";
+import type { GateFailure, LabelCounts, PairCounts, Report, Row } from "../domain/report.js";
 import { interval, NONE, optionPairs, percent, shortDigest, verdict } from "./format.js";
 
 /** How one failed check reads: counts for `errors`, percentages for everything else. */
@@ -13,8 +13,13 @@ export function failureWords({ check, required, actual }: GateFailure): string {
   return `required ${show(required)}, actual ${show(actual)}`;
 }
 
-function breakdown(row: Row): string {
-  return `entities ${row.entities}; recall ${percent(row.recall)}; 95% interval ${interval(row)}; partial ${row.partial}; missed ${row.missed}`;
+/** Label agreement and the counts it is a share of, such as `50.0% (1 of 2)`, with `more` inside the brackets. */
+export function agreementOf(labels: LabelCounts, more = ""): string {
+  return `${percent(labels.agreement)} (${labels.right} of ${labels.right + labels.wrong}${more})`;
+}
+
+function breakdown(row: Row & { readonly labels: LabelCounts }): string {
+  return `entities ${row.entities}; recall ${percent(row.recall)}; 95% interval ${interval(row)}; partial ${row.partial}; missed ${row.missed}; label agreement ${agreementOf(row.labels)}`;
 }
 
 function noise(row: Row & PairCounts): string {
@@ -44,6 +49,10 @@ export function renderText(report: Report): string {
     `over-redaction: ${percent(summary.overRedaction)} of other text`,
     `decoys redacted: ${summary.decoyHits} of ${summary.decoys}`,
     `errors: ${summary.errors}`,
+    `label map: ${report.labels.map}`,
+    `label agreement: ${agreementOf(report.labels, " found entities with a known label")}`,
+    `found with no known label: ${report.labels.unlabeled}`,
+    `spans with an unknown label: ${report.labels.unknownSpans}`,
     ...Object.entries(report.byType).map(([type, row]) => `type ${type}: ${breakdown(row)}`),
     ...Object.entries(report.byNoise).map(([name, row]) => `noise ${name}: ${noise(row)}`),
     `gate: ${verdict(report.gate.passed)}`,

@@ -5,7 +5,6 @@
 
 import type { Corpus } from "../domain/corpus.js";
 import { resolveResult } from "../domain/redactor.js";
-import type { Report } from "../domain/report.js";
 import type { RedactorKind, Run } from "../domain/run.js";
 import {
   buildRun,
@@ -13,7 +12,7 @@ import {
   serializePredictions,
   serializeRun,
 } from "../domain/run-record.js";
-import { type ScoreOptions, scoreRun } from "../domain/scoring.js";
+import { type ScoredRun, type ScoreOptions, scoreRunWithLabels } from "../domain/scoring.js";
 import type { OffsetUnit } from "../domain/text.js";
 import { type CorpusPorts, loadCorpus } from "./load-corpus.js";
 import type { RedactorLink, Surroundings } from "./ports.js";
@@ -129,7 +128,7 @@ export async function runDirectory(
 export async function benchDirectory(
   request: RunRequest & { readonly score: ScoreOptions },
   ports: RunPorts,
-): Promise<{ readonly run: Run; readonly report: Report }> {
+): Promise<ScoredRun & { readonly run: Run }> {
   const { corpus, run } = await runDirectory(request, ports);
-  return { run, report: scoreRun(corpus, run, request.score) };
+  return { run, ...scoreRunWithLabels(corpus, run, request.score) };
 }

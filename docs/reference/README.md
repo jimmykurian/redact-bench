@@ -14,7 +14,7 @@ the exit codes are fixed here, and changing one is a change to its page first.
 | [Generator](generator.md) | The profile, the templates, the value rules, determinism, and the frozen corpus |
 | [Noise models](noise-models.md) | `label-split`, `linebreak`, `regroup` and `confusable` |
 | [Runs and reports](reports.md) | `run.json`, `predictions.jsonl`, `report.json`, markdown and text, `compare`, `explain` |
-| [Label maps and label agreement](labels.md) | Label maps, the label-agreement metric and the report fields it adds. Not in a release yet |
+| [Label maps and label agreement](labels.md) | Label maps, the label-agreement metric and the report fields it adds |
 | [Gate and baseline](gate.md) | The config file, every check of the gate, and the baseline ratchet |
 | [CLI](cli.md) | Every command and flag, and the exit codes |
 | [doctor](doctor.md) | The checks a redactor gets before its numbers are trusted |

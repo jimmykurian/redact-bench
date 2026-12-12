@@ -6,7 +6,7 @@
 import { byName } from "./corpus.js";
 import { RedactBenchError } from "./errors.js";
 import { isObject, parseJson } from "./json.js";
-import { REPORT_FORMAT } from "./report.js";
+import { RECORDED_REPORT_FORMATS } from "./report.js";
 import { tenThousandths } from "./statistics.js";
 
 /** The baseline format this version reads and writes. */
@@ -163,8 +163,10 @@ export function parseRecordedReport(text: string, path: string): RecordedReport 
   const parsed = parseJson(text);
   if (parsed === undefined || !isObject(parsed.value)) throw bad("it is not a JSON object");
   const { format, corpus, scope, redactor, summary, byType } = parsed.value;
-  if (format !== REPORT_FORMAT) {
-    throw bad(`its "format" is ${JSON.stringify(format)}, and must be ${REPORT_FORMAT}`);
+  if (typeof format !== "number" || !RECORDED_REPORT_FORMATS.includes(format)) {
+    throw bad(
+      `its "format" is ${JSON.stringify(format)}, and must be ${RECORDED_REPORT_FORMATS.join(" or ")}`,
+    );
   }
   if (
     !isObject(corpus) ||

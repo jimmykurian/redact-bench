@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-import { exactPercent } from "../adapters/format.js";
+import { exactPercent, printable } from "../adapters/format.js";
 import { renderJson } from "../adapters/report-json.js";
 import { renderMarkdown } from "../adapters/report-markdown.js";
 import { renderText } from "../adapters/report-text.js";
@@ -10,6 +10,7 @@ import { loadConfig, missingBaselineError, withBaseline } from "../app/settings.
 import { improvements, regressions } from "../domain/baseline.js";
 import type { Config } from "../domain/config.js";
 import type { GateConfig } from "../domain/gate.js";
+import type { UnknownLabel } from "../domain/labels.js";
 import type { Report } from "../domain/report.js";
 import type { ScoreOptions } from "../domain/scoring.js";
 import {
@@ -75,6 +76,7 @@ export function scoreOptions(flags: Flags, spec: FlagSpec, config: Config = {}):
     gate,
     ...(types === undefined ? {} : { types }),
     ...(maxLeaks === undefined ? {} : { maxLeaks }),
+    ...(config.labels === undefined ? {} : { labels: config.labels }),
   };
 }
 
@@ -96,6 +98,29 @@ export function printReport(
         ? renderMarkdown(report)
         : renderText(report);
   for (const line of shown.replace(/\n$/, "").split("\n")) io.stdout(line);
+}
+
+/** How many unknown labels the note on the terminal names. */
+const NAMED_LABELS = 10;
+
+/**
+ * The note for spans whose label the map does not know (docs/reference/labels.md): the labels, most spans
+ * first, each with its count. None when every label is known. A label is the redactor's
+ * own word, so it goes to the terminal and never into a report.
+ */
+export function unknownLabelNotes(unknown: readonly UnknownLabel[]): string[] {
+  if (unknown.length === 0) return [];
+  const spans = unknown.reduce((sum, { spans: count }) => sum + count, 0);
+  const one = unknown.length === 1;
+  const named = unknown
+    .slice(0, NAMED_LABELS)
+    .map(({ label, spans: count }) => `${printable(label)} (${count})`);
+  const more = unknown.length - named.length;
+  const list = more === 0 ? named.join(", ") : `${named.join(", ")} and ${more} more`;
+  const it = one ? "it" : "them";
+  return [
+    `note: ${spans} ${spans === 1 ? "span has" : "spans have"} ${one ? "a label" : "labels"} the label map does not know: ${list}. Map ${it} under "labels" in the config to count ${it}.`,
+  ];
 }
 
 /**
@@ -142,11 +167,15 @@ export async function scoreCommand(
     ports.storage,
   );
   const corpus = flagOrConfig(flags, "corpus", config.corpus, "corpus", SPEC);
-  const report = await scoreDirectories({ corpus, run: flags.run ?? "", options }, ports);
+  const { report, unknownLabels } = await scoreDirectories(
+    { corpus, run: flags.run ?? "", options },
+    ports,
+  );
   if (flags.out !== undefined) await ports.storage.writeFiles(flags.out, reportFiles(report));
   // The report is written first, so that the baseline can be recorded from it.
   if (missingBaseline !== undefined) throw missingBaselineError(missingBaseline, flags.out);
   printReport(report, format, io);
+  for (const note of unknownLabelNotes(unknownLabels)) io.stderr(note);
   for (const note of baselineNotes(report, options, flags.out)) io.stderr(note);
   return report.gate.passed ? EXIT_OK : EXIT_FAILED;
 }

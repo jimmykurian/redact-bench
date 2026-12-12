@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "corpus": {
     "name": "corpus-spec-example",
     "digest": "sha256:1d802c115b6d790a0584bf974c0c86ef9a649fd14f79ae8a043a7cff9bfb335e",
@@ -73,6 +73,13 @@
           "recallInterval": null,
           "charRecall": null
         }
+      },
+      "labels": {
+        "found": 0,
+        "right": 0,
+        "wrong": 0,
+        "unlabeled": 0,
+        "agreement": null
       }
     },
     "PERSON": {
@@ -108,6 +115,13 @@
           "recallInterval": null,
           "charRecall": null
         }
+      },
+      "labels": {
+        "found": 1,
+        "right": 0,
+        "wrong": 0,
+        "unlabeled": 1,
+        "agreement": null
       }
     },
     "US_SSN": {
@@ -143,6 +157,13 @@
           "recallInterval": null,
           "charRecall": null
         }
+      },
+      "labels": {
+        "found": 1,
+        "right": 0,
+        "wrong": 0,
+        "unlabeled": 1,
+        "agreement": null
       }
     }
   },
@@ -273,6 +294,15 @@
     "cleanRedacted": 0,
     "lost": 0,
     "lostRate": null
+  },
+  "labels": {
+    "map": "none",
+    "found": 2,
+    "right": 0,
+    "wrong": 0,
+    "unlabeled": 2,
+    "agreement": null,
+    "unknownSpans": 3
   },
   "gate": {
     "passed": true,

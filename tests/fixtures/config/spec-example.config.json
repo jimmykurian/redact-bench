@@ -11,5 +11,10 @@
     "maxErrors": 0,
     "baseline": ".redact-bench-baseline.json",
     "tolerance": 0
+  },
+  "labels": {
+    "NAME": "PERSON",
+    "LOCATION": ["STREET_ADDRESS", "CITY", "ZIP_CODE"],
+    "IP_ADDRESS": []
   }
 }

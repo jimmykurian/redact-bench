@@ -39,14 +39,17 @@ describe("renderMarkdown, for a report", () => {
         "| Over-redaction | 29.6% of other text |",
         "| Decoys redacted | 1 of 2 |",
         "| Errors | 0 |",
+        "| Label agreement | none (0 of 0 found entities with a known label; no map) |",
+        "| Found with no known label | 2 |",
+        "| Spans with an unknown label | 0 |",
         "",
         "### By type",
         "",
-        "| Type | Entities | Recall | 95% interval | Partial | Missed |",
-        "| --- | --- | --- | --- | --- | --- |",
-        "| CREDIT_CARD | 1 | 0.0% | 0.0% to 79.4% | 0 | 1 |",
-        "| PERSON | 1 | 100.0% | 20.7% to 100.0% | 0 | 0 |",
-        "| US_SSN | 1 | 0.0% | 0.0% to 79.4% | 1 | 0 |",
+        "| Type | Entities | Recall | 95% interval | Partial | Missed | Label agreement |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
+        "| CREDIT_CARD | 1 | 0.0% | 0.0% to 79.4% | 0 | 1 | none (0 of 0) |",
+        "| PERSON | 1 | 100.0% | 20.7% to 100.0% | 0 | 0 | none (0 of 0) |",
+        "| US_SSN | 1 | 0.0% | 0.0% to 79.4% | 1 | 0 | none (0 of 0) |",
         "",
         "### By noise",
         "",
@@ -64,6 +67,27 @@ describe("renderMarkdown, for a report", () => {
         "- FAIL `recall.byType.US_SSN`: required 100.0%, actual 0.0%",
         "",
       ].join("\n"),
+    );
+  });
+
+  it("says where the label map came from in words", () => {
+    // Arrange
+    const builtin = runOf(
+      [{ id: SPEC_DOCUMENT.id, spans: [{ start: 47, end: 59, label: "SSN" }] }],
+      {
+        redactor: { ...runOf([]).redactor, name: "regex-baseline", kind: "builtin" },
+      },
+    );
+
+    // Act
+    const markdown = renderMarkdown(scoreRun(corpus, builtin));
+
+    // Assert
+    expect(markdown).toContain(
+      "| Label agreement | 100.0% (1 of 1 found entities with a known label; built-in map) |",
+    );
+    expect(markdown).toContain(
+      "| US_SSN | 1 | 100.0% | 20.7% to 100.0% | 0 | 0 | 100.0% (1 of 1) |",
     );
   });
 

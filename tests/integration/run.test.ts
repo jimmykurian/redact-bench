@@ -88,7 +88,7 @@ describe("run, with the example redactor", () => {
     // Assert: the example answers in UTF-16 units, and letter-000001 starts with U+1F600.
     expect(lines(out)[0]).toEqual({
       id: "letter-000001",
-      spans: [{ start: 6, end: 17, label: "SSN" }],
+      spans: [{ start: 6, end: 17, label: "US_SSN" }],
     });
     expect(predictions(out)).not.toContain("\r");
     await expect(predictions(out)).toMatchFileSnapshot(

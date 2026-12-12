@@ -21,6 +21,7 @@ const SPEC_CONFIG = {
     baseline: ".redact-bench-baseline.json",
     tolerance: 0,
   },
+  labels: { NAME: "PERSON", LOCATION: ["STREET_ADDRESS", "CITY", "ZIP_CODE"], IP_ADDRESS: [] },
 };
 
 describe("parseConfig", () => {
@@ -51,6 +52,12 @@ describe("parseConfig", () => {
     },
     { name: "a scope with no types", source: { scope: {} }, config: { scope: {} } },
     { name: "an empty gate", source: { gate: {} }, config: { gate: {} } },
+    { name: "an empty label map", source: { labels: {} }, config: { labels: {} } },
+    {
+      name: "a label called __proto__, as an ordinary label",
+      source: JSON.parse('{"labels": {"__proto__": "PERSON"}}') as object,
+      config: JSON.parse('{"labels": {"__proto__": "PERSON"}}') as object,
+    },
     {
       name: "thresholds with nothing in them",
       source: { gate: { recall: {}, precision: {}, overRedaction: {}, decoyHitRate: {} } },
@@ -65,7 +72,11 @@ describe("parseConfig", () => {
   });
 
   it.each([
-    { source: { corpse: "x" }, key: "corpse", beside: "corpus, redactor, out, scope, gate" },
+    {
+      source: { corpse: "x" },
+      key: "corpse",
+      beside: "corpus, redactor, out, scope, gate, labels",
+    },
     {
       source: { gate: { recal: { min: 1 } } },
       key: "gate.recal",
@@ -158,6 +169,11 @@ describe("parseConfig", () => {
       key: "redactor.options",
       says: "must be an object",
     },
+    { source: { labels: ["NAME"] }, key: "labels", says: "must be an object of labels" },
+    { source: { labels: { NAME: "" } }, key: "labels.NAME", says: "a type name, or a list" },
+    { source: { labels: { NAME: 7 } }, key: "labels.NAME", says: "a type name, or a list" },
+    { source: { labels: { NAME: ["PERSON", ""] } }, key: "labels.NAME", says: "type names" },
+    { source: { labels: { NAME: null } }, key: "labels.NAME", says: "which may be empty" },
   ])("refuses $source, and names $key", ({ source, key, says }) => {
     // Act
     const act = () => parseConfig(JSON.stringify(source), FILE);
@@ -179,7 +195,7 @@ describe("parseConfig", () => {
     // Assert
     expect(act).toThrow(RedactBenchError);
     expect(act).toThrow(`The config ${FILE} ${says}`);
-    expect(act).toThrow("corpus, redactor, out, scope, gate");
+    expect(act).toThrow("corpus, redactor, out, scope, gate, labels");
   });
 
   it("carries the code that exits 2", () => {

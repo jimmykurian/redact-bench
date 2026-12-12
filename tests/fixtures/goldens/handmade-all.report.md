@@ -13,15 +13,18 @@ Redactor `my-redactor` 0.3.1 on `corpus-handmade`
 | Over-redaction | 0.0% of other text |
 | Decoys redacted | 0 of 6 |
 | Errors | 0 |
+| Label agreement | none (0 of 0 found entities with a known label; no map) |
+| Found with no known label | 11 |
+| Spans with an unknown label | 0 |
 
 ### By type
 
-| Type | Entities | Recall | 95% interval | Partial | Missed |
-| --- | --- | --- | --- | --- | --- |
-| CREDIT_CARD | 2 | 100.0% | 34.2% to 100.0% | 0 | 0 |
-| PERSON | 4 | 100.0% | 51.0% to 100.0% | 0 | 0 |
-| PHONE | 1 | 100.0% | 20.7% to 100.0% | 0 | 0 |
-| US_SSN | 4 | 100.0% | 51.0% to 100.0% | 0 | 0 |
+| Type | Entities | Recall | 95% interval | Partial | Missed | Label agreement |
+| --- | --- | --- | --- | --- | --- | --- |
+| CREDIT_CARD | 2 | 100.0% | 34.2% to 100.0% | 0 | 0 | none (0 of 0) |
+| PERSON | 4 | 100.0% | 51.0% to 100.0% | 0 | 0 | none (0 of 0) |
+| PHONE | 1 | 100.0% | 20.7% to 100.0% | 0 | 0 | none (0 of 0) |
+| US_SSN | 4 | 100.0% | 51.0% to 100.0% | 0 | 0 | none (0 of 0) |
 
 ### By noise
 

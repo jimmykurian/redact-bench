@@ -15,13 +15,14 @@
     "byNoise",
     "byMention",
     "pairs",
+    "labels",
     "gate",
     "leaks"
   ],
   "additionalProperties": false,
   "properties": {
     "format": {
-      "const": 1
+      "const": 2
     },
     "corpus": {
       "type": "object",
@@ -197,7 +198,8 @@
           "recall",
           "recallInterval",
           "charRecall",
-          "byMention"
+          "byMention",
+          "labels"
         ],
         "additionalProperties": false,
         "properties": {
@@ -256,6 +258,9 @@
                 "$ref": "#/$defs/row"
               }
             }
+          },
+          "labels": {
+            "$ref": "#/$defs/labelCounts"
           }
         }
       }
@@ -329,6 +334,46 @@
           "type": ["number", "null"],
           "minimum": 0,
           "maximum": 1
+        }
+      }
+    },
+    "labels": {
+      "description": "Whether the found entities were called what they are, under the label map in \"map\" (docs/reference/labels.md). Never part of the gate.",
+      "type": "object",
+      "required": ["map", "found", "right", "wrong", "unlabeled", "agreement", "unknownSpans"],
+      "additionalProperties": false,
+      "properties": {
+        "map": {
+          "description": "Where the label map came from.",
+          "enum": ["config", "builtin", "none"]
+        },
+        "found": {
+          "description": "In-scope entities redacted or partially redacted.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "right": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wrong": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unlabeled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agreement": {
+          "description": "right / (right + wrong); null when both are 0.",
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "unknownSpans": {
+          "description": "Predicted spans whose label the map does not know.",
+          "type": "integer",
+          "minimum": 0
         }
       }
     },
@@ -537,6 +582,36 @@
           "minimum": 0
         },
         "lostRate": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "labelCounts": {
+      "type": "object",
+      "required": ["found", "right", "wrong", "unlabeled", "agreement"],
+      "additionalProperties": false,
+      "properties": {
+        "found": {
+          "description": "In-scope entities redacted or partially redacted.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "right": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "wrong": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unlabeled": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agreement": {
+          "description": "right / (right + wrong); null when both are 0.",
           "type": ["number", "null"],
           "minimum": 0,
           "maximum": 1

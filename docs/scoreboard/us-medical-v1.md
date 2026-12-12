@@ -28,7 +28,7 @@ digest is on every report:
   column says otherwise, at the version this repository pins and tests against.
 - The `presidio` row comes from the on-demand adapters workflow, not from
   `task scoreboard`. It ran the analyzer image `mcr.microsoft.com/presidio-analyzer:2.2.362`
-  on 2026-12-07, with the recognizers and the model that image ships with. The image digest
+  on 2026-12-12, with the recognizers and the model that image ships with. The image digest
   is `sha256:286e3fa7f3a7426e775e8564fe1870f1ba8f999d3ab8bbb8cc46a44355d9d6e9`.
 
 ## How to read it

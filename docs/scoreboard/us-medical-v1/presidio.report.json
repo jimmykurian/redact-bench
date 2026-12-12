@@ -1,5 +1,5 @@
 {
-  "format": 1,
+  "format": 2,
   "corpus": {
     "name": "us-medical-v1",
     "digest": "sha256:48fc85cd361bf0047e9faafeabdf24d396e0ff97a573745db839ff9a9238c40a",
@@ -88,6 +88,13 @@
           ],
           "charRecall": 0.7051
         }
+      },
+      "labels": {
+        "found": 360,
+        "right": 0,
+        "wrong": 360,
+        "unlabeled": 0,
+        "agreement": 0
       }
     },
     "CITY": {
@@ -126,6 +133,13 @@
           ],
           "charRecall": 0.8641
         }
+      },
+      "labels": {
+        "found": 600,
+        "right": 583,
+        "wrong": 17,
+        "unlabeled": 0,
+        "agreement": 0.9717
       }
     },
     "CREDIT_CARD": {
@@ -161,6 +175,13 @@
           "recallInterval": null,
           "charRecall": null
         }
+      },
+      "labels": {
+        "found": 69,
+        "right": 18,
+        "wrong": 51,
+        "unlabeled": 0,
+        "agreement": 0.2609
       }
     },
     "DATE_OF_BIRTH": {
@@ -196,6 +217,13 @@
           "recallInterval": null,
           "charRecall": null
         }
+      },
+      "labels": {
+        "found": 462,
+        "right": 394,
+        "wrong": 68,
+        "unlabeled": 0,
+        "agreement": 0.8528
       }
     },
     "EMAIL": {
@@ -231,6 +259,13 @@
           "recallInterval": null,
           "charRecall": null
         }
+      },
+      "labels": {
+        "found": 249,
+        "right": 0,
+        "wrong": 249,
+        "unlabeled": 0,
+        "agreement": 0
       }
     },
     "MEDICARE_MBI": {
@@ -266,6 +301,13 @@
           "recallInterval": null,
           "charRecall": null
         }
+      },
+      "labels": {
+        "found": 23,
+        "right": 0,
+        "wrong": 23,
+        "unlabeled": 0,
+        "agreement": 0
       }
     },
     "MEMBER_ID": {
@@ -301,6 +343,13 @@
           "recallInterval": null,
           "charRecall": null
         }
+      },
+      "labels": {
+        "found": 477,
+        "right": 0,
+        "wrong": 477,
+        "unlabeled": 0,
+        "agreement": 0
       }
     },
     "MRN": {
@@ -336,6 +385,13 @@
           "recallInterval": null,
           "charRecall": null
         }
+      },
+      "labels": {
+        "found": 393,
+        "right": 0,
+        "wrong": 393,
+        "unlabeled": 0,
+        "agreement": 0
       }
     },
     "PERSON": {
@@ -374,6 +430,13 @@
           ],
           "charRecall": 0.8249
         }
+      },
+      "labels": {
+        "found": 1894,
+        "right": 1832,
+        "wrong": 62,
+        "unlabeled": 0,
+        "agreement": 0.9673
       }
     },
     "PHONE": {
@@ -412,6 +475,13 @@
           ],
           "charRecall": 0.9203
         }
+      },
+      "labels": {
+        "found": 927,
+        "right": 787,
+        "wrong": 140,
+        "unlabeled": 0,
+        "agreement": 0.849
       }
     },
     "STREET_ADDRESS": {
@@ -450,6 +520,13 @@
           ],
           "charRecall": 0.3413
         }
+      },
+      "labels": {
+        "found": 435,
+        "right": 110,
+        "wrong": 325,
+        "unlabeled": 0,
+        "agreement": 0.2529
       }
     },
     "US_SSN": {
@@ -485,6 +562,13 @@
           "recallInterval": null,
           "charRecall": null
         }
+      },
+      "labels": {
+        "found": 229,
+        "right": 140,
+        "wrong": 89,
+        "unlabeled": 0,
+        "agreement": 0.6114
       }
     },
     "ZIP_CODE": {
@@ -523,6 +607,13 @@
           ],
           "charRecall": 0.498
         }
+      },
+      "labels": {
+        "found": 272,
+        "right": 0,
+        "wrong": 272,
+        "unlabeled": 0,
+        "agreement": 0
       }
     }
   },
@@ -665,6 +756,15 @@
     "cleanRedacted": 2928,
     "lost": 560,
     "lostRate": 0.1913
+  },
+  "labels": {
+    "map": "builtin",
+    "found": 6390,
+    "right": 3864,
+    "wrong": 2526,
+    "unlabeled": 0,
+    "agreement": 0.6047,
+    "unknownSpans": 0
   },
   "gate": {
     "passed": true,

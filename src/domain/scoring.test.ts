@@ -159,6 +159,7 @@ describe("scoreRun", () => {
       "byNoise",
       "byMention",
       "pairs",
+      "labels",
       "gate",
       "leaks",
     ]);
@@ -170,6 +171,16 @@ describe("scoreRun", () => {
     expect(Object.keys(report.byType.US_SSN ?? {})).toEqual([
       ...Object.keys(EMPTY_ROW),
       "byMention",
+      "labels",
+    ]);
+    expect(Object.keys(report.labels)).toEqual([
+      "map",
+      "found",
+      "right",
+      "wrong",
+      "unlabeled",
+      "agreement",
+      "unknownSpans",
     ]);
     expect(Object.keys(report.byVariant)).toEqual(["clean", "noisy"]);
     expect(Object.keys(report.byMention)).toEqual(["labeled", "bare"]);

@@ -222,7 +222,7 @@ describe("the guides", () => {
     const quoted = [...guide("reading-a-report.md").matchAll(/```\n([\s\S]*?)```/g)]
       .flatMap((match) => (match[1] ?? "").trimEnd().split("\n"))
       .filter((line) =>
-        /^(recall|partially|missed|documents with|precision|over-redaction|decoys|type |noise ):?/.test(
+        /^(recall|partially|missed|documents with|precision|over-redaction|decoys|type |noise |label |found with|spans with):?/.test(
           line,
         ),
       );
@@ -240,7 +240,7 @@ describe("the guides", () => {
     const printed = result.stdout.split("\n");
 
     // Assert
-    expect(quoted.length).toBeGreaterThanOrEqual(11);
+    expect(quoted.length).toBeGreaterThanOrEqual(15);
     for (const line of quoted) expect(printed).toContain(line);
   });
 });
