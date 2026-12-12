@@ -90,9 +90,17 @@ runs:
       shell: bash
       env:
         EXIT_CODE: ${{ steps.bench.outputs.exit-code }}
+        REPORT: ${{ steps.bench.outputs.report }}
       run: |
         case "$EXIT_CODE" in
           0) ;;
           1) echo "::error title=redact-bench::The gate failed. The job summary has the report."; exit 1 ;;
-          *) echo "::error title=redact-bench::bench exited $EXIT_CODE: no score was possible. The log above says why."; exit 1 ;;
+          *)
+            # bench exits 2 after scoring too, as when the baseline is not recorded yet.
+            if [ -n "$REPORT" ]; then
+              echo "::error title=redact-bench::bench exited $EXIT_CODE after scoring. The job summary has the report, and the log above says why."
+            else
+              echo "::error title=redact-bench::bench exited $EXIT_CODE before it scored. The log above says why."
+            fi
+            exit 1 ;;
         esac

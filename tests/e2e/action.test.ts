@@ -125,6 +125,9 @@ describe.skipIf(process.platform === "win32")("the GitHub Action", () => {
     // Assert
     expect(run.steps.map((step) => step.status)).toEqual([0, 0, 1]);
     expect(run.steps[1]?.stderr).toContain("redact-bench baseline");
+    expect(run.steps[2]?.stdout).toBe(
+      "::error title=redact-bench::bench exited 2 after scoring. The job summary has the report, and the log above says why.\n",
+    );
     expect(run.summary).toBe(readFileSync(join(path, "redact-bench-out", "report.md"), "utf8"));
     expect(run.outputs).toMatchObject({ "exit-code": "2", verdict: "PASS" });
   });
@@ -142,7 +145,7 @@ describe.skipIf(process.platform === "win32")("the GitHub Action", () => {
     // Assert
     expect(run.steps.map((step) => step.status)).toEqual([0, 0, 1]);
     expect(run.steps[2]?.stdout).toBe(
-      "::error title=redact-bench::bench exited 2: no score was possible. The log above says why.\n",
+      "::error title=redact-bench::bench exited 2 before it scored. The log above says why.\n",
     );
     expect(run.summary).toBe(NO_SCORE);
     expect(run.outputs).toEqual({ "exit-code": "2", verdict: "", recall: "", report: "" });
