@@ -8,7 +8,7 @@ lints, the pack, the scoreboard check and the scrub.
 | Unit | `task test:unit` | `src/**/*.test.ts`, beside the code | One module at a time, with no file system and no process |
 | Architecture | `task test:architecture` | `tests/architecture/` | The rules of the tree: dependencies point inward, `domain` and `corpus` are pure, nothing imports the entry point, the lockfile has no proxy URL |
 | Integration | `task test:integration` | `tests/integration/` | The CLI in this process, against the real file system and real child processes |
-| End-to-end | `task test:e2e` | `tests/e2e/` | The built CLI as a process, and the packed tarball installed into an empty project |
+| End-to-end | `task test:e2e` | `tests/e2e/` | The built CLI as a process, the packed tarball installed into an empty project, and the steps of `action.yml` run in bash with that tarball |
 
 ## Conventions
 

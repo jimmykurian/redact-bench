@@ -76,7 +76,7 @@ tasks:
       - node scripts/lint-headers.mjs
 
   lint:actions:
-    desc: Lint the GitHub Actions workflows (actionlint, zizmor)
+    desc: Lint the GitHub Actions workflows and action.yml (actionlint, zizmor)
     cmds:
       - node scripts/lint-actions.mjs
 

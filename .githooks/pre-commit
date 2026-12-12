@@ -56,5 +56,8 @@ if stage '^\.github/workflows/'; then
   check "actionlint" actionlint actionlint "${FILES[@]}"
   check "zizmor" zizmor zizmor --offline --quiet "${FILES[@]}"
 fi
+if stage '^action\.yml$'; then
+  check "zizmor" zizmor zizmor --offline --quiet "${FILES[@]}"
+fi
 
 exit "$FAILED"

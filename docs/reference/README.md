@@ -20,7 +20,7 @@ the exit codes are fixed here, and changing one is a change to its page first.
 | [doctor](doctor.md) | The checks a redactor gets before its numbers are trusted |
 | [Public API](api.md) | Everything the package exports, and the schemas it ships |
 | [Scoreboard rules](scoreboard.md) | What the published scoreboard must say and how it stays current |
-| [GitHub Action](action.md) | The action's inputs, outputs, permissions and the comment it posts. Not built yet |
+| [GitHub Action](action.md) | The action's inputs, outputs, permissions and the comment it posts. The comment is not built yet |
 
 ## What v0.1 covers
 
