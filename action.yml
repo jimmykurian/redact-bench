@@ -1,0 +1,96 @@
+# Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+# The redact-bench GitHub Action: installs redact-bench beside the project, runs `bench`,
+# writes the markdown report to the job summary and fails the step when the gate fails.
+# docs/reference/action.md is its contract; record 0024 says why it is built this way.
+#
+# Inputs reach the scripts as environment variables, never inside a `run:` script.
+
+name: redact-bench
+description: Score a PII or PHI redactor on synthetic documents and fail the step when its gate fails.
+author: Jimmy Kurian
+
+inputs:
+  working-directory:
+    description: The directory bench runs in. Paths in the config are relative to it.
+    default: "."
+  config:
+    description: Passed as --config. Without it, bench reads redact-bench.config.json in the working directory, if there is one.
+    default: ""
+  out:
+    description: Passed as --out, relative to the working directory. The config's out does not apply.
+    default: redact-bench-out
+  version:
+    description: The redact-bench version to install from npm, or any spec npm install takes.
+    default: "0.2.0" # x-release-please-version
+  timeout:
+    description: Passed as --timeout, the seconds one document may take.
+    default: "30"
+  startup-timeout:
+    description: Passed as --startup-timeout, the seconds the redactor may take to start.
+    default: "120"
+  packages:
+    description: More npm packages to install beside redact-bench, separated by spaces, such as the optional peer of a built-in redactor.
+    default: ""
+
+outputs:
+  exit-code:
+    description: "bench's exit code: 0, 1 or 2."
+    value: ${{ steps.bench.outputs.exit-code }}
+  verdict:
+    description: PASS or FAIL, the report's gate; empty when there is no report.
+    value: ${{ steps.bench.outputs.verdict }}
+  recall:
+    description: The report's summary.recall as written in report.json; empty when there is no report or recall is null.
+    value: ${{ steps.bench.outputs.recall }}
+  report:
+    description: The path of report.json, relative to the workspace; empty when there is none.
+    value: ${{ steps.bench.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - id: install
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        PACKAGES: ${{ inputs.packages }}
+      # There is no lockfile to install from: the version and the packages are inputs, and
+      # the version defaults to the exact one released with this action (record 0024).
+      run: | # zizmor: ignore[adhoc-packages]
+        if ! command -v node >/dev/null 2>&1; then
+          echo "::error title=redact-bench::Node 22.13 or later is not on the PATH. Add actions/setup-node before this step."
+          exit 1
+        fi
+        if ! node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 13) ? 0 : 1)'; then
+          echo "::error title=redact-bench::Node $(node --version) is on the PATH; redact-bench needs 22.13 or later. Set node-version in actions/setup-node."
+          exit 1
+        fi
+        dir="$(mktemp -d "$RUNNER_TEMP/redact-bench-XXXXXX")"
+        # PACKAGES is split on spaces on purpose; set -f keeps a * in it from matching files.
+        set -f
+        # shellcheck disable=SC2086
+        npm install --prefix "$dir" --no-audit --no-fund "redact-bench@$VERSION" $PACKAGES
+        echo "package=$dir/node_modules/redact-bench" >> "$GITHUB_OUTPUT"
+
+    - id: bench
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        PACKAGE: ${{ steps.install.outputs.package }}
+        CONFIG: ${{ inputs.config }}
+        OUT: ${{ inputs.out }}
+        TIMEOUT: ${{ inputs.timeout }}
+        STARTUP_TIMEOUT: ${{ inputs.startup-timeout }}
+      run: node "$GITHUB_ACTION_PATH/scripts/action-bench.mjs"
+
+    - id: result
+      shell: bash
+      env:
+        EXIT_CODE: ${{ steps.bench.outputs.exit-code }}
+      run: |
+        case "$EXIT_CODE" in
+          0) ;;
+          1) echo "::error title=redact-bench::The gate failed. The job summary has the report."; exit 1 ;;
+          *) echo "::error title=redact-bench::bench exited $EXIT_CODE: no score was possible. The log above says why."; exit 1 ;;
+        esac

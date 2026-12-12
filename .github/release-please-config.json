@@ -21,7 +21,8 @@
   ],
   "packages": {
     ".": {
-      "package-name": "redact-bench"
+      "package-name": "redact-bench",
+      "extra-files": [{ "type": "generic", "path": "action.yml" }]
     }
   }
 }

@@ -4,8 +4,9 @@ The composite action that runs `bench` in a workflow, writes the markdown report
 summary and to one pull request comment, and fails the step when the gate fails.
 
 Decided in [0024](../architecture/decisions/0024-the-github-action-is-a-composite-action-released-with-the-package.md)
-for [#19](https://github.com/jimmykurian/redact-bench/issues/19). Nothing on this page is
-built yet.
+for [#19](https://github.com/jimmykurian/redact-bench/issues/19). The comment, with its
+inputs `comment`, `comment-key` and `token` and its output `comment-url`, is not built yet,
+and the action is not in a release yet.
 
 ## Use
 
