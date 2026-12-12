@@ -9,16 +9,16 @@ digest is on every report:
 
     sha256:48fc85cd361bf0047e9faafeabdf24d396e0ff97a573745db839ff9a9238c40a
 
-| Redactor | Version | Options | Recall | 95% interval | Clean | Noisy | Lost to noise | Precision | Over-redaction | Decoys redacted | Errors |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `noop` | 0.1.4 | defaults | 0.0% | 0.0% to 0.1% | 0.0% | 0.0% | none | none | 0.0% | 0 of 3960 | 0 |
-| `redact-all` | 0.1.4 | defaults | 100.0% | 100.0% to 100.0% | 100.0% | 100.0% | 0.0% | 25.3% | 100.0% | 3960 of 3960 | 0 |
-| `regex-baseline` | 0.1.4 | defaults | 25.7% | 24.7% to 26.6% | 30.2% | 21.1% | 30.2% | 87.0% | 1.3% | 672 of 3960 | 0 |
-| `openredaction` | 2.0.2 | defaults | 43.8% | 42.8% to 44.9% | 47.2% | 40.5% | 17.4% | 27.1% | 47.4% | 831 of 3960 | 0 |
-| `openredaction` | 2.0.2 | `preset=hipaa` | 37.8% | 36.7% to 38.8% | 40.0% | 35.5% | 15.2% | 25.2% | 46.9% | 716 of 3960 | 0 |
-| `redactpii` | 1.0.19 | defaults | 18.7% | 17.9% to 19.5% | 21.5% | 15.8% | 26.9% | 100.0% | 0.0% | 0 of 3960 | 0 |
-| `redactpii` | 1.0.19 | `aggressive=true` | 24.7% | 23.8% to 25.6% | 28.2% | 21.2% | 25.4% | 93.5% | 0.7% | 0 of 3960 | 0 |
-| `presidio` | 2.2.362 | defaults | 64.0% | 62.9% to 65.0% | 69.8% | 58.2% | 19.1% | 81.5% | 5.4% | 1084 of 3960 | 0 |
+| Redactor | Version | Options | Recall | 95% interval | Clean | Noisy | Lost to noise | Precision | Label agreement | Over-redaction | Decoys redacted | Errors |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `noop` | 0.1.4 | defaults | 0.0% | 0.0% to 0.1% | 0.0% | 0.0% | none | none | none | 0.0% | 0 of 3960 | 0 |
+| `redact-all` | 0.1.4 | defaults | 100.0% | 100.0% to 100.0% | 100.0% | 100.0% | 0.0% | 25.3% | none | 100.0% | 3960 of 3960 | 0 |
+| `regex-baseline` | 0.1.4 | defaults | 25.7% | 24.7% to 26.6% | 30.2% | 21.1% | 30.2% | 87.0% | 94.4% | 1.3% | 672 of 3960 | 0 |
+| `openredaction` | 2.0.2 | defaults | 43.8% | 42.8% to 44.9% | 47.2% | 40.5% | 17.4% | 27.1% | 78.0% | 47.4% | 831 of 3960 | 0 |
+| `openredaction` | 2.0.2 | `preset=hipaa` | 37.8% | 36.7% to 38.8% | 40.0% | 35.5% | 15.2% | 25.2% | 83.8% | 46.9% | 716 of 3960 | 0 |
+| `redactpii` | 1.0.19 | defaults | 18.7% | 17.9% to 19.5% | 21.5% | 15.8% | 26.9% | 100.0% | none | 0.0% | 0 of 3960 | 0 |
+| `redactpii` | 1.0.19 | `aggressive=true` | 24.7% | 23.8% to 25.6% | 28.2% | 21.2% | 25.4% | 93.5% | none | 0.7% | 0 of 3960 | 0 |
+| `presidio` | 2.2.362 | defaults | 64.0% | 62.9% to 65.0% | 69.8% | 58.2% | 19.1% | 81.5% | 60.5% | 5.4% | 1084 of 3960 | 0 |
 
 - `noop` redacts nothing: the floor.
 - `redact-all` redacts the whole text: the ceiling.
@@ -44,6 +44,10 @@ digest is on every report:
 - **Precision** is the share of redacted characters that were inside an identifier.
   **Over-redaction** is the share of the other text that was destroyed. Facility names,
   provider names and plain dates count for neither, because policies differ on them.
+- **Label agreement** is, of the identifiers a redactor found, the share whose label names
+  what they are, read through that redactor's built-in label map. It never changes recall.
+  `none` means the redactor gives no labels. The [label page](../reference/labels.md) has
+  the maps.
 - **Decoys redacted** counts procedure codes, diagnosis codes, amounts and plan codes that
   were hit. They look like identifiers and must survive.
 - **Errors** counts documents for which the redactor gave no result.
