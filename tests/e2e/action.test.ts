@@ -1,0 +1,175 @@
+// Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
+
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterAll, describe, expect, it } from "vitest";
+import { runAction } from "../support/action.js";
+
+// Runs the steps of action.yml in bash, as a runner does, with the packed tarball as the
+// version to install (docs/reference/action.md). `task test:e2e` packs first. The steps are
+// bash scripts, and the guide's example runs the action on Linux, so this runs off Windows.
+
+const root = fileURLToPath(new URL("../../", import.meta.url));
+const fixtures = join(root, "tests", "fixtures");
+const tarball = join(
+  root,
+  "artifacts",
+  readdirSync(join(root, "artifacts")).find((name) => /^redact-bench-.*\.tgz$/.test(name)) ?? "",
+);
+const NO_SCORE =
+  "## redact-bench: no score\n\n`bench` exited 2 before it scored. The step's log says why.\n";
+// The tarball is on disk, so npm need not ask the registry about it.
+const offline = { npm_config_offline: "true" };
+
+describe.skipIf(process.platform === "win32")("the GitHub Action", () => {
+  // The real path, as the steps see it from their working directory (macOS links /var).
+  const work = realpathSync(mkdtempSync(join(tmpdir(), "redact-bench-e2e-action-")));
+  afterAll(() => rmSync(work, { recursive: true, force: true }));
+
+  /** A workspace with redact-bench.config.json in `dir`, for the Node example redactor. */
+  function workspace(dir: string, config: Record<string, unknown> = {}): string {
+    const path = mkdtempSync(join(work, "workspace-"));
+    mkdirSync(join(path, dir), { recursive: true });
+    writeFileSync(
+      join(path, dir, "redact-bench.config.json"),
+      JSON.stringify({
+        corpus: join(fixtures, "corpus-handmade"),
+        redactor: { command: ["node", join(root, "examples", "node-regex", "redactor.mjs")] },
+        gate: { recall: { min: 0.25 } },
+        ...config,
+      }),
+    );
+    return path;
+  }
+
+  it("installs redact-bench outside the project, benches, and writes report.md to the summary", () => {
+    // Arrange
+    const path = workspace("app");
+
+    // Act
+    const run = runAction(
+      path,
+      { version: `file:${tarball}`, "working-directory": "app" },
+      offline,
+    );
+
+    // Assert
+    expect(run.steps.map((step) => [step.id, step.status])).toEqual([
+      ["install", 0],
+      ["bench", 0],
+      ["result", 0],
+    ]);
+    const out = join(path, "app", "redact-bench-out");
+    const report = JSON.parse(readFileSync(join(out, "report.json"), "utf8")) as {
+      summary: { recall: number };
+    };
+    expect(run.summary).toBe(readFileSync(join(out, "report.md"), "utf8"));
+    expect(run.outputs).toEqual({
+      "exit-code": "0",
+      verdict: "PASS",
+      recall: String(report.summary.recall),
+      report: join("app", "redact-bench-out", "report.json"),
+    });
+    // The text report is in the log, not the summary.
+    expect(run.steps[1]?.stdout).toContain("verdict: PASS\n");
+    expect(run.summary).not.toContain("verdict: PASS");
+    // Nothing was installed into the project.
+    expect(readdirSync(join(path, "app")).sort()).toEqual([
+      "redact-bench-out",
+      "redact-bench.config.json",
+    ]);
+  });
+
+  it("fails the last step when the gate fails, after the summary and the outputs are written", () => {
+    // Arrange
+    const path = workspace(".", { gate: { recall: { min: 0.25, byType: { US_SSN: 1 } } } });
+
+    // Act
+    const run = runAction(path, { version: `file:${tarball}`, out: "results" }, offline);
+
+    // Assert
+    expect(run.steps.map((step) => [step.id, step.status])).toEqual([
+      ["install", 0],
+      ["bench", 0],
+      ["result", 1],
+    ]);
+    expect(run.steps[2]?.stdout).toBe(
+      "::error title=redact-bench::The gate failed. The job summary has the report.\n",
+    );
+    expect(run.summary).toBe(readFileSync(join(path, "results", "report.md"), "utf8"));
+    expect(run.outputs).toMatchObject({
+      "exit-code": "1",
+      verdict: "FAIL",
+      report: join("results", "report.json"),
+    });
+  });
+
+  it("writes the report when bench exits 2 after scoring, as with a baseline not recorded yet", () => {
+    // Arrange
+    const path = workspace(".", {
+      gate: { recall: { min: 0.25 }, baseline: ".redact-bench-baseline.json" },
+    });
+
+    // Act
+    const run = runAction(path, { version: `file:${tarball}` }, offline);
+
+    // Assert
+    expect(run.steps.map((step) => step.status)).toEqual([0, 0, 1]);
+    expect(run.steps[1]?.stderr).toContain("redact-bench baseline");
+    expect(run.summary).toBe(readFileSync(join(path, "redact-bench-out", "report.md"), "utf8"));
+    expect(run.outputs).toMatchObject({ "exit-code": "2", verdict: "PASS" });
+  });
+
+  it("says there was no score when bench exits 2 before scoring, and never shows an earlier report", () => {
+    // Arrange: a broken config, and the report of an earlier run left in the output directory.
+    const path = workspace(".", { gate: { recal: { min: 1 } } });
+    mkdirSync(join(path, "redact-bench-out"));
+    writeFileSync(join(path, "redact-bench-out", "report.md"), "## an earlier report\n");
+    writeFileSync(join(path, "redact-bench-out", "report.json"), "{}");
+
+    // Act
+    const run = runAction(path, { version: `file:${tarball}` }, offline);
+
+    // Assert
+    expect(run.steps.map((step) => step.status)).toEqual([0, 0, 1]);
+    expect(run.steps[2]?.stdout).toBe(
+      "::error title=redact-bench::bench exited 2: no score was possible. The log above says why.\n",
+    );
+    expect(run.summary).toBe(NO_SCORE);
+    expect(run.outputs).toEqual({ "exit-code": "2", verdict: "", recall: "", report: "" });
+    expect(existsSync(join(path, "redact-bench-out", "report.md"))).toBe(false);
+  });
+
+  it("passes the config, the time limits and the output directory as flags, and nothing else", () => {
+    // Arrange: the config is not in the default place.
+    const path = workspace(".");
+    const config = join(path, "redact-bench.config.json");
+    const elsewhere = join(path, "gate.json");
+    writeFileSync(elsewhere, readFileSync(config));
+    rmSync(config);
+
+    // Act
+    const run = runAction(
+      path,
+      { version: `file:${tarball}`, config: "gate.json", timeout: "5", "startup-timeout": "6" },
+      offline,
+    );
+
+    // Assert
+    expect(run.steps.map((step) => step.status)).toEqual([0, 0, 0]);
+    expect(run.steps[1]?.stdout.split("\n", 1)[0]).toBe(
+      `redact-bench bench --config gate.json --out ${join(path, "redact-bench-out")} --timeout 5 --startup-timeout 6`,
+    );
+  });
+});

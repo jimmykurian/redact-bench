@@ -1,13 +1,14 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// Lints the GitHub Actions workflows with actionlint and zizmor. Both are pinned in
-// mise.toml; a missing tool is a failure, with the way to install it.
+// Lints the GitHub Actions workflows with actionlint and zizmor, and the action itself,
+// action.yml, with zizmor (actionlint reads workflows only). Both are pinned in mise.toml;
+// a missing tool is a failure, with the way to install it.
 
 import { spawnSync } from "node:child_process";
 
 const tools = [
   { name: "actionlint", args: [] },
-  { name: "zizmor", args: ["--offline", ".github"] },
+  { name: "zizmor", args: ["--offline", ".github", "action.yml"] },
 ];
 
 let failed = false;
@@ -19,7 +20,7 @@ for (const { name, args } of tools) {
     );
     failed = true;
   } else if (result.status !== 0) {
-    console.error(`lint:actions: ${name} reported problems in .github/; fix them.`);
+    console.error(`lint:actions: ${name} reported problems in .github/ or action.yml; fix them.`);
     failed = true;
   }
 }
