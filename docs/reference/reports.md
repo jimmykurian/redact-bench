@@ -38,7 +38,7 @@ The report, with `ROW` standing for those seven fields:
 
 ```
 {
-  "format": 1,
+  "format": 2,
   "corpus": { "name": "us-medical-v1", "digest": "sha256:...", "documents": 1000 },
   "redactor": { "name": "openredaction", "version": "2.0.2", "options": { "preset": "hipaa" } },
   "scope": { "types": ["ACCOUNT_NUMBER", "..."] },
@@ -46,12 +46,15 @@ The report, with `ROW` standing for those seven fields:
     "precision": 0, "overRedaction": 0, "spuriousSpans": 0,
     "decoys": 0, "decoyHits": 0, "decoyHitRate": 0,
     "documents": 0, "leakingDocuments": 0, "docLeakRate": 0, "errors": 0 },
-  "byType": { "US_SSN": { ROW, "byMention": { "labeled": { ROW }, "bare": { ROW } } } },
+  "byType": { "US_SSN": { ROW, "byMention": { "labeled": { ROW }, "bare": { ROW } },
+    "labels": { "found": 0, "right": 0, "wrong": 0, "unlabeled": 0, "agreement": 0 } } },
   "byVariant": { "clean": { ROW }, "noisy": { ROW } },
   "byNoise": { "none": { ROW, "paired": 0, "cleanRedacted": 0, "lost": 0, "lostRate": 0 },
     "confusable": { ROW, "paired": 0, "cleanRedacted": 0, "lost": 0, "lostRate": 0 } },
   "byMention": { "labeled": { ROW }, "bare": { ROW } },
   "pairs": { "paired": 0, "cleanRedacted": 0, "lost": 0, "lostRate": 0 },
+  "labels": { "map": "builtin", "found": 0, "right": 0, "wrong": 0, "unlabeled": 0,
+    "agreement": 0, "unknownSpans": 0 },
   "gate": { "passed": false, "failures": [
     { "check": "recall.byType.US_SSN", "required": 1, "actual": 0.8134 } ] },
   "leaks": [ { "doc": "intake-000003.noisy", "entity": "e2", "type": "US_SSN",
@@ -70,6 +73,12 @@ An entity is counted in a breakdown only when the corpus carries that field for 
 documents that have a `noise` field: an empty one is `none`, a missing one is in no row.
 `byMention` counts entities that have a `mention`. `pairs` counts entities found in both
 variants of a base.
+
+`labels` is label agreement, and each type's `labels` is the same for that type: whether
+the entities a redactor found were called what they are, under the label map in `map`
+(`config`, `builtin` or `none`). [Label maps and label agreement](labels.md) defines every
+field. It never changes recall, a row or the gate. A label itself never appears in a
+report.
 
 `leaks` lists entities that were not redacted, sorted by document id then entity id,
 capped by `--max-leaks` (default 50); `variant` and `mention` are `null`, and `noise` is
@@ -97,11 +106,14 @@ Redactor `openredaction` 2.0.2 (`preset=hipaa`) on `us-medical-v1`
 | Over-redaction | 1.2% of other text |
 | Decoys redacted | 97 of 2210 |
 | Errors | 0 |
+| Label agreement | 83.8% (3309 of 3950 found entities with a known label; built-in map) |
+| Found with no known label | 0 |
+| Spans with an unknown label | 0 |
 
 ### By type
 
-| Type | Entities | Recall | 95% interval | Partial | Missed |
-| --- | --- | --- | --- | --- | --- |
+| Type | Entities | Recall | 95% interval | Partial | Missed | Label agreement |
+| --- | --- | --- | --- | --- | --- | --- |
 
 ### By noise
 
@@ -116,12 +128,18 @@ Redactor `openredaction` 2.0.2 (`preset=hipaa`) on `us-medical-v1`
 Percentages have one decimal. Numbers have no thousands separators. The digest is shown
 as its first eight hex digits. The verdict is the word `PASS` or `FAIL`. A gate that
 passed is one line under `### Gate`: `- PASS: every check passed`. A failed `errors` check
-shows counts, and every other check percentages. `--format text` says the same as
-`key: value` lines, one fact per line, with no table drawing. `--format json` prints
+shows counts, and every other check percentages. The map is said as `map from the
+config`, `built-in map` or `no map`, and a type's label agreement as `100.0% (1 of 1)` or
+`none (0 of 0)`. `--format text` says the same as `key: value` lines, one fact per line,
+with no table drawing: `label map: config`, then `label agreement: 50.0% (1 of 2 found
+entities with a known label)`, `found with no known label: 0` and `spans with an unknown
+label: 1` after `errors:`, and each `type` line ends `; label agreement 100.0% (1 of 1)`. `--format json` prints
 `report.json`.
 
 `--format` chooses what goes to stdout. `score --out DIR` and `bench --out DIR` also write
-`report.json` and `report.md` into that directory, whatever the format. To post the
+`report.json` and `report.md` into that directory, whatever the format. When a span has a
+label the map does not know, `score` and `bench` also print a note on stderr that names
+those labels ([labels](labels.md#unknown-labels-on-the-terminal)). To post the
 summary on a pull request, redirect the markdown to `$GITHUB_STEP_SUMMARY`;
 [the guide](../guides/gate-in-ci.md) shows the workflow.
 

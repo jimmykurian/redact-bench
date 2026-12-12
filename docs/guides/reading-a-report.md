@@ -44,14 +44,35 @@ Read the two together.
 ## By type
 
 ```
-type PERSON: entities 2250; recall 42.6%; 95% interval 40.6% to 44.7%; partial 269; missed 1022
-type US_SSN: entities 250; recall 26.0%; 95% interval 21.0% to 31.8%; partial 9; missed 176
+type PERSON: entities 2250; recall 42.6%; 95% interval 40.6% to 44.7%; partial 269; missed 1022; label agreement 98.6% (1211 of 1228)
+type US_SSN: entities 250; recall 26.0%; 95% interval 21.0% to 31.8%; partial 9; missed 176; label agreement 56.8% (42 of 74)
 ```
 
 This is where to look first. A redactor rarely fails evenly: it has no pattern for one
 type, or a pattern that matches one written form and not another. A type with many
 **partial** outcomes usually means a boundary problem: the pattern stops at a hyphen or a
 space inside the value.
+
+## Whether it named what it found
+
+```
+label map: builtin
+label agreement: 78.0% (3481 of 4464 found entities with a known label)
+found with no known label: 0
+spans with an unknown label: 0
+```
+
+- **Label agreement** is, of the identifiers the redactor found, the share whose label
+  names what they are. It never changes recall or the gate. A redactor can redact an SSN
+  while calling it a phone number, and that matters when the labels drive what happens
+  next: a replacement token, a policy, an audit log.
+- The **label map** says how a label was read: `builtin` for a built-in redactor's own
+  map, `config` for `labels` in the config, `none` when only labels that are already
+  corpus type names count ([labels](../reference/labels.md)).
+- **Found with no known label** is the identifiers that agreement leaves out. A redactor
+  that gives no labels has every one of them here, and agreement `none`.
+- **Spans with an unknown label** should be 0. If not, the note on stderr names the
+  labels; map them under `labels` in the config.
 
 ## By noise
 

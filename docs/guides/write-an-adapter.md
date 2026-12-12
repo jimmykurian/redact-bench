@@ -15,7 +15,9 @@ A redactor answers in whichever of three modes is natural for it
 | `redacted` | `{ "redacted": "Patient: ", "sentinel": "" }` | A library that returns the text with each removed stretch replaced. Every stretch must be replaced by exactly the sentinel, a string that cannot occur in the text |
 | `masked` | `{ "masked": "Patient: ########" }` | A library that overwrites characters and keeps the length |
 
-`label` is recorded and never scored.
+`label` never changes recall. It is scored as label agreement, beside recall: give the
+corpus's own type names (`PERSON`, `US_SSN`) and no map is needed; for any other names,
+map them under `labels` in the config ([labels](../reference/labels.md)).
 
 ## Offsets
 
@@ -48,7 +50,7 @@ export default function build(options) {
         spans: [...text.matchAll(pattern)].map((match) => ({
           start: match.index,
           end: match.index + match[0].length,
-          label: "SSN",
+          label: "US_SSN",
         })),
       };
     },

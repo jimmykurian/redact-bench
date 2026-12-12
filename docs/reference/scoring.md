@@ -81,6 +81,10 @@ Nothing covers the card, so e3 is `missed`. The significant sizes are 7 (e1), 9 
   redacted on the noisy one; `lostRate` is their ratio. Reported overall and per noise
   model on the noisy entity. This is the number the project exists for: of the identifiers
   a redactor catches on clean text, the share it loses to each artifact.
+- Label agreement: beside every number above, and never part of one. Of the entities a
+  redactor found, whether the labels of the spans over them name their type, overall and
+  inside every `byType` entry. [Label maps and label agreement](labels.md) defines it,
+  with its own worked example and invariants.
 
 ## Invariants
 

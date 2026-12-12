@@ -38,7 +38,10 @@ returns cannot be interrupted. Its TSDoc says so.
 
 ## Result modes
 
-- `spans`: the redactor names what it would remove. `label` is recorded, not scored.
+- `spans`: the redactor names what it would remove. `label` never changes what a span
+  covers or recall; it is scored as label agreement, beside recall
+  ([labels](labels.md)). A label that is exactly a corpus type, such as `US_SSN`, needs no
+  map.
 - `redacted`: the redactor returns the text with every removed stretch replaced by exactly
   `sentinel`, a string that does not occur in the document (the built-in adapters use
   U+E000). redact-bench recovers the removed stretches by alignment: split the output on
@@ -101,7 +104,8 @@ library version it loaded.
   `includePhones`, `includeEmails`, `categories`, `patterns`, `confidenceThreshold`,
   `enableContextAnalysis`, `enableFalsePositiveFilter`, `enableMultiPass`.
 - `await detect(text)` returns `detections`, each with `type` and `position: [start,
-  end]` in UTF-16 units. Each becomes a span with `label` set to `type`.
+  end]` in UTF-16 units. Each becomes a span with `label` set to `type`, which its
+  built-in map reads ([labels](labels.md#the-built-in-maps)).
 
 `redactpii` (written against 1.0.19):
 
@@ -121,4 +125,5 @@ library version it loaded.
   status.
 - `redact` posts `{"text": ..., "language": ...}` to `{url}/analyze`. The response is an
   array of `{"entity_type", "start", "end", "score"}` with code point offsets. Each
-  becomes a span with `label` set to `entity_type`.
+  becomes a span with `label` set to `entity_type`, which its built-in map reads
+  ([labels](labels.md#the-built-in-maps)).

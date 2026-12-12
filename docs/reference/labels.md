@@ -3,16 +3,13 @@
 Whether a redactor names what it finds: label maps, the label-agreement metric, the report
 fields it adds, and where they appear.
 
-Decided in [0023](../architecture/decisions/0023-label-agreement-is-reported-beside-recall-and-never-gated.md)
-for [#16](https://github.com/jimmykurian/redact-bench/issues/16). Nothing on this page is
-in a release yet. The pages it touches ([scoring](scoring.md), [reports](reports.md),
-[gate](gate.md), [redactors](redactors.md), [API](api.md)) take its text when the code
-lands, and this note goes then.
+Decided in [0023](../architecture/decisions/0023-label-agreement-is-reported-beside-recall-and-never-gated.md).
+The pages it touches point here: [scoring](scoring.md), [reports](reports.md),
+[gate](gate.md), [redactors](redactors.md) and the [API](api.md).
 
 ## What it measures
 
-A redactor in `spans` mode may give each span a `label`. Today the label is recorded and
-never scored. Label agreement asks one question of every entity the redactor found: did
+A redactor in `spans` mode may give each span a `label`. Label agreement asks one question of every entity the redactor found: did
 it call it what it is? It is reported beside recall. It never changes recall, any row,
 or the gate.
 
@@ -242,7 +239,10 @@ its count, and says how many more there are:
 
 ```
 note: 1 span has a label the label map does not know: ZIP (1). Map it under "labels" in the config to count it.
+note: 14 spans have labels the label map does not know: FAX (9), PAGER (5). Map them under "labels" in the config to count them.
 ```
+
+Past ten labels, the list ends `and 3 more`, with the number of labels left out.
 
 `explain` already prints every span's label, and still does.
 

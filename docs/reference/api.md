@@ -20,6 +20,11 @@ export type { Redactor, RedactorResult, Corpus, CorpusDocument, Entity, Span, Ru
   ValidationIssue };
 ```
 
+`ScoreOptions` is `{ types?: string[]; gate?: GateConfig; baseline?: Baseline; maxLeaks?:
+number; labels?: Record<string, string | string[]> }`. `labels` is a label map, as the
+config's `labels` is: laid over the built-in map of a built-in redactor, with
+`report.labels.map` set to `config` ([labels](labels.md)).
+
 `RunOptions` is `{ timeout?: number; startupTimeout?: number; options?: object }`.
 `timeout` and `startupTimeout` are in seconds, with the defaults of `--timeout` and
 `--startup-timeout` ([protocol](protocol.md)). `options` is what the redactor was built with; it is recorded
