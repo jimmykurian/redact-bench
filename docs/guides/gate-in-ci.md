@@ -1,6 +1,7 @@
 # Gate in CI
 
-One command runs the redactor, scores it, and exits 1 when a check fails.
+One step runs the redactor, scores it, and fails when a check fails: the GitHub Action, or
+`bench` in a run step.
 
 ## The config
 
@@ -26,6 +27,50 @@ editor.
 
 ## The workflow
 
+### With the action
+
+The [GitHub Action](../reference/action.md) runs `bench`, writes the markdown report to
+the job summary and to one pull request comment that each push edits, and fails the step
+when the gate fails:
+
+```yaml
+name: redaction
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write # the comment
+# One run per pull request at a time, so that two runs never race to write the comment.
+concurrency:
+  group: redact-bench-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  redact-bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@<sha> # v7
+      - uses: actions/setup-node@<sha> # v7
+        with:
+          node-version: 22
+      - run: npm ci
+      - uses: jimmykurian/redact-bench@<sha> # v0.3.0
+```
+
+Pin each action to a commit. The action installs the release of `redact-bench` that
+matches it, and reads everything else from the config. A pull request from a fork gets a
+read-only token: it gets the job summary and a warning in the log, and no comment. The
+[action page](../reference/action.md) lists the inputs and outputs. The action is not in
+a release yet; until it is, use the run step below.
+
+This repository runs this example on its own pull requests, in
+[`redaction.yml`](../../.github/workflows/redaction.yml): it gates
+[examples/node-regex](../../examples/node-regex/redactor.mjs) with the config in
+[examples/gate](../../examples/gate/redact-bench.config.json).
+
+### With a run step
+
+Without the action, one step runs the CLI and appends the markdown report to the job
+summary:
+
 ```yaml
 name: redaction
 on: pull_request
@@ -43,8 +88,8 @@ jobs:
       - run: npx redact-bench bench --format markdown >> "$GITHUB_STEP_SUMMARY"
 ```
 
-The markdown report lands in the job summary, and the step fails when the gate does. In
-your own workflow, pin the actions to a commit.
+The step fails when the gate does. In your own workflow, pin the actions to a commit.
+Either way, the exit code says what happened:
 
 | Exit code | Meaning |
 | --- | --- |
