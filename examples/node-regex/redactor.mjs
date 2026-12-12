@@ -7,7 +7,7 @@ import { createInterface } from "node:readline";
 
 const PATTERNS = [
   ["EMAIL", /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g],
-  ["SSN", /[0-9]{3}-[0-9]{2}-[0-9]{4}/g],
+  ["US_SSN", /[0-9]{3}-[0-9]{2}-[0-9]{4}/g],
   ["PHONE", /\([0-9]{3}\) [0-9]{3}-[0-9]{4}/g],
 ];
 

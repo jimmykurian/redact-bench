@@ -1,5 +1,5 @@
-{"id":"letter-000001","spans":[{"start":6,"end":17,"label":"SSN"}]}
+{"id":"letter-000001","spans":[{"start":6,"end":17,"label":"US_SSN"}]}
 {"id":"intake-000002","spans":[{"start":55,"end":69,"label":"PHONE"}]}
-{"id":"intake-000003.clean","spans":[{"start":47,"end":58,"label":"SSN"}]}
+{"id":"intake-000003.clean","spans":[{"start":47,"end":58,"label":"US_SSN"}]}
 {"id":"intake-000003.noisy","spans":[]}
 {"id":"statement-000004","spans":[]}

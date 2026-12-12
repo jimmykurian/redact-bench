@@ -374,7 +374,7 @@ describe("the built CLI, with redactors", () => {
       expect(predictionLines(out.python)).toEqual(predictionLines(out.node));
       expect(predictionLines(out.python)[0]).toEqual({
         id: "letter-000001",
-        spans: [{ start: 6, end: 17, label: "SSN" }],
+        spans: [{ start: 6, end: 17, label: "US_SSN" }],
       });
     },
   );

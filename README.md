@@ -96,7 +96,7 @@ export default {
   redact(text) {
     const spans = [];
     for (const match of text.matchAll(/[0-9]{3}-[0-9]{2}-[0-9]{4}/g)) {
-      spans.push({ start: match.index, end: match.index + match[0].length, label: "SSN" });
+      spans.push({ start: match.index, end: match.index + match[0].length, label: "US_SSN" });
     }
     return { spans };
   },

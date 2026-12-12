@@ -10,7 +10,7 @@ import sys
 
 PATTERNS = [
     ("EMAIL", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")),
-    ("SSN", re.compile(r"[0-9]{3}-[0-9]{2}-[0-9]{4}")),
+    ("US_SSN", re.compile(r"[0-9]{3}-[0-9]{2}-[0-9]{4}")),
     ("PHONE", re.compile(r"\([0-9]{3}\) [0-9]{3}-[0-9]{4}")),
 ]
 
