@@ -5,6 +5,15 @@ on `main`: a pull request is squash merged, so its title is the line that appear
 A change that alters what the generator writes says so in its title, with the new
 generator version.
 
+## [0.2.0](https://github.com/jimmykurian/redact-bench/compare/v0.1.4...v0.2.0) (2026-12-12)
+
+
+### Features
+
+* **domain:** built-in label maps, and regex-baseline labels its spans ([#87](https://github.com/jimmykurian/redact-bench/issues/87)) ([31f197a](https://github.com/jimmykurian/redact-bench/commit/31f197a9b78a7ad78f0bce2b408692d2621c3d0e))
+* **domain:** score label agreement and show it in every report format ([#89](https://github.com/jimmykurian/redact-bench/issues/89)) ([300e3aa](https://github.com/jimmykurian/redact-bench/commit/300e3aa6bac3eafea1afe4dd2f479233d200e9cf))
+* **scoreboard:** show label agreement after precision on the scoreboard ([#90](https://github.com/jimmykurian/redact-bench/issues/90)) ([4b198db](https://github.com/jimmykurian/redact-bench/commit/4b198db039b3705e85b57bd0abfb1652b59d01be))
+
 ## [0.1.4](https://github.com/jimmykurian/redact-bench/compare/v0.1.3...v0.1.4) (2026-12-09)
 
 
