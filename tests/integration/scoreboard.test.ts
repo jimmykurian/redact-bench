@@ -107,6 +107,27 @@ describe("the scoreboard", () => {
     expect(page).toContain("redact-bench generate --seed any-string --docs 500 --out fresh\n");
   });
 
+  it("shows label agreement after precision, as docs/reference/labels.md says, and the README does not", () => {
+    // Arrange
+    const header = (text: string) =>
+      (text.split("\n").find((line) => line.startsWith("| Redactor |")) ?? "")
+        .split("|")
+        .map((cell) => cell.trim());
+    const block = readme.slice(
+      readme.indexOf("<!-- scoreboard:begin"),
+      readme.indexOf("<!-- scoreboard:end -->"),
+    );
+
+    // Act
+    const columns = header(page);
+    const short = header(block);
+
+    // Assert
+    expect(columns[columns.indexOf("Precision") + 1]).toBe("Label agreement");
+    expect(short).toContain("Precision");
+    expect(short).not.toContain("Label agreement");
+  });
+
   it("holds no document text and no value", () => {
     // Assert: a name or an address would have letters where these files have only keys.
     for (const { text } of reports) {
