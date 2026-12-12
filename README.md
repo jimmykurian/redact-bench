@@ -31,9 +31,9 @@ redact-bench bench --corpus us-medical-v1 --redactor presidio --opt version=2.2.
 
 | Redactor | Version | Options | Recall | Clean | Noisy | Lost to noise | Precision | Over-redaction |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `noop` | 0.2.0 | defaults | 0.0% | 0.0% | 0.0% | none | none | 0.0% |
-| `redact-all` | 0.2.0 | defaults | 100.0% | 100.0% | 100.0% | 0.0% | 25.3% | 100.0% |
-| `regex-baseline` | 0.2.0 | defaults | 25.7% | 30.2% | 21.1% | 30.2% | 87.0% | 1.3% |
+| `noop` | 0.2.1 | defaults | 0.0% | 0.0% | 0.0% | none | none | 0.0% |
+| `redact-all` | 0.2.1 | defaults | 100.0% | 100.0% | 100.0% | 0.0% | 25.3% | 100.0% |
+| `regex-baseline` | 0.2.1 | defaults | 25.7% | 30.2% | 21.1% | 30.2% | 87.0% | 1.3% |
 | `openredaction` | 2.0.2 | defaults | 43.8% | 47.2% | 40.5% | 17.4% | 27.1% | 47.4% |
 | `openredaction` | 2.0.2 | `preset=hipaa` | 37.8% | 40.0% | 35.5% | 15.2% | 25.2% | 46.9% |
 | `redactpii` | 1.0.19 | defaults | 18.7% | 21.5% | 15.8% | 26.9% | 100.0% | 0.0% |
