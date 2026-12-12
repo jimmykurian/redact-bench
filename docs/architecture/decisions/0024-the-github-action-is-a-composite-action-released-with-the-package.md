@@ -29,7 +29,8 @@ The [action page](../../reference/action.md) has the full text.
   config. A built-in redactor loads its optional peer from beside `redact-bench`, so the
   peer is named in `packages`; the project's own `node_modules` is never touched. All
   that is scored comes from the config; the action's inputs are only where to run, the
-  config path, the output directory, the version, the extra packages and the comment.
+  config path, the output directory, the redactor's two time limits (which the config has
+  no key for), the version, the extra packages and the comment.
 - The action does not install Node, check out, or install the project's dependencies. It
   needs Node 22.13 or later on the `PATH` and says so when it is missing.
 - A plain `.mjs` script in this repository, run by the action with `node`, posts and edits

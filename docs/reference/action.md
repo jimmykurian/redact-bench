@@ -41,8 +41,10 @@ two runs on one pull request can overlap ([the comment](#the-comment)).
 
 Everything about what is scored comes from the config, `redact-bench.config.json` or the
 file `config` names ([gate and baseline](gate.md)): the corpus, the redactor, the scope,
-the gate, the baseline and the label map. The action takes no flag of `bench` other than
-`--config` and `--out`.
+the gate, the baseline and the label map. The config has no key for the redactor's time
+limits, so those two are inputs, passed as `--timeout` and `--startup-timeout`. Apart from
+them, the action passes only `--config` and `--out`. `--max-leaks` keeps its default of
+50, which caps the leak list in `report.json` and changes nothing in the markdown.
 
 ## Inputs
 
@@ -52,6 +54,8 @@ the gate, the baseline and the label map. The action takes no flag of `bench` ot
 | `config` | none | Passed as `--config`. Without it, `bench` reads `redact-bench.config.json` in the working directory, if there is one |
 | `out` | `redact-bench-out` | Passed as `--out`, relative to the working directory. The config's `out` does not apply |
 | `version` | the action's own version | The `redact-bench` version to install from npm: an exact version, or any spec `npm install` takes |
+| `timeout` | `30` | Passed as `--timeout`: the seconds one document may take ([protocol](protocol.md)) |
+| `startup-timeout` | `120` | Passed as `--startup-timeout`: the seconds the redactor may take to start |
 | `packages` | none | More npm packages to install beside `redact-bench`, separated by spaces: the optional peer of a built-in redactor, such as `@openredaction/core@2.0.2` |
 | `comment` | `true` | `false` writes the job summary only |
 | `comment-key` | `redact-bench` | Tells this action's comment apart from another run of it on the same pull request, such as a second job with another config |
@@ -72,7 +76,7 @@ own dependencies.
 ## What it runs
 
 ```text
-redact-bench bench [--config CONFIG] --out OUT
+redact-bench bench [--config CONFIG] --out OUT [--timeout S] [--startup-timeout S]
 ```
 
 in `working-directory`, after removing `report.json` and `report.md` from `OUT`, so that
@@ -155,5 +159,6 @@ guidance of `actions/checkout`.
 
 - Publishing to the GitHub Marketplace, and a moving `v0` tag.
 - Installing Node, checking out, or installing the project's dependencies.
-- Inputs for `bench`'s other flags. The config holds them.
+- Inputs for `bench`'s other flags. The config holds what they set, except `--max-leaks`,
+  which does not reach the markdown.
 - Uploading the run directory as an artifact. A step after the action can, from `out`.
