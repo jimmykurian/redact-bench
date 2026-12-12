@@ -142,6 +142,25 @@
           "$ref": "#/$defs/ratio"
         }
       }
+    },
+    "labels": {
+      "description": "A label map: each label a redactor gives, to the corpus type it means or a list of them. An empty list means no type of the corpus. Laid over the built-in map of a built-in redactor, entry by entry. A type that no entity of the corpus has is an error.",
+      "type": "object",
+      "additionalProperties": {
+        "oneOf": [
+          {
+            "type": "string",
+            "minLength": 1
+          },
+          {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ]
+      }
     }
   },
   "$defs": {
