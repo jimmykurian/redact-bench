@@ -33,6 +33,7 @@ when the specification was split into these docs
 | [0021](0021-ci-skips-the-checks-that-read-only-code-when-no-code-changed.md) | CI skips the checks that read only code when no code changed | Accepted | 2026-12-08 |
 | [0022](0022-the-release-workflow-approves-the-held-runs-on-its-scoreboard-commit.md) | The release workflow approves the held runs on its scoreboard commit | Accepted | 2026-12-08 |
 | [0023](0023-label-agreement-is-reported-beside-recall-and-never-gated.md) | Label agreement is reported beside recall, through label maps applied at scoring, and never gated | Accepted | 2026-12-08 |
+| [0024](0024-the-github-action-is-a-composite-action-released-with-the-package.md) | The GitHub Action is a composite action, released with the package, that posts its own comment | Proposed | 2026-12-12 |
 
 ## When to write one
 
