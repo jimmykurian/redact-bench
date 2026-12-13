@@ -44,9 +44,21 @@ otherwise `builtin` when a built-in map applied, otherwise `none`.
 A config map whose value names a type that no entity of the corpus has exits 2. The
 message names the label and the type and lists the corpus's types, as `--types` does
 ([0007](../architecture/decisions/0007-score-refuses-a-type-the-corpus-does-not-have.md)).
-A built-in map is written for `us-medical`. On a corpus that lacks every type an entry
-names, that entry is left out, so the label is unknown there and named in the note on
-the terminal. An entry that maps to `[]` stays known.
+A built-in map is written for the generator's profiles, `us-medical` and `generic`, and
+names their types. Each entry loses the types that no entity of the corpus has. What an
+entry left with none means depends on the corpus
+([0025](../architecture/decisions/0025-the-generic-profile-shares-the-type-names-and-adds-five.md),
+proposed):
+
+- On a generated corpus, one whose manifest has `generator`, it maps to `[]`. The label is
+  known and means none of this corpus's types, so an entity it lands on is `wrong`. A
+  `us-medical` corpus has no `IP_ADDRESS`, and `IP_ADDRESS` from `presidio` there is
+  `wrong`, as it was before the type existed.
+- On any other corpus, the entry is left out, so the label is unknown there and named in
+  the note on the terminal. A hand-made corpus may call a type something else, and the
+  map's word for it is then no evidence either way.
+
+An entry that maps to `[]` stays known on every corpus.
 
 ### The built-in maps
 
@@ -54,14 +66,17 @@ Every built-in map lists every label its library can return, from the library's 
 the version the adapter is written against. An entry maps to more than one type only when
 the library's own documentation gives the label that range. Three rules decide the rest:
 
-- A label means what its library says it is. A country in the label does not matter:
-  `PHONE_UK` is a phone number and `POSTCODE_UK` is a ZIP code.
+- A label means what its library says it is. A country in the label does not matter to a
+  type that names no country: `PHONE_UK` is a phone number, `POSTCODE_UK` is a ZIP code,
+  and `BANK_ACCOUNT_UK` and an IBAN are bank accounts.
 - A broader label means every corpus type inside it. A date (`DATE`, `DATE_TIME`) means
   `DATE_OF_BIRTH`, the corpus's only date type.
-- Another kind of identifier is not the type, whatever its shape. A bank account
-  (`BANK_ACCOUNT_UK`, `US_BANK_NUMBER`) is not a patient's account number, another
-  country's Medicare number is not an MBI, and an NPI belongs to a provider. Such a label
-  maps to `[]`, and an entity it lands on is `wrong`.
+- Another kind of identifier is not the type, whatever its shape. A bank account is not
+  the account a customer holds with a company (`ACCOUNT_NUMBER`), another country's
+  Medicare number is not an MBI, another country's passport or driving license is not a
+  `US_PASSPORT` or a `US_DRIVERS_LICENSE`, an NPI belongs to a provider, and a routing
+  number belongs to a bank. Such a label maps to `[]`, and an entity it lands on is
+  `wrong`.
 
 `openredaction`, against `@openredaction/core` 2.0.2: the 575 types of its `allPatterns`,
 which are the only labels `detect` gives under the options the adapter allows. A test
@@ -81,9 +96,15 @@ checks this list against the pinned library.
 | `HOSPITAL_ACCOUNT` | `ACCOUNT_NUMBER` |
 | `HEALTH_PLAN_NUMBER` ("health plan beneficiary/member numbers") | `MEMBER_ID`, `MEDICARE_MBI` |
 | `POLICY_HOLDER_ID` | `MEMBER_ID` |
-| the other 555 | none: `[]` |
+| `IPV4`, `IPV6` | `IP_ADDRESS` |
+| `DRIVING_LICENSE_US` | `US_DRIVERS_LICENSE` |
+| `PASSPORT_US` | `US_PASSPORT` |
+| `BANK_ACCOUNT_UK`, `IBAN` | `BANK_ACCOUNT` |
+| `USERNAME` | `USERNAME` |
+| the other 548 | none: `[]` |
 
-No `openredaction` label means `CITY`.
+No `openredaction` label means `CITY`. The rows from `IPV4` down are for `generic`, as
+proposed in 0025.
 
 `presidio`, against the analyzer 2.2.362: the 63 entities of its predefined recognizers,
 enabled or not, and the ones its spaCy labels become (`supported_entities.md` and
@@ -100,9 +121,14 @@ enabled or not, and the ones its spaCy labels become (`supported_entities.md` an
 | `US_SSN` | `US_SSN` |
 | `CREDIT_CARD` | `CREDIT_CARD` |
 | `US_MBI` | `MEDICARE_MBI` |
-| the other 54 | none: `[]` |
+| `IP_ADDRESS` | `IP_ADDRESS` |
+| `US_DRIVER_LICENSE` | `US_DRIVERS_LICENSE` |
+| `US_PASSPORT` | `US_PASSPORT` |
+| `US_BANK_NUMBER`, `IBAN_CODE` | `BANK_ACCOUNT` |
+| the other 49 | none: `[]` |
 
-No `presidio` label means `MRN`, `ACCOUNT_NUMBER` or `MEMBER_ID`.
+No `presidio` label means `MRN`, `ACCOUNT_NUMBER`, `MEMBER_ID` or `USERNAME`. The rows
+from `IP_ADDRESS` down are for `generic`, as proposed in 0025.
 
 `regex-baseline` labels each span with its pattern's name. Its spans and recall are the
 same as before.
