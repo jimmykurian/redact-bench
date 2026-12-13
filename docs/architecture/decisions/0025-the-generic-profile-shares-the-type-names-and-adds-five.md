@@ -1,6 +1,6 @@
 # 0025. The generic profile shares the type names and adds five, and a built-in label map keeps a label known on a generated corpus
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-12
 
 ## Context

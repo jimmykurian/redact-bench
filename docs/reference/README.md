@@ -11,7 +11,7 @@ the exit codes are fixed here, and changing one is a change to its page first.
 | [Scoring](scoring.md) | Outcomes, recall, precision, over-redaction, decoys, intervals, breakdowns, and the invariants |
 | [Process protocol](protocol.md) | The JSON Lines messages a redactor in any language speaks |
 | [Redactors](redactors.md) | The in-process interface, the three result modes, the error kinds, and the built-ins |
-| [Generator](generator.md) | The profiles, the templates, the value rules, determinism, and the frozen corpus. The `generic` profile is proposed, not built yet |
+| [Generator](generator.md) | The profiles, the templates, the value rules, determinism, and the frozen corpus. The `generic` profile is decided, not built yet |
 | [Noise models](noise-models.md) | `label-split`, `linebreak`, `regroup` and `confusable` |
 | [Runs and reports](reports.md) | `run.json`, `predictions.jsonl`, `report.json`, markdown and text, `compare`, `explain` |
 | [Label maps and label agreement](labels.md) | Label maps, the label-agreement metric and the report fields it adds |
