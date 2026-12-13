@@ -89,9 +89,12 @@ jobs:
 ```
 
 The step fails when the gate does. In your own workflow, pin the actions to a commit.
-Either way, the exit code says what happened:
 
-| Exit code | Meaning |
+`bench` exits with one of three codes. A run step exits with that code itself. The action's
+step fails on both 1 and 2. To tell them apart, read its `exit-code` output; its error
+in the log also names the case.
+
+| `bench` exit code | Meaning |
 | --- | --- |
 | 0 | The gate passed |
 | 1 | Scored, and the gate failed |
