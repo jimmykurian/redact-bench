@@ -114,25 +114,27 @@ account with the company that wrote the document. Five are new:
 
 | Type | Value rule |
 |---|---|
-| `IP_ADDRESS` | IPv4 in dotted decimal, or in about one in five IPv6 in compressed form. Public unicast only: never a private, loopback, link-local, shared, benchmarking, multicast or reserved address, and never a documentation range (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`), which a redactor may skip as test-like, as OpenRedaction does `example.com`. Never a well-known public resolver such as `1.1.1.1` or `8.8.8.8` |
-| `US_DRIVERS_LICENSE` | one of several state-style schemes: a letter and 7 digits; 9 digits; a letter and 12 digits, plain or in hyphenated groups; two letters and 6 digits. The issuing state is plain text beside it |
+| `IP_ADDRESS` | IPv4 in dotted decimal, or in about one in five IPv6 in compressed form. Public unicast only: never a private, loopback, link-local, shared, benchmarking, multicast or reserved address, and never a documentation range (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`, `3fff::/20`), which a redactor may skip as test-like, as OpenRedaction does `example.com`. Never a well-known public resolver such as `1.1.1.1` or `8.8.8.8`. An IPv4 address never ends in 0 or 255. An IPv6 address is in a block the regional registries allocate from, written as RFC 5952 compresses it |
+| `US_DRIVERS_LICENSE` | one of several state-style schemes: a letter and 7 digits; 9 digits; a letter and 12 digits, plain or as `A999-999-99-999-9`; two letters and 6 digits. Never `123456789` or one repeated digit. The issuing state is plain text beside it |
 | `US_PASSPORT` | 9 digits, or a letter and 8 digits. Never `123456789` or one repeated digit |
-| `BANK_ACCOUNT` | 8 to 17 digits, plain, beside its routing number |
-| `USERNAME` | 4 to 20 letters, digits, dots and underscores: from the person's name (`jdoe`, `jane.doe84`, `doe_j`) or from two invented words and two digits. An `@` before it is outside the span |
+| `BANK_ACCOUNT` | 8 to 17 digits, plain, beside its routing number. Never one repeated digit |
+| `USERNAME` | 4 to 20 lowercase letters, digits, dots and underscores, starting with a letter: from the person's name (`jdoe`, `jane.doe84`, `doe_j`) or from two invented words and two digits. An `@` before it is outside the span |
 
 Each new type has a validator and a property test, as every value generator does.
 
 ### Neutral spans and decoys in `generic`
 
 Neutral: `company-name`, `company-address`, `company-phone`, `agent-name` (the support
-agent who signs the reply), `employer-name`, `routing-number` (nine digits that pass the
-ABA checksum, a bank's number and not a person's), and `date` (letter, signature and
-sign-in times).
+agent who signs the reply), `employer-name`, `routing-number` (nine digits with a Federal
+Reserve prefix that pass the ABA checksum, a bank's number and not a person's), and `date`
+(letter, signature and sign-in times).
 
 Decoys, which must survive: `ticket-number` (`#` and six or seven digits),
-`order-number` (letters and digits in groups), `product-code`, `error-code`, `build-number`
-(four dotted numbers, such as `10.4.2.118`, shaped like an IPv4 address on purpose), and
-`amount`.
+`order-number` (two or three letters and two groups of four letters and digits, such as
+`KX-4F9Q-22T1`), `product-code` (three letters and four or five digits, sometimes with a
+two-letter variant, such as `HDL-20418-BK`), `error-code` (a subsystem and three digits,
+such as `SYNC-504`, or `E` and four digits), `build-number` (four dotted numbers, each at
+most 255, such as `10.4.2.118`, shaped like an IPv4 address on purpose), and `amount`.
 
 ## Determinism
 

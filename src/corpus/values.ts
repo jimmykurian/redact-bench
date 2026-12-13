@@ -16,6 +16,8 @@ import {
   PLAIN_LETTERS,
   STREET_NAMES,
   STREET_SUFFIXES,
+  USERNAME_FIRST,
+  USERNAME_SECOND,
 } from "./vocabulary.js";
 
 const DIGITS = "0123456789";
@@ -534,6 +536,294 @@ export function isMedicareNumber(value: string): boolean {
   return shape.test(id) && id !== MBI_SAMPLE;
 }
 
+// ------------------------------------------------------------------------ IP_ADDRESS
+
+// The IPv4 blocks that are not public unicast (the IANA special-purpose registry), as a
+// first address and a prefix length: this network, private, shared, loopback,
+// link-local, protocol assignments, documentation, the 6to4 relay, benchmarking,
+// multicast and reserved.
+const IPV4_SPECIAL: readonly (readonly [string, number])[] = [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.88.99.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+];
+
+// Public resolvers a reader would know on sight.
+const RESOLVERS = [
+  "1.1.1.1",
+  "1.0.0.1",
+  "8.8.8.8",
+  "8.8.4.4",
+  "9.9.9.9",
+  "149.112.112.112",
+  "208.67.222.222",
+  "208.67.220.220",
+  "4.2.2.1",
+  "4.2.2.2",
+  "2606:4700:4700::1111",
+  "2606:4700:4700::1001",
+  "2001:4860:4860::8888",
+  "2001:4860:4860::8844",
+  "2620:fe::fe",
+  "2620:fe::9",
+];
+
+function ipv4Number(octets: readonly number[]): number {
+  return octets.reduce((number, octet) => number * 256 + octet, 0);
+}
+
+function inBlock(address: number, [first, length]: readonly [string, number]): boolean {
+  const size = 2 ** (32 - length);
+  const start = ipv4Number(first.split(".").map(Number));
+  return address >= start && address < start + size;
+}
+
+function isIpv4(value: string): boolean {
+  if (!/^(0|[1-9][0-9]{0,2})(\.(0|[1-9][0-9]{0,2})){3}$/.test(value)) return false;
+  const octets = value.split(".").map(Number);
+  if (octets.some((octet) => octet > 255)) return false;
+  const last = octets[3] ?? 0;
+  const address = ipv4Number(octets);
+  return last >= 1 && last <= 254 && !IPV4_SPECIAL.some((block) => inBlock(address, block));
+}
+
+function ipv4(random: Random): string {
+  for (;;) {
+    const value = [
+      random.between(1, 223),
+      random.between(0, 255),
+      random.between(0, 255),
+      random.between(1, 254),
+    ].join(".");
+    if (isIpv4(value) && !RESOLVERS.includes(value)) return value;
+  }
+}
+
+/**
+ * An IPv6 address in the compressed form of RFC 5952: lowercase, no leading zeros, and
+ * the longest run of two or more zero groups, the first of equal runs, written `::`.
+ */
+export function compressIpv6(groups: readonly number[]): string {
+  let start = -1;
+  let length = 0;
+  for (let at = 0; at < groups.length; at += 1) {
+    let run = 0;
+    while (groups[at + run] === 0) run += 1;
+    if (run > length) [start, length] = [at, run];
+    at += run;
+  }
+  const hex = groups.map((group) => group.toString(16));
+  if (length < 2) return hex.join(":");
+  return `${hex.slice(0, start).join(":")}::${hex.slice(start + length).join(":")}`;
+}
+
+function ipv6Groups(value: string): number[] | undefined {
+  const halves = value.split("::");
+  if (halves.length > 2) return undefined;
+  const parse = (half: string | undefined) => (half ? half.split(":") : []);
+  const head = parse(halves[0]);
+  const tail = parse(halves[1]);
+  const missing = 8 - head.length - tail.length;
+  if (halves.length === 1 ? missing !== 0 : missing < 1) return undefined;
+  const parts = [...head, ...Array<string>(halves.length === 1 ? 0 : missing).fill("0"), ...tail];
+  if (!parts.every((part) => /^[0-9a-f]{1,4}$/.test(part))) return undefined;
+  return parts.map((part) => Number.parseInt(part, 16));
+}
+
+// Global unicast is 2000::/3. Inside it, these are not an address a person's device
+// signs in from: protocol assignments (2001::/23), documentation (2001:db8::/32 and
+// 3fff::/20) and 6to4 (2002::/16).
+function isPublicIpv6(groups: readonly number[]): boolean {
+  const [first = 0, second = 0] = groups;
+  if (first < 0x2000 || first > 0x3fff) return false;
+  if (first === 0x2001 && (second <= 0x01ff || second === 0x0db8)) return false;
+  if (first === 0x3fff && second <= 0x0fff) return false;
+  return first !== 0x2002;
+}
+
+function isIpv6(value: string): boolean {
+  const groups = ipv6Groups(value);
+  return groups !== undefined && compressIpv6(groups) === value && isPublicIpv6(groups);
+}
+
+// A /64 in the blocks the regional registries allocate from, then an interface of four
+// groups that is often a small number after zeros, so `::` turns up.
+function ipv6(random: Random): string {
+  for (;;) {
+    const registry = random.pick([0x2400, 0x2600, 0x2800, 0x2a00, 0x2c00]);
+    const network = [
+      registry + random.below(16),
+      random.below(0x10000),
+      random.below(0x10000),
+      random.below(0x10000),
+    ];
+    const host = random.chance(0.6)
+      ? [0, 0, 0, random.between(1, 0xfff)]
+      : [
+          random.below(0x10000),
+          random.below(0x10000),
+          random.below(0x10000),
+          random.below(0x10000),
+        ];
+    const value = compressIpv6([...network, ...host]);
+    if (isIpv6(value) && !RESOLVERS.includes(value)) return value;
+  }
+}
+
+/** An IP address: IPv4 in dotted decimal, or in about one in five IPv6, compressed. */
+export function ipAddress(random: Random): string {
+  return random.chance(0.2) ? ipv6(random) : ipv4(random);
+}
+
+/**
+ * Whether a value is a public unicast address, written as {@link ipAddress} writes it,
+ * that is in no special-purpose or documentation block and is no well-known resolver.
+ */
+export function isIpAddress(value: string): boolean {
+  return (isIpv4(value) || isIpv6(value)) && !RESOLVERS.includes(value);
+}
+
+// ------------------------------------------------------- US_DRIVERS_LICENSE, PASSPORT
+
+/** The license number schemes, as shapes: `A` is a letter, `9` a digit. */
+export const LICENSE_SCHEMES = [
+  "A9999999",
+  "999999999",
+  "A999999999999",
+  "A999-999-99-999-9",
+  "AA999999",
+] as const;
+
+function fill(shape: string, random: Random): string {
+  return [...shape]
+    .map((mark) => {
+      if (mark === "A") return random.text(LETTERS, 1);
+      return mark === "9" ? random.text(DIGITS, 1) : mark;
+    })
+    .join("");
+}
+
+const COUNTING = "123456789";
+
+function isCountingOrRepeated(digits: string): boolean {
+  return digits === COUNTING || /^([0-9])\1+$/.test(digits);
+}
+
+/** A driver's license number in one of several state-style schemes. */
+export function driversLicense(random: Random): string {
+  for (;;) {
+    const value = fill(random.pick(LICENSE_SCHEMES), random);
+    if (isDriversLicense(value)) return value;
+  }
+}
+
+/** Whether a value has the shape of a license scheme, and its digits do not count or repeat. */
+export function isDriversLicense(value: string): boolean {
+  const shape = value.replace(/[A-Z]/g, "A").replace(/[0-9]/g, "9");
+  return (
+    (LICENSE_SCHEMES as readonly string[]).includes(shape) && !isCountingOrRepeated(digitsOf(value))
+  );
+}
+
+/** A passport number: nine digits, or a letter and eight digits. */
+export function passportNumber(random: Random): string {
+  for (;;) {
+    const value = random.chance(0.5)
+      ? random.text("123456789", 1) + random.text(DIGITS, 8)
+      : random.text(LETTERS, 1) + random.text(DIGITS, 8);
+    if (isPassportNumber(value)) return value;
+  }
+}
+
+/** Whether a value is nine digits, or a letter and eight, that neither count nor repeat. */
+export function isPassportNumber(value: string): boolean {
+  return /^([0-9]{9}|[A-Z][0-9]{8})$/.test(value) && !isCountingOrRepeated(digitsOf(value));
+}
+
+// ---------------------------------------------------------------------- BANK_ACCOUNT
+
+/** A bank account number: 8 to 17 digits, plain. */
+export function bankAccount(random: Random): string {
+  for (;;) {
+    const value = random.text("123456789", 1) + random.text(DIGITS, random.between(7, 16));
+    if (isBankAccount(value)) return value;
+  }
+}
+
+/** Whether a value is 8 to 17 digits that are not one repeated digit. */
+export function isBankAccount(value: string): boolean {
+  return /^[0-9]{8,17}$/.test(value) && !/^([0-9])\1+$/.test(value);
+}
+
+// The first two digits of a routing number: a Federal Reserve district, its thrift
+// range, or the traveler's checks prefix.
+const ROUTING_PREFIXES = [
+  ...Array.from({ length: 12 }, (_, at) => pad(at + 1, 2)),
+  ...Array.from({ length: 12 }, (_, at) => pad(at + 21, 2)),
+  ...Array.from({ length: 12 }, (_, at) => pad(at + 61, 2)),
+  "80",
+];
+
+function abaSum(digits: string): number {
+  const weights = [3, 7, 1, 3, 7, 1, 3, 7, 1];
+  return [...digits].reduce((sum, digit, at) => sum + Number(digit) * (weights[at] ?? 0), 0);
+}
+
+/** A routing number: a real prefix, then digits that pass the ABA checksum. */
+export function routingNumber(random: Random): string {
+  const body = random.pick(ROUTING_PREFIXES) + random.text(DIGITS, 6);
+  return body + String((10 - (abaSum(`${body}0`) % 10)) % 10);
+}
+
+/** Whether a value is nine digits with a real prefix that pass the ABA checksum. */
+export function isRoutingNumber(value: string): boolean {
+  return (
+    /^[0-9]{9}$/.test(value) &&
+    ROUTING_PREFIXES.includes(value.slice(0, 2)) &&
+    abaSum(value) % 10 === 0
+  );
+}
+
+// -------------------------------------------------------------------------- USERNAME
+
+/** A username: from the person's name, or two invented words and two digits. */
+export function username(random: Random, who: Person): string {
+  if (random.chance(0.3)) {
+    const join = random.pick(["", "_", "."]);
+    return `${random.pick(USERNAME_FIRST)}${join}${random.pick(USERNAME_SECOND)}${pad(random.between(0, 99), 2)}`;
+  }
+  const given = plain(who.given);
+  const family = plain(who.family);
+  const digits = pad(random.between(0, 99), 2);
+  const forms = [
+    `${given[0] ?? ""}${family}`,
+    `${given}.${family}${digits}`,
+    `${family}_${given[0] ?? ""}`,
+    `${given}${family[0] ?? ""}${digits}`,
+    `${given}_${family}`,
+    `${family}${given[0] ?? ""}${digits}`,
+  ].filter((form) => form.length >= 4 && form.length <= 20);
+  // A name too long for every form still gives one: the given name and two digits.
+  return forms.length > 0 ? random.pick(forms) : `${given.slice(0, 18)}${digits}`;
+}
+
+/** Whether a value is 4 to 20 lowercase letters, digits, dots and underscores, starting with a letter. */
+export function isUsername(value: string): boolean {
+  return /^[a-z][a-z0-9]*([._][a-z0-9]+)*$/.test(value) && value.length >= 4 && value.length <= 20;
+}
+
 // ------------------------------------------------------------- Neutral spans and decoys
 
 /** A provider NPI: ten digits starting with 1 or 2, Luhn-valid behind the prefix 80840. */
@@ -590,4 +880,38 @@ export function planCodes(random: Random): { bin: string; pcn: string; group: st
     pcn: random.text(LETTERS, random.between(2, 4)) + random.text(DIGITS, random.between(0, 3)),
     group: `RX${random.text(LETTERS + DIGITS, random.between(3, 5))}`,
   };
+}
+
+/** A support ticket number: `#` and six or seven digits. */
+export function ticketNumber(random: Random): string {
+  return `#${random.text("123456789", 1)}${random.text(DIGITS, random.between(5, 6))}`;
+}
+
+/** An order number: two or three letters, then two groups of four letters and digits. */
+export function orderNumber(random: Random): string {
+  const group = () => random.text(LETTERS + DIGITS, 4);
+  return `${random.text(LETTERS, random.between(2, 3))}-${group()}-${group()}`;
+}
+
+/** A product code: three letters, four or five digits, and sometimes a variant of two letters. */
+export function productCode(random: Random): string {
+  const code = `${random.text(LETTERS, 3)}-${random.text(DIGITS, random.between(4, 5))}`;
+  return random.chance(0.4) ? `${code}-${random.text(LETTERS, 2)}` : code;
+}
+
+/** An error code: a subsystem and three digits, such as `SYNC-504`, or `E` and four digits. */
+export function errorCode(random: Random): string {
+  return random.chance(0.6)
+    ? `${random.pick(["AUTH", "SYNC", "PAY", "NET", "CART", "LOGIN"])}-${random.between(100, 599)}`
+    : `E${random.text("123456789", 1)}${random.text(DIGITS, 3)}`;
+}
+
+/** An app build number: four dotted numbers, each at most 255, shaped like an IPv4 address. */
+export function buildNumber(random: Random): string {
+  return [
+    random.between(1, 24),
+    random.between(0, 20),
+    random.between(0, 40),
+    random.between(1, 254),
+  ].join(".");
 }
