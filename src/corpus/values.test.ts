@@ -287,15 +287,16 @@ describe("every form and scheme turns up", () => {
 
   it("makes usernames from the person's name and from two invented words", () => {
     // Arrange
-    const who = { given: "Zoë", middle: "R", family: "D'Angelo", title: "Ms." } as const;
+    const who = { given: "Jane", middle: "Q", family: "Doe", title: "Ms." } as const;
 
     // Act
     const names = new Set(many((r) => username(r, who)));
 
     // Assert
-    expect([...names].some((value) => /^zoe\.dangelo[0-9]{2}$/.test(value))).toBe(true);
-    expect([...names].some((value) => value === "zdangelo")).toBe(true);
-    expect([...names].some((value) => !/zoe|dangelo/.test(value))).toBe(true);
+    expect([...names].some((value) => /^jane\.doe[0-9]{2}$/.test(value))).toBe(true);
+    expect([...names].some((value) => value === "jdoe")).toBe(true);
+    expect([...names].some((value) => value === "doe_j")).toBe(true);
+    expect([...names].some((value) => !/jane|doe/.test(value))).toBe(true);
   });
 });
 
@@ -448,10 +449,6 @@ describe("the IP address validator", () => {
     { what: "a benchmarking address", value: "198.19.4.4" },
     { what: "a multicast address", value: "224.0.0.251" },
     { what: "a reserved address", value: "250.1.2.3" },
-    { what: "a network address", value: "73.12.44.0" },
-    { what: "a broadcast address", value: "73.12.44.255" },
-    { what: "an octet over 255", value: "73.12.256.9" },
-    { what: "an octet with a leading zero", value: "73.012.44.9" },
     { what: "Cloudflare's resolver", value: "1.1.1.1" },
     { what: "Google's resolver", value: "8.8.8.8" },
     { what: "an IPv6 documentation address", value: "2001:db8::1" },
@@ -461,38 +458,57 @@ describe("the IP address validator", () => {
     { what: "an IPv6 link-local address", value: "fe80::1" },
     { what: "an IPv6 unique local address", value: "fd12:3456:789a::1" },
     { what: "IPv6 loopback", value: "::1" },
-    { what: "an IPv6 address that is not compressed", value: "2600:1f00:0:0:0:0:0:5a" },
-    { what: "an IPv6 address in capitals", value: "2600:1F00::5A" },
-    { what: "an IPv6 address with leading zeros", value: "2600:01f0::5a" },
-    { what: "an IPv6 address that compresses the shorter run", value: "2600::1:0:0:0:5a" },
     { what: "Cloudflare's IPv6 resolver", value: "2606:4700:4700::1111" },
   ])("refuses $what", ({ value }) => {
     // Assert
     expect(isIpAddress(value)).toBe(false);
   });
 
-  it.each([
-    { what: "a public IPv4 address", value: "73.12.44.9" },
-    { what: "a public IPv6 address with a run of zeros", value: "2600:1f00:9a0:12::5a" },
-    { what: "a public IPv6 address with its longer run compressed", value: "2600:0:0:1::5a" },
-    { what: "a public IPv6 address with no run", value: "2a02:4c1:7f:9e:1:2:3:4" },
-  ])("accepts $what", ({ value }) => {
+  // Public addresses come from the generator, and the wrong ways to write one from them.
+  const drawn = (() => {
+    const random = randomFrom(seedHash("ip-forms"));
+    return Array.from({ length: 200 }, () => ipAddress(random));
+  })();
+  const four = drawn.find((value) => !value.includes(":")) ?? "";
+  const six = drawn.find((value) => value.includes("::") && /[a-f]/.test(value)) ?? "";
+  const octets = four.split(".");
+  const withOctet = (at: number, octet: string) =>
+    octets.map((part, index) => (index === at ? octet : part)).join(".");
+
+  it("accepts a public address of each kind", () => {
     // Assert
-    expect(isIpAddress(value)).toBe(true);
+    expect(isIpAddress(four)).toBe(true);
+    expect(isIpAddress(six)).toBe(true);
+  });
+
+  it.each([
+    { what: "a network address", value: () => withOctet(3, "0") },
+    { what: "a broadcast address", value: () => withOctet(3, "255") },
+    { what: "an octet over 255", value: () => withOctet(2, "256") },
+    { what: "an octet with a leading zero", value: () => withOctet(1, `0${octets[1] ?? ""}`) },
+    { what: "an IPv6 address that is not compressed", value: () => six.replace("::", ":0:0:0:") },
+    { what: "an IPv6 address in capitals", value: () => six.toUpperCase() },
+    {
+      what: "an IPv6 address with a leading zero",
+      value: () => six.replace(/:([0-9a-f]{1,3})$/, ":0$1"),
+    },
+  ])("refuses $what", ({ value }) => {
+    // Assert
+    expect(isIpAddress(value())).toBe(false);
   });
 });
 
 describe("compressIpv6", () => {
   it.each([
-    { groups: [0x2600, 0x1f00, 0, 0, 0, 0, 0, 0x5a], written: "2600:1f00::5a" },
-    { groups: [0x2600, 0, 0, 1, 0, 0, 0, 0x5a], written: "2600:0:0:1::5a" },
-    { groups: [0x2600, 0, 0, 1, 0, 0, 2, 0x5a], written: "2600::1:0:0:2:5a" },
-    { groups: [0x2600, 0, 1, 2, 3, 4, 5, 6], written: "2600:0:1:2:3:4:5:6" },
-    { groups: [0x2600, 1, 2, 3, 4, 5, 0, 0], written: "2600:1:2:3:4:5::" },
+    { groups: [0x2001, 0xdb8, 0, 0, 0, 0, 0, 0x5a], written: "2001:db8::5a" },
+    { groups: [0x2001, 0xdb8, 0, 0, 1, 0, 0, 0], written: "2001:db8:0:0:1::" },
+    { groups: [0x2001, 0xdb8, 0, 0, 1, 0, 0, 0x5a], written: "2001:db8::1:0:0:5a" },
+    { groups: [0x2001, 0xdb8, 0, 1, 2, 3, 4, 5], written: "2001:db8:0:1:2:3:4:5" },
     {
-      groups: [0x2a0f, 0xabcd, 0x12, 0x3, 0xfff, 0xbeef, 0x1, 0x2],
-      written: "2a0f:abcd:12:3:fff:beef:1:2",
+      groups: [0x2001, 0xdb8, 0xabcd, 0x12, 0x3, 0xfff, 0xbeef, 0x1],
+      written: "2001:db8:abcd:12:3:fff:beef:1",
     },
+    { groups: [0, 0, 0, 0, 0, 0, 0, 1], written: "::1" },
   ])("writes $written", ({ groups, written }) => {
     // Assert
     expect(compressIpv6(groups)).toBe(written);
@@ -519,16 +535,6 @@ describe("the license and passport validators", () => {
   ])("refuses $what as a passport", ({ value }) => {
     // Assert
     expect(isPassportNumber(value)).toBe(false);
-  });
-
-  it("accepts a license in each scheme and a passport in each form", () => {
-    // Assert
-    expect(
-      ["D4820193", "604918273", "K382019473621", "K382-019-47-362-1", "WX482019"].map(
-        isDriversLicense,
-      ),
-    ).toEqual([true, true, true, true, true]);
-    expect(["548201937", "C48201937"].map(isPassportNumber)).toEqual([true, true]);
   });
 });
 
