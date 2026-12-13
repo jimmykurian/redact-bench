@@ -1,9 +1,9 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The word lists of the us-medical profile, written for this repo. Every string is in
+// The word lists of the generator's profiles, written for this repo. Every string is in
 // Unicode Normalization Form C; a test asserts it. Names are common given and family
 // names of mixed origins; places are real city and state pairs; everything that names an
-// organization, a street or a mail domain is invented.
+// organization, a product, a street or a mail domain is invented.
 
 function list(items: string): readonly string[] {
   return items.split("|");
@@ -141,6 +141,53 @@ export const CONCERNS = list(
   "persistent joint pain|recurring headaches|shortness of breath on exertion|an irregular heartbeat noted at the last visit|blood sugar that has been hard to control|a rash that has not responded to treatment|trouble sleeping through the night|ongoing lower back pain|frequent heartburn|numbness in the left hand",
 );
 
+// ------------------------------------------------------------------- generic profile
+
+/** Invented banks and credit unions. */
+export const BANKS = list(
+  "Harborline Savings Bank|Copperfield Federal Credit Union|Ninebark Trust|Meridale National Bank|Tallgrass Community Bank|Brightwillow Credit Union|Quarrystone Bank|Ashcombe Savings & Loan|Fennel Point Bank|Riverlight Federal Savings",
+);
+
+/** Invented utilities: power, water, gas and internet. */
+export const UTILITIES = list(
+  "Clearbrook Water Authority|Northvale Electric Cooperative|Kettle Creek Gas & Light|Lumen Valley Power|Silverfen Broadband|Pinehaven Municipal Utilities|Brookmere Energy|Tidewell Fiber",
+);
+
+/** Invented landlords and property managers. */
+export const LANDLORDS = list(
+  "Larchmont Property Management|Bramblewood Apartments|Keystone Court Residences|Sablehill Realty Group|Thornbury Lofts|Wickfield Rentals|Gablestone Homes|Elmstead Tower Leasing",
+);
+
+/** Invented insurers of cars, homes and renters. */
+export const INSURERS = list(
+  "Steadwell Mutual Auto|Hearthguard Home Insurance|Bellweather Casualty|Northbeck Renters Cover|Oakhaven Indemnity|Corbel General Insurance|Lanternway Assurance|Fairwind Property & Casualty",
+);
+
+/** Invented online stores and apps that answer support tickets. */
+export const STORES = list(
+  "Parcelwick|Tinkerbox Supply|Hollow Oak Outfitters|Brindlecart|Lumacloud Photos|Kiteline Travel|Pocketfern Budget|Orbital Desk|Saltbox Kitchenware|Wavecrest Audio",
+);
+
+/** Invented employers a form can name. */
+export const EMPLOYERS = list(
+  "Granite Arc Logistics|Bluefen Analytics|Morrow & Pike Builders|Cindervale Foods|Northwick Engineering|Halcyon Print Works|Redwhistle Software|Sundial Home Health|Ironbark Freight|Mapleford Schools|Fernhill Dental Group|Lowtide Marine Supply",
+);
+
+/** Invented products a support ticket can be about. */
+export const PRODUCTS = list(
+  "travel kettle|desk lamp|noise-cancelling headphones|hiking daypack|cast iron skillet|wireless charger|label printer|standing desk frame|camping lantern|smart plug|photo book|monthly plan|yearly plan|gift card|replacement filter",
+);
+
+/** The first word of an invented username. */
+export const USERNAME_FIRST = list(
+  "amber|brisk|cedar|dusky|ember|frosty|glade|hazel|indigo|jolly|kindle|lunar|misty|nimble|olive|pebble|quiet|rusty|sunny|tidal|velvet|windy",
+);
+
+/** The second word of an invented username. */
+export const USERNAME_SECOND = list(
+  "badger|comet|falcon|fern|gecko|harbor|heron|lark|maple|marten|otter|panda|quill|raven|sparrow|thistle|walrus|willow|wren|yak",
+);
+
 /** Every list above, by name, for the test that checks normalization. */
 export const VOCABULARY: Readonly<Record<string, readonly string[]>> = {
   GIVEN_NAMES_MS,
@@ -157,5 +204,14 @@ export const VOCABULARY: Readonly<Record<string, readonly string[]>> = {
   SERVICES,
   SPECIALTIES,
   CONCERNS,
+  BANKS,
+  UTILITIES,
+  LANDLORDS,
+  INSURERS,
+  STORES,
+  EMPLOYERS,
+  PRODUCTS,
+  USERNAME_FIRST,
+  USERNAME_SECOND,
   PLAIN_LETTERS: Object.entries(PLAIN_LETTERS).flat(),
 };
