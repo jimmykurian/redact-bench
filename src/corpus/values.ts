@@ -540,8 +540,9 @@ export function isMedicareNumber(value: string): boolean {
 
 // The IPv4 blocks that are not public unicast (the IANA special-purpose registry), as a
 // first address and a prefix length: this network, private, shared, loopback,
-// link-local, protocol assignments, documentation, the 6to4 relay, benchmarking,
-// multicast and reserved.
+// link-local, protocol assignments, documentation, AS112, AMT, the 6to4 relay,
+// benchmarking, multicast and reserved. Multicast is not in the registry but is not
+// unicast either.
 const IPV4_SPECIAL: readonly (readonly [string, number])[] = [
   ["0.0.0.0", 8],
   ["10.0.0.0", 8],
@@ -551,8 +552,11 @@ const IPV4_SPECIAL: readonly (readonly [string, number])[] = [
   ["172.16.0.0", 12],
   ["192.0.0.0", 24],
   ["192.0.2.0", 24],
+  ["192.31.196.0", 24],
+  ["192.52.193.0", 24],
   ["192.88.99.0", 24],
   ["192.168.0.0", 16],
+  ["192.175.48.0", 24],
   ["198.18.0.0", 15],
   ["198.51.100.0", 24],
   ["203.0.113.0", 24],
@@ -642,14 +646,16 @@ function ipv6Groups(value: string): number[] | undefined {
   return parts.map((part) => Number.parseInt(part, 16));
 }
 
-// Global unicast is 2000::/3. Inside it, these are not an address a person's device
-// signs in from: protocol assignments (2001::/23), documentation (2001:db8::/32 and
-// 3fff::/20) and 6to4 (2002::/16).
+// Global unicast is 2000::/3. Inside it, the blocks of the IANA special-purpose registry
+// are not an address a person's device signs in from: protocol assignments
+// (2001::/23), documentation (2001:db8::/32 and 3fff::/20), 6to4 (2002::/16) and AS112
+// direct delegation (2620:4f:8000::/48).
 function isPublicIpv6(groups: readonly number[]): boolean {
-  const [first = 0, second = 0] = groups;
+  const [first = 0, second = 0, third = 0] = groups;
   if (first < 0x2000 || first > 0x3fff) return false;
   if (first === 0x2001 && (second <= 0x01ff || second === 0x0db8)) return false;
   if (first === 0x3fff && second <= 0x0fff) return false;
+  if (first === 0x2620 && second === 0x004f && third === 0x8000) return false;
   return first !== 0x2002;
 }
 
