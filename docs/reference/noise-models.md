@@ -9,7 +9,7 @@ its probability, and every entity it touches records it in `noise`.
 |---|---|---|---|
 | `label-split` | layout | every labeled entity of a field block | 0.30 per block |
 | `linebreak` | character | entities with at least 6 significant characters | 0.12 per entity |
-| `regroup` | character | `US_SSN`, `PHONE`, `CREDIT_CARD`, `ACCOUNT_NUMBER`, `MEMBER_ID`, `MEDICARE_MBI`, nine-digit `ZIP_CODE`, numeric `DATE_OF_BIRTH` | 0.25 per entity |
+| `regroup` | character | `US_SSN`, `PHONE`, `CREDIT_CARD`, `ACCOUNT_NUMBER`, `MEMBER_ID`, `MEDICARE_MBI`, nine-digit `ZIP_CODE`, numeric `DATE_OF_BIRTH`; in `generic` also `US_DRIVERS_LICENSE`, `US_PASSPORT` and `BANK_ACCOUNT` | 0.25 per entity |
 | `confusable` | character | any entity | 0.10 per entity |
 
 `label-split` changes how a block of label and value fields is laid out, as OCR does to
@@ -33,6 +33,9 @@ the ligatures U+FB01 and U+FB02; a hyphen as U+2013. `canonical` keeps the origi
 An entity with no character in that table is not eligible, and the probability applies to
 the eligible ones. For an entity `regroup` applies to, a hyphen does not count toward
 eligibility, because `regroup` may have removed it first.
+
+`regroup` leaves `IP_ADDRESS` and `USERNAME` alone: their dots and underscores are part of
+the value, not a grouping. Every other model applies to every profile's types alike.
 
 Whether a model applies to an entity is read from its clean value, so no model's choice
 depends on what another did. Character models are applied in the order regroup,

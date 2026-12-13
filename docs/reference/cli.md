@@ -3,7 +3,7 @@
 Every command, its flags and the exit codes.
 
 ```
-redact-bench generate --seed S [--profile us-medical] [--docs 200] [--noise k=v,...]
+redact-bench generate --seed S [--profile us-medical|generic] [--docs 200] [--noise k=v,...]
                       [--no-noise] [--name NAME] --out DIR [--force]
 redact-bench validate --corpus C
 redact-bench run      --corpus C <redactor> --out DIR

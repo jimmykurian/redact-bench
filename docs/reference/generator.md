@@ -4,12 +4,32 @@ What `redact-bench generate` writes: the profile, the templates, the values, and
 that make the same seed give the same bytes. The noise models have
 [their own page](noise-models.md).
 
-## Profile and templates
+## Profiles
 
-One profile in v0.1, `us-medical`, with four templates. Base document `i` uses template
-`i mod 4` in the order below. Each template has at least three layout variants and at
-least four label variants per field (`DOB`, `Date of Birth`, `D.O.B.`, `Birth Date`),
-chosen by the PRNG, because many redactors key on labels.
+`--profile` picks one of two:
+
+- `us-medical`, the default: billing statements, registration forms, referral letters and
+  insurance cards. It is the profile of the frozen corpus.
+- `generic`: letters, application forms and support tickets with everyday PII, so that a
+  redactor can be scored outside healthcare ([below](#profile-generic)). Both profiles
+  are set in the United States.
+
+Any other value exits 2 with `"<value>" is not a profile. The profiles are "generic" and
+"us-medical".` The manifest records the profile, and a corpus without `--name` is named
+after it and the seed, as in `generic-7`.
+
+`generic` is proposed in
+[0025](../architecture/decisions/0025-the-generic-profile-shares-the-type-names-and-adds-five.md)
+for [#14](https://github.com/jimmykurian/redact-bench/issues/14), and is not built yet.
+
+Every template of either profile has at least three layout variants and at least four
+label variants per field (`DOB`, `Date of Birth`, `D.O.B.`, `Birth Date`), chosen by the
+PRNG, because many redactors key on labels.
+
+## Profile `us-medical`
+
+Four templates. Base document `i` uses template `i mod 4` in the order
+below.
 
 | Template | What it is | Must contain |
 |---|---|---|
@@ -33,7 +53,7 @@ address has a suite where a home's has an apartment or a unit.
 `--docs N` is the number of base documents. Each is written as a clean and a noisy
 document, so the corpus has 2N documents, or N with `--no-noise`.
 
-## Entity types and values
+### Entity types and values
 
 Values are random, valid under the strictest common validator for their type, and never a
 well-known sample value.
@@ -59,7 +79,7 @@ output always passes it. If a pinned redactor turns out to reject a whole class 
 for looking reserved or test-like, record a decision and change the rule, as the email
 rule already does.
 
-## Neutral spans and decoys
+### Neutral spans and decoys
 
 Neutral, because policies differ: `facility-name`, `facility-address`, `facility-phone`,
 `provider-name`, `provider-npi` (ten digits starting with 1 or 2, Luhn-valid behind the
@@ -69,6 +89,50 @@ prefix 80840), `payer-name`, `tax-id`, `group-number`, `claim-number`, and `date
 Decoys, which must survive: `procedure-code` (five digits, or a letter and four digits),
 `diagnosis-code` (the ICD-10 shape, such as `E11.9`), `amount`, and `plan-code` (pharmacy
 BIN, PCN and group codes on cards).
+
+## Profile `generic`
+
+Three templates. Base document `i` uses template `i mod 3` in the order below. The
+companies, products and prose are invented and written fresh for this profile.
+
+| Template | What it is | Must contain |
+|---|---|---|
+| `letter` | a letter from a company to a customer, in prose: a bank, a utility, a landlord or an insurer | letterhead; the customer's name and address block; a reference line with the customer's account number; at least three later mentions of the customer by title and family name, given name, or family name alone; a phone number; amounts and dates |
+| `form` | an application: renting a home, a job, or opening an account | name, date of birth, SSN, address, a phone, email; a driver's license number in about half and a passport number in about a third; an employer; a bank account with its routing number in about half; a reference person with a name and phone |
+| `ticket` | a support ticket: the customer's message, an agent's reply and the customer's answer | a header with the ticket number, the customer's name, email and username; an order number and product codes; a sign-in log line with an IP address and a time; the agent's name; the customer's given name in the agent's reply; a card or account number pasted into a message in about a third; an error code and an app build number |
+
+A ticket mentions the customer bare more often than a form does: the header is labeled,
+the greeting and the sign-off are not.
+
+### Entity types and values in `generic`
+
+`generic` plants fifteen types. Ten are `us-medical` types with the same name and the same
+value rule, so a redactor's numbers for a type mean the same thing in both profiles:
+`PERSON`, `DATE_OF_BIRTH`, `STREET_ADDRESS`, `CITY`, `ZIP_CODE`, `PHONE`, `EMAIL`,
+`US_SSN`, `CREDIT_CARD` and `ACCOUNT_NUMBER`. Here `ACCOUNT_NUMBER` is the customer's
+account with the company that wrote the document. Five are new:
+
+| Type | Value rule |
+|---|---|
+| `IP_ADDRESS` | IPv4 in dotted decimal, or in about one in five IPv6 in compressed form. Public unicast only: never a private, loopback, link-local, shared, benchmarking, multicast or reserved address, and never a documentation range (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`), which a redactor may skip as test-like, as OpenRedaction does `example.com`. Never a well-known public resolver such as `1.1.1.1` or `8.8.8.8` |
+| `US_DRIVERS_LICENSE` | one of several state-style schemes: a letter and 7 digits; 9 digits; a letter and 12 digits, plain or in hyphenated groups; two letters and 6 digits. The issuing state is plain text beside it |
+| `US_PASSPORT` | 9 digits, or a letter and 8 digits. Never `123456789` or one repeated digit |
+| `BANK_ACCOUNT` | 8 to 17 digits, plain, beside its routing number |
+| `USERNAME` | 4 to 20 letters, digits, dots and underscores: from the person's name (`jdoe`, `jane.doe84`, `doe_j`) or from two invented words and two digits. An `@` before it is outside the span |
+
+Each new type has a validator and a property test, as every value generator does.
+
+### Neutral spans and decoys in `generic`
+
+Neutral: `company-name`, `company-address`, `company-phone`, `agent-name` (the support
+agent who signs the reply), `employer-name`, `routing-number` (nine digits that pass the
+ABA checksum, a bank's number and not a person's), and `date` (letter, signature and
+sign-in times).
+
+Decoys, which must survive: `ticket-number` (`#` and six or seven digits),
+`order-number` (letters and digits in groups), `product-code`, `error-code`, `build-number`
+(four dotted numbers, such as `10.4.2.118`, shaped like an IPv4 address on purpose), and
+`amount`.
 
 ## Determinism
 
@@ -83,7 +147,7 @@ BIN, PCN and group codes on cards).
   fill the PRNG state and taken over the UTF-8 bytes of the key. A stream key is a string
   in one documented format, built from the seed, the profile, the base document index and
   the stream's name (and the entity id for a character model): the JSON array
-  `["<seed>","us-medical",<index>,"<stream>"]`, with the entity id as a fifth item, where
+  `["<seed>","<profile>",<index>,"<stream>"]`, with the entity id as a fifth item, where
   the index counts base documents from 0 and the streams are `content`, `layout`,
   `regroup`, `confusable` and `linebreak`. The hash and the key format are part of the
   generator's output: changing either bumps `GENERATOR_VERSION`.
@@ -91,8 +155,10 @@ BIN, PCN and group codes on cards).
   generator returns documents and counts, a serializer in `domain` fixes the bytes of
   `documents.jsonl`, and the generate use case stamps the digest through a port.
 - `GENERATOR_VERSION` is an integer in the manifest. Any change to generator output bumps
-  it. Tests pin the digest of two small corpora (`--seed pin-a --docs 8` and
-  `--seed pin-b --docs 8 --no-noise`), and they run on Linux, macOS and Windows.
+  it. Adding a profile changes no other profile's output and does not bump it. Tests pin
+  the digest of two small corpora per profile (`--seed pin-a --docs 8` and
+  `--seed pin-b --docs 8 --no-noise`, each with `--profile`), and they run on Linux,
+  macOS and Windows.
 - The generator writes only characters whose Unicode properties are the same in every
   supported Node version.
 
