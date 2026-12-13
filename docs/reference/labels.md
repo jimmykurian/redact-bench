@@ -47,8 +47,7 @@ message names the label and the type and lists the corpus's types, as `--types` 
 A built-in map is written for the generator's profiles, `us-medical` and `generic`, and
 names their types. Each entry loses the types that no entity of the corpus has. What an
 entry left with none means depends on the corpus
-([0025](../architecture/decisions/0025-the-generic-profile-shares-the-type-names-and-adds-five.md),
-proposed):
+([0025](../architecture/decisions/0025-the-generic-profile-shares-the-type-names-and-adds-five.md)):
 
 - On a generated corpus, one whose manifest has `generator`, it maps to `[]`. The label is
   known and means none of this corpus's types, so an entity it lands on is `wrong`. A
@@ -110,7 +109,7 @@ checks this list against the pinned library.
 | the other 531 | none: `[]` |
 
 No `openredaction` label means `CITY`. The rows from `IPV4` down are for `generic`, as
-proposed in 0025. None of them changes a number on `us-medical-v1`: that corpus has no
+decided in 0025. None of them changes a number on `us-medical-v1`: that corpus has no
 entity of the five new types they name, and in its published runs no label of the last
 row lands on an `ACCOUNT_NUMBER`.
 
@@ -136,7 +135,7 @@ enabled or not, and the ones its spaCy labels become (`supported_entities.md` an
 | the other 49 | none: `[]` |
 
 No `presidio` label means `MRN`, `ACCOUNT_NUMBER`, `MEMBER_ID` or `USERNAME`. The rows
-from `IP_ADDRESS` down are for `generic`, as proposed in 0025.
+from `IP_ADDRESS` down are for `generic`, as decided in 0025.
 
 `regex-baseline` labels each span with its pattern's name. Its spans and recall are the
 same as before.
