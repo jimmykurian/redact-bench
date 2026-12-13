@@ -64,15 +64,20 @@ An entry that maps to `[]` stays known on every corpus.
 
 Every built-in map lists every label its library can return, from the library's source at
 the version the adapter is written against. An entry maps to more than one type only when
-the library's own documentation gives the label that range. Three rules decide the rest:
+the library's own documentation gives the label that range. Four rules decide the rest:
 
 - A label means what its library says it is. A country in the label does not matter to a
   type that names no country: `PHONE_UK` is a phone number, `POSTCODE_UK` is a ZIP code,
   and `BANK_ACCOUNT_UK` and an IBAN are bank accounts.
 - A broader label means every corpus type inside it. A date (`DATE`, `DATE_TIME`) means
   `DATE_OF_BIRTH`, the corpus's only date type.
-- Another kind of identifier is not the type, whatever its shape. A bank account is not
-  the account a customer holds with a company (`ACCOUNT_NUMBER`), another country's
+- A label for the account a customer holds with a business means `ACCOUNT_NUMBER`,
+  whatever the business: a hospital, a phone company, a utility, a lender, a broker or a
+  homeowners' association. A label for the name a person signs in or posts under on a
+  service means `USERNAME`, whatever the service. A numeric user id is not a username.
+- Another kind of identifier is not the type, whatever its shape. A bank account, which
+  money moves into and out of by its routing number, sort code or IBAN, is not
+  `ACCOUNT_NUMBER`, a property tax account belongs to a property, another country's
   Medicare number is not an MBI, another country's passport or driving license is not a
   `US_PASSPORT` or a `US_DRIVERS_LICENSE`, an NPI belongs to a provider, and a routing
   number belongs to a bank. Such a label maps to `[]`, and an entity it lands on is
@@ -99,12 +104,15 @@ checks this list against the pinned library.
 | `IPV4`, `IPV6` | `IP_ADDRESS` |
 | `DRIVING_LICENSE_US` | `US_DRIVERS_LICENSE` |
 | `PASSPORT_US` | `US_PASSPORT` |
-| `BANK_ACCOUNT_UK`, `IBAN` | `BANK_ACCOUNT` |
-| `USERNAME` | `USERNAME` |
-| the other 548 | none: `[]` |
+| `BANK_ACCOUNT_UK`, `UK_BANK_ACCOUNT_IBAN`, `UK_SORT_CODE_ACCOUNT`, `IBAN`, `CLABE` | `BANK_ACCOUNT` |
+| `USERNAME`, `SOCIAL_MEDIA_HANDLE`, `INSTAGRAM_USERNAME`, `TIKTOK_USERNAME`, `REDDIT_USERNAME`, `TWITCH_USERNAME`, `XBOX_GAMERTAG` | `USERNAME` |
+| `TELECOMS_ACCOUNT_NUMBER`, `UTILITY_BILL_ACCOUNT`, `LOAN_ACCOUNT`, `MORTGAGE_LOAN_NUMBER`, `INVESTMENT_ACCOUNT`, `TRADING_ACCOUNT`, `RETIREMENT_ACCOUNT`, `HOA_ACCOUNT_NUMBER` | `ACCOUNT_NUMBER` |
+| the other 531 | none: `[]` |
 
 No `openredaction` label means `CITY`. The rows from `IPV4` down are for `generic`, as
-proposed in 0025.
+proposed in 0025. None of them changes a number on `us-medical-v1`: that corpus has no
+entity of the five new types they name, and in its published runs no label of the last
+row lands on an `ACCOUNT_NUMBER`.
 
 `presidio`, against the analyzer 2.2.362: the 63 entities of its predefined recognizers,
 enabled or not, and the ones its spaCy labels become (`supported_entities.md` and

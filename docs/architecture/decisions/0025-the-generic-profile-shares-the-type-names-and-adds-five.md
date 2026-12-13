@@ -47,8 +47,14 @@ by the pages as they stand.
   - On any other corpus, it is left out, as now. A hand-made corpus may call a type
     something else, and the map's word for it is no evidence either way.
 
-  On `us-medical-v1`, every type of the profile has entities, and every label that
-  mapped to `[]` still maps to `[]`, so every published number stays the same.
+  On `us-medical-v1`, every type of the profile has entities, so a label for a new type
+  still maps to `[]` there.
+- `ACCOUNT_NUMBER` is the account a customer holds with a business, whatever the business,
+  in both profiles. The account labels OpenRedaction gives for other trades (a phone
+  company, a utility, a lender, a broker, a homeowners' association) map to it, where
+  today they map to `[]`. In the published `us-medical-v1` runs, none of them lands on an
+  `ACCOUNT_NUMBER`, so every published number stays the same, and the scoreboard check
+  holds it there.
 - Adding `generic` changes no `us-medical` output and does not bump
   `GENERATOR_VERSION`. A later change to either profile's output bumps it. The stream key
   carries the profile's name, so the two profiles never share a stream. Two small
@@ -63,9 +69,10 @@ by the pages as they stand.
 - A generated `us-medical` corpus small enough to lack a type, such as one with no
   `MEDICARE_MBI`, sees that type's labels as `wrong` where they were unknown. That is
   stricter, never kinder, and the frozen corpus has every type.
-- The two built-in maps are checked against the pinned libraries' sources before they
-  change: each new row is the library's own meaning of the label, as the existing rows
-  are. A test already checks that the map lists every label of the library.
+- The two built-in maps were checked against the pinned libraries' sources, all 575 and
+  63 labels, for every label that means one of the new types or a customer's account:
+  each row is the library's own meaning of the label, as the existing rows are. A test
+  already checks that the map lists every label of the library.
 - The work follows the story's subtasks: the value generators and vocabulary (#45), the
   templates (#46), the profile in `generate` with its pinned digests (#47), and the
   guides and a hand-checked golden corpus (#48). A frozen `generic` corpus and a
