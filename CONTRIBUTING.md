@@ -93,7 +93,7 @@ the `lock` workflow uploads
 | `src/index.ts` | The public API: re-exports only |
 | `schemas/` | JSON Schemas for every file format and protocol message |
 | `corpora/` | The frozen corpus. It never changes |
-| `examples/` | Two complete redactors that speak the protocol |
+| `examples/` | Two complete redactors that speak the protocol, and `gate/`, the config the `redaction` workflow gates one of them with |
 | `scripts/` | Plain `.mjs`: headers, scrub, schema lint, scoreboard, release |
 | `tests/` | `architecture/`, `integration/`, `e2e/`, and `fixtures/` |
 
