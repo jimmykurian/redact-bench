@@ -6,30 +6,43 @@ import { type Random, randomFrom, seedHash } from "./prng.js";
 import {
   accountNumber,
   amount,
+  bankAccount,
+  buildNumber,
   city,
+  compressIpv6,
   creditCard,
   DATE_FORMS,
   dateOfBirth,
   daysBefore,
   diagnosisCode,
+  driversLicense,
   email,
+  errorCode,
   facilityAddress,
   formatDay,
+  ipAddress,
   isAccountNumber,
+  isBankAccount,
   isCity,
   isCreditCard,
   isDateOfBirth,
+  isDriversLicense,
   isEmail,
   isFacilityAddress,
+  isIpAddress,
   isMedicareNumber,
   isMemberId,
   isMrn,
   isNpi,
+  isPassportNumber,
   isPersonName,
   isPhone,
+  isRoutingNumber,
   isSsn,
   isStreetAddress,
+  isUsername,
   isZipCode,
+  LICENSE_SCHEMES,
   luhn,
   luhnDigit,
   medicareNumber,
@@ -37,14 +50,20 @@ import {
   mrn,
   NAME_FORMS,
   npi,
+  orderNumber,
   parseDay,
+  passportNumber,
   person,
   personName,
   phone,
   planCodes,
   procedureCode,
+  productCode,
+  routingNumber,
   ssn,
   streetAddress,
+  ticketNumber,
+  username,
   zipCode,
 } from "./values.js";
 import { CITIES } from "./vocabulary.js";
@@ -143,6 +162,29 @@ describe("every generated value passes its validator", () => {
       expect(group).toMatch(/^RX[A-Z0-9]{3,5}$/);
     });
   });
+
+  it("IP_ADDRESS, US_DRIVERS_LICENSE, US_PASSPORT, BANK_ACCOUNT and USERNAME", () => {
+    always(ipAddress, (value) => expect(isIpAddress(value)).toBe(true));
+    always(driversLicense, (value) => expect(isDriversLicense(value)).toBe(true));
+    always(passportNumber, (value) => expect(isPassportNumber(value)).toBe(true));
+    always(bankAccount, (value) => expect(isBankAccount(value)).toBe(true));
+    always(
+      (random) => username(random, person(random)),
+      (value) => expect(isUsername(value)).toBe(true),
+    );
+  });
+
+  it("the routing number, and the shapes of the generic decoys", () => {
+    always(routingNumber, (value) => expect(isRoutingNumber(value)).toBe(true));
+    always(ticketNumber, (value) => expect(value).toMatch(/^#[1-9][0-9]{5,6}$/));
+    always(orderNumber, (value) => expect(value).toMatch(/^[A-Z]{2,3}-[A-Z0-9]{4}-[A-Z0-9]{4}$/));
+    always(productCode, (value) => expect(value).toMatch(/^[A-Z]{3}-[0-9]{4,5}(-[A-Z]{2})?$/));
+    always(errorCode, (value) => expect(value).toMatch(/^([A-Z]+-[1-5][0-9]{2}|E[1-9][0-9]{3})$/));
+    always(buildNumber, (value) => {
+      expect(value).toMatch(/^[0-9]{1,3}(\.[0-9]{1,3}){3}$/);
+      expect(value.split(".").every((part) => Number(part) <= 255)).toBe(true);
+    });
+  });
 });
 
 describe("every form and scheme turns up", () => {
@@ -210,6 +252,51 @@ describe("every form and scheme turns up", () => {
     // Assert
     expect([...medicare].sort()).toEqual([11, 13]);
     expect([...members].sort()).toEqual(["9", "9-9", "A9", "A9-9", "AAA9", "AAA9-9"]);
+  });
+
+  it("writes about one IP address in five as IPv6, most of those with `::`", () => {
+    // Act
+    const addresses = many(ipAddress);
+    const sixes = addresses.filter((value) => value.includes(":"));
+
+    // Assert
+    expect(sixes.length).toBeGreaterThan(80);
+    expect(sixes.length).toBeLessThan(160);
+    expect(sixes.some((value) => value.includes("::"))).toBe(true);
+    expect(sixes.some((value) => !value.includes("::"))).toBe(true);
+  });
+
+  it("writes licenses in every scheme and passports in both forms", () => {
+    // Act
+    const shape = (value: string) => value.replace(/[A-Z]/g, "A").replace(/[0-9]/g, "9");
+    const licenses = new Set(many(driversLicense).map(shape));
+    const passports = new Set(many(passportNumber).map(shape));
+
+    // Assert
+    expect([...licenses].sort()).toEqual([...LICENSE_SCHEMES].sort());
+    expect([...passports].sort()).toEqual(["999999999", "A99999999"]);
+  });
+
+  it("writes bank accounts from 8 to 17 digits", () => {
+    // Act
+    const lengths = new Set(many(bankAccount).map((value) => value.length));
+
+    // Assert
+    expect([...lengths].sort((a, b) => a - b)).toEqual([8, 9, 10, 11, 12, 13, 14, 15, 16, 17]);
+  });
+
+  it("makes usernames from the person's name and from two invented words", () => {
+    // Arrange
+    const who = { given: "Jane", middle: "Q", family: "Doe", title: "Ms." } as const;
+
+    // Act
+    const names = new Set(many((r) => username(r, who)));
+
+    // Assert
+    expect([...names].some((value) => /^jane\.doe[0-9]{2}$/.test(value))).toBe(true);
+    expect([...names].some((value) => value === "jdoe")).toBe(true);
+    expect([...names].some((value) => value === "doe_j")).toBe(true);
+    expect([...names].some((value) => !/jane|doe/.test(value))).toBe(true);
   });
 });
 
@@ -333,9 +420,125 @@ describe("the validators refuse", () => {
     { what: "an account number of seven digits", check: () => isAccountNumber("1234567") },
     { what: "a member id in no scheme", check: () => isMemberId("AB12345") },
     { what: "a record number of five digits", check: () => isMrn("12345") },
+    { what: "a routing number that fails the checksum", check: () => isRoutingNumber("021000022") },
+    { what: "a routing number with no real prefix", check: () => isRoutingNumber("500000008") },
+    { what: "a bank account of seven digits", check: () => isBankAccount("1234567") },
+    { what: "a bank account of one repeated digit", check: () => isBankAccount("44444444") },
+    { what: "a username with a capital letter", check: () => isUsername("JDoe") },
+    { what: "a username of three characters", check: () => isUsername("jdo") },
+    { what: "a username of 21 characters", check: () => isUsername("abcdefghij_klmnopqrst") },
+    { what: "a username ending in a dot", check: () => isUsername("jane.doe.") },
+    { what: "a username with two dots in a row", check: () => isUsername("jane..doe") },
   ])("$what", ({ check }) => {
     // Assert
     expect(check()).toBe(false);
+  });
+});
+
+describe("the IP address validator", () => {
+  it.each([
+    { what: "a private address", value: "10.20.30.40" },
+    { what: "another private address", value: "172.20.1.9" },
+    { what: "a home router's address", value: "192.168.1.20" },
+    { what: "a shared address", value: "100.72.4.9" },
+    { what: "a loopback address", value: "127.0.0.1" },
+    { what: "a link-local address", value: "169.254.10.4" },
+    { what: "a documentation address", value: "192.0.2.15" },
+    { what: "another documentation address", value: "198.51.100.23" },
+    { what: "the third documentation range", value: "203.0.113.200" },
+    { what: "a benchmarking address", value: "198.19.4.4" },
+    { what: "an AS112 address", value: "192.31.196.1" },
+    { what: "an AMT address", value: "192.52.193.1" },
+    { what: "an AS112 direct delegation address", value: "192.175.48.1" },
+    { what: "a multicast address", value: "224.0.0.251" },
+    { what: "a reserved address", value: "250.1.2.3" },
+    { what: "Cloudflare's resolver", value: "1.1.1.1" },
+    { what: "Google's resolver", value: "8.8.8.8" },
+    { what: "an IPv6 documentation address", value: "2001:db8::1" },
+    { what: "the newer IPv6 documentation range", value: "3fff:12::5" },
+    { what: "a Teredo address", value: "2001:0:4136:e378::1" },
+    { what: "a 6to4 address", value: "2002:c000:204::1" },
+    { what: "an IPv6 AS112 direct delegation address", value: "2620:4f:8000::1" },
+    { what: "an IPv6 link-local address", value: "fe80::1" },
+    { what: "an IPv6 unique local address", value: "fd12:3456:789a::1" },
+    { what: "IPv6 loopback", value: "::1" },
+    { what: "Cloudflare's IPv6 resolver", value: "2606:4700:4700::1111" },
+  ])("refuses $what", ({ value }) => {
+    // Assert
+    expect(isIpAddress(value)).toBe(false);
+  });
+
+  // Public addresses come from the generator, and the wrong ways to write one from them.
+  const drawn = (() => {
+    const random = randomFrom(seedHash("ip-forms"));
+    return Array.from({ length: 200 }, () => ipAddress(random));
+  })();
+  const four = drawn.find((value) => !value.includes(":")) ?? "";
+  const six = drawn.find((value) => value.includes("::") && /[a-f]/.test(value)) ?? "";
+  const octets = four.split(".");
+  const withOctet = (at: number, octet: string) =>
+    octets.map((part, index) => (index === at ? octet : part)).join(".");
+
+  it("accepts a public address of each kind", () => {
+    // Assert
+    expect(isIpAddress(four)).toBe(true);
+    expect(isIpAddress(six)).toBe(true);
+  });
+
+  it.each([
+    { what: "a network address", value: () => withOctet(3, "0") },
+    { what: "a broadcast address", value: () => withOctet(3, "255") },
+    { what: "an octet over 255", value: () => withOctet(2, "256") },
+    { what: "an octet with a leading zero", value: () => withOctet(1, `0${octets[1] ?? ""}`) },
+    { what: "an IPv6 address that is not compressed", value: () => six.replace("::", ":0:0:0:") },
+    { what: "an IPv6 address in capitals", value: () => six.toUpperCase() },
+    {
+      what: "an IPv6 address with a leading zero",
+      value: () => six.replace(/:([0-9a-f]{1,3})$/, ":0$1"),
+    },
+  ])("refuses $what", ({ value }) => {
+    // Assert
+    expect(isIpAddress(value())).toBe(false);
+  });
+});
+
+describe("compressIpv6", () => {
+  it.each([
+    { groups: [0x2001, 0xdb8, 0, 0, 0, 0, 0, 0x5a], written: "2001:db8::5a" },
+    { groups: [0x2001, 0xdb8, 0, 0, 1, 0, 0, 0], written: "2001:db8:0:0:1::" },
+    { groups: [0x2001, 0xdb8, 0, 0, 1, 0, 0, 0x5a], written: "2001:db8::1:0:0:5a" },
+    { groups: [0x2001, 0xdb8, 0, 1, 2, 3, 4, 5], written: "2001:db8:0:1:2:3:4:5" },
+    {
+      groups: [0x2001, 0xdb8, 0xabcd, 0x12, 0x3, 0xfff, 0xbeef, 0x1],
+      written: "2001:db8:abcd:12:3:fff:beef:1",
+    },
+    { groups: [0, 0, 0, 0, 0, 0, 0, 1], written: "::1" },
+  ])("writes $written", ({ groups, written }) => {
+    // Assert
+    expect(compressIpv6(groups)).toBe(written);
+  });
+});
+
+describe("the license and passport validators", () => {
+  it.each([
+    { what: "a license in no scheme", value: "AB1234567" },
+    { what: "a license grouped the wrong way", value: "A1234-567-89-012-3" },
+    { what: "a counting license", value: "123456789" },
+    { what: "a license of one repeated digit", value: "A7777777" },
+    { what: "a lowercase license", value: "a1234567" },
+  ])("refuses $what as a license", ({ value }) => {
+    // Assert
+    expect(isDriversLicense(value)).toBe(false);
+  });
+
+  it.each([
+    { what: "the counting passport", value: "123456789" },
+    { what: "a passport of one repeated digit", value: "999999999" },
+    { what: "a passport of eight digits", value: "12345678" },
+    { what: "a passport with two letters", value: "AB1234567" },
+  ])("refuses $what as a passport", ({ value }) => {
+    // Assert
+    expect(isPassportNumber(value)).toBe(false);
   });
 });
 
