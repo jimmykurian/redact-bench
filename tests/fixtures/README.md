@@ -35,6 +35,7 @@ is needed.
 | Path | What it is |
 | --- | --- |
 | `corpus-spec-example/` | Only the document of docs/reference/corpus-format.md, in code point offsets, with `counts` and `digest` in its manifest |
+| `corpus-generic-golden/` | Written by the generator, not by hand: `redact-bench generate --profile generic --seed golden-17 --docs 3 --name generic-golden`. Six documents, one base of each template, clean and noisy, with all fifteen types of the profile and all four noise models. Every span was checked by hand against docs/reference/generator.md |
 | `corpus-handmade/` | Five documents declared in `utf16`, with no `counts` or `digest`: one that starts with an astral character, one with a discontinuous entity and two bare mentions, a clean and noisy pair (the noisy one is the docs/reference/corpus-format.md document), and one with no entities |
 | `runs/spec-example-6-3/` | The spans of docs/reference/scoring.md, as a run on `corpus-spec-example` |
 | `runs/handmade-mixed/` | A run on `corpus-handmade` with an error line, a partial and a miss |
