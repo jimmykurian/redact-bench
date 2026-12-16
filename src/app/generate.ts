@@ -3,7 +3,13 @@
 // The generate use case (docs/reference/generator.md): checks what was asked for, runs the generator, counts
 // the result and stamps the digest through a port.
 
-import { generateDocuments, PROFILE, TEMPLATES } from "../corpus/generate.js";
+import {
+  generateDocuments,
+  isProfile,
+  PROFILE,
+  PROFILE_NAMES,
+  templatesOf,
+} from "../corpus/generate.js";
 import { GENERATOR_VERSION } from "../corpus/generator-version.js";
 import { DEFAULT_NOISE, isNoiseModel, type NoiseLevels } from "../corpus/noise.js";
 import { CORPUS_FORMAT, type Corpus, countCorpus, type NoiseModel } from "../domain/corpus.js";
@@ -15,7 +21,7 @@ import type { Digest, Storage } from "./ports.js";
 export interface GenerateOptions {
   /** Any string. The same seed and settings give the same bytes everywhere. */
   readonly seed: string;
-  /** The profile. Only `"us-medical"` exists; it is the default. */
+  /** The profile: `"us-medical"`, the default, or `"generic"`. */
   readonly profile?: string;
   /** The number of base documents: 200 when absent. Each is written clean and noisy. */
   readonly docs?: number;
@@ -66,8 +72,11 @@ export function generateCorpusWith(options: GenerateOptions, ports: GeneratePort
   if (typeof seed !== "string" || seed === "") {
     throw usage("The seed must be a string that is not empty.");
   }
-  if (profile !== PROFILE) {
-    throw usage(`"${profile}" is not a profile. The only profile is "${PROFILE}".`);
+  if (typeof profile !== "string" || !isProfile(profile)) {
+    const names = PROFILE_NAMES.map((name) => `"${name}"`);
+    throw usage(
+      `"${profile}" is not a profile. The profiles are ${names.slice(0, -1).join(", ")} and ${names.at(-1)}.`,
+    );
   }
   if (!Number.isInteger(docs) || docs < 1 || docs > MAX_DOCS) {
     throw usage(`The number of documents must be a whole number from 1 to ${MAX_DOCS}.`);
@@ -85,7 +94,7 @@ export function generateCorpusWith(options: GenerateOptions, ports: GeneratePort
       profile,
       seed,
       docs,
-      templates: [...TEMPLATES],
+      templates: templatesOf(profile),
       noise: noise === null ? {} : { ...noise },
     },
     counts: countCorpus(documents),

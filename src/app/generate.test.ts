@@ -70,6 +70,33 @@ describe("generateCorpusWith", () => {
     expect(corpus.counts.documents).toBe(400);
   });
 
+  it("generates the generic profile with its three templates, named after it and the seed", () => {
+    // Act
+    const corpus = generateCorpusWith({ seed: "7", profile: "generic", docs: 6 }, ports);
+
+    // Assert
+    expect(corpus.name).toBe("generic-7");
+    expect(corpus.generator).toMatchObject({
+      profile: "generic",
+      templates: ["letter", "form", "ticket"],
+    });
+    expect(corpus.documents.map((document) => document.id)).toEqual([
+      "letter-000001.clean",
+      "letter-000001.noisy",
+      "form-000002.clean",
+      "form-000002.noisy",
+      "ticket-000003.clean",
+      "ticket-000003.noisy",
+      "letter-000004.clean",
+      "letter-000004.noisy",
+      "form-000005.clean",
+      "form-000005.noisy",
+      "ticket-000006.clean",
+      "ticket-000006.noisy",
+    ]);
+    expect(validateCorpus(corpus)).toEqual([]);
+  });
+
   it("takes the digest over the UTF-8 bytes of documents.jsonl", () => {
     // Arrange
     hashed.length = 0;
@@ -160,7 +187,7 @@ describe("generateCorpusWith", () => {
     {
       name: "another profile",
       options: { seed: "1", profile: "uk-medical" },
-      says: '"uk-medical" is not a profile. The only profile is "us-medical".',
+      says: '"uk-medical" is not a profile. The profiles are "generic" and "us-medical".',
     },
     {
       name: "no documents",

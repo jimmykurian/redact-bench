@@ -10,7 +10,7 @@ import type { CliIo } from "./run.js";
 
 const SPEC: FlagSpec = {
   usage:
-    "redact-bench generate --seed S [--profile us-medical] [--docs 200] [--noise k=v,...] [--no-noise] [--name NAME] --out DIR [--force] [--config FILE]",
+    "redact-bench generate --seed S [--profile us-medical|generic] [--docs 200] [--noise k=v,...] [--no-noise] [--name NAME] --out DIR [--force] [--config FILE]",
   flags: ["seed", "profile", "docs", "noise", "name", "out", "config"],
   switches: ["no-noise", "force"],
   required: ["seed", "out"],
