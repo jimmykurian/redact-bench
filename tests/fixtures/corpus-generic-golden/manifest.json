@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "name": "generic-golden",
+  "synthetic": true,
+  "offsets": "codepoint",
+  "generator": {
+    "version": "0.2.0",
+    "generatorVersion": 2,
+    "profile": "generic",
+    "seed": "golden-17",
+    "docs": 3,
+    "templates": ["letter", "form", "ticket"],
+    "noise": {
+      "label-split": 0.3,
+      "linebreak": 0.12,
+      "regroup": 0.25,
+      "confusable": 0.1
+    }
+  },
+  "counts": {
+    "documents": 6,
+    "entities": 60,
+    "decoys": 20,
+    "byType": {
+      "ACCOUNT_NUMBER": 2,
+      "BANK_ACCOUNT": 2,
+      "CITY": 4,
+      "CREDIT_CARD": 2,
+      "DATE_OF_BIRTH": 2,
+      "EMAIL": 4,
+      "IP_ADDRESS": 2,
+      "PERSON": 18,
+      "PHONE": 6,
+      "STREET_ADDRESS": 4,
+      "USERNAME": 4,
+      "US_DRIVERS_LICENSE": 2,
+      "US_PASSPORT": 2,
+      "US_SSN": 2,
+      "ZIP_CODE": 4
+    }
+  },
+  "digest": "sha256:f26784093b4eebe0335f38c551e649d4fd63138a66efd246e11d6af57f07f40e"
+}

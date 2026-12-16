@@ -1,6 +1,8 @@
 # Bring your own corpus
 
-The generated corpus is synthetic US medical paperwork. To measure a redactor on your
+The generated corpus is synthetic US paperwork: medical documents, or with
+`--profile generic` letters, application forms and support tickets. To measure a
+redactor on your
 kind of document, label some and score against them. A corpus is a directory with two
 files ([corpus format](../reference/corpus-format.md)).
 
@@ -46,8 +48,11 @@ Text is never normalized. Label the text exactly as the redactor will receive it
 ## Entity types
 
 A type is any string. Use the names of the generated corpus where they fit (`PERSON`,
-`US_SSN`, `PHONE`, and the rest of the
-[list](../reference/generator.md#entity-types-and-values)) and your own where they don't.
+`US_SSN`, `PHONE`, `IP_ADDRESS`, and the rest of the lists for
+[`us-medical`](../reference/generator.md#entity-types-and-values) and
+[`generic`](../reference/generator.md#entity-types-and-values-in-generic)) and your own
+where they don't. The built-in redactors' label maps use these names, so their labels
+are read on a corpus that uses them too.
 `--types` and the gate's `recall.byType` work on whatever names you choose.
 
 ## Decoys and neutral spans
