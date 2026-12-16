@@ -17,7 +17,7 @@ import { cli } from "../support/cli.js";
 
 const PIN_A = "sha256:9902be24ad1d98ec5cc69f408bbb515004e762d7ba09ddea748f30f7d9050743";
 const PIN_B = "sha256:44555914a44f584a0782af73a9bc6b206f1827ea3718b3e554bb60e9cf38306b";
-const GENERIC_PIN_A = "sha256:74422e9e30ea168eb7728efa4e177b4fda322d30080f346f69db5181433b5446";
+const GENERIC_PIN_A = "sha256:44267df6fb3f1e5d53a156df3260fe1113d6763a590afdae4352d6e4766087e4";
 const GENERIC_PIN_B = "sha256:ff0c94e80c440930eeb0c3494aea35b6ed8cd6d800832160f1c90fed1fc3a405";
 
 const temp = mkdtempSync(join(tmpdir(), "redact-bench-generate-"));
