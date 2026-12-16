@@ -19,8 +19,7 @@ Any other value exits 2 with `"<value>" is not a profile. The profiles are "gene
 after it and the seed, as in `generic-7`.
 
 `generic` is decided in
-[0025](../architecture/decisions/0025-the-generic-profile-shares-the-type-names-and-adds-five.md)
-for [#14](https://github.com/jimmykurian/redact-bench/issues/14), and is not built yet.
+[0025](../architecture/decisions/0025-the-generic-profile-shares-the-type-names-and-adds-five.md).
 
 Every template of either profile has at least three layout variants and at least four
 label variants per field (`DOB`, `Date of Birth`, `D.O.B.`, `Birth Date`), chosen by the
