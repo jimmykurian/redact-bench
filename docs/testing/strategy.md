@@ -28,9 +28,9 @@ lints, the pack, the scoreboard check and the scrub.
   them; read the diff, because every changed line must be meant.
 - **Worked examples.** Every example in the reference is a test that asserts the page's
   numbers: the scoring example, the config and baseline examples, the `explain` example.
-- **Pinned digests.** Two small corpora (`--seed pin-a --docs 8` and
-  `--seed pin-b --docs 8 --no-noise`) have their digests pinned, on Linux, macOS and
-  Windows. A change that alters generator output bumps `GENERATOR_VERSION` and the pins in
+- **Pinned digests.** Two small corpora of each profile (`--seed pin-a --docs 8` and
+  `--seed pin-b --docs 8 --no-noise`, each with `--profile`) have their digests pinned,
+  on Linux, macOS and Windows. A change that alters generator output bumps `GENERATOR_VERSION` and the pins in
   the same pull request, and its title says so, because the title becomes the changelog
   entry.
 - **The frozen corpus.** The digest of `us-medical-v1` is pinned in a test as well as in

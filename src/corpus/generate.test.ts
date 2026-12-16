@@ -16,6 +16,7 @@ import {
   generateDocuments,
   PROFILE,
   TEMPLATES,
+  templatesOf,
 } from "./generate.js";
 import { canBreak, canConfuse, canRegroup, DEFAULT_NOISE, type NoiseLevels } from "./noise.js";
 import { streamFor } from "./prng.js";
@@ -410,12 +411,17 @@ describe("the templates", () => {
 
   it("lays each template out in at least three ways, and writes fields in three styles", () => {
     // Arrange
-    const builders = { statement, intake, letter, card };
+    const builders: Readonly<Record<string, typeof statement>> = {
+      statement,
+      intake,
+      letter,
+      card,
+    };
 
     // Assert
     for (const template of TEMPLATES) {
       const models = Array.from({ length: 200 }, (_, index) =>
-        builders[template](
+        (builders[template] ?? statement)(
           streamFor({ seed: "layouts", profile: PROFILE, index, stream: "content" }),
         ),
       );
@@ -636,5 +642,102 @@ describe("after any sequence of models", () => {
         expect(entity.noise?.includes("linebreak")).toBe(canBreak(canonical));
       }
     }
+  });
+});
+
+describe("the generic profile, on seed dev with 300 base documents", () => {
+  const GENERIC: GenerateRequest = { ...DEV, profile: "generic", docs: 300 };
+  let generic: CorpusDocument[];
+  beforeAll(() => {
+    generic = generateDocuments(GENERIC);
+  });
+
+  it("passes every rule of docs/reference/corpus-format.md", () => {
+    // Act
+    const issues = validateCorpus(corpusOf(generic));
+
+    // Assert
+    expect(issues).toEqual([]);
+  });
+
+  it("writes base i with template i mod 3, in the order letter, form, ticket", () => {
+    // Assert
+    expect(templatesOf("generic")).toEqual(["letter", "form", "ticket"]);
+    expect(
+      clean(generic)
+        .slice(0, 4)
+        .map((document) => document.id),
+    ).toEqual([
+      "letter-000001.clean",
+      "form-000002.clean",
+      "ticket-000003.clean",
+      "letter-000004.clean",
+    ]);
+    expect(baseId(4, "generic")).toBe("form-000005");
+  });
+
+  it("gives both variants of a base the same entities, and every clean entity its canonical value", () => {
+    // Arrange
+    const key = (document: CorpusDocument) =>
+      document.entities.map(({ id, type, ref, mention, canonical }) => [
+        id,
+        type,
+        ref,
+        mention,
+        canonical,
+      ]);
+
+    // Assert
+    const pairs = clean(generic).map(
+      (document, index) => [document, noisy(generic)[index]] as const,
+    );
+    for (const [first, second] of pairs) {
+      expect(key(second as CorpusDocument)).toEqual(key(first));
+      for (const entity of first.entities) expect(under(first, entity)).toBe(entity.canonical);
+    }
+  });
+
+  it("regroups licenses, passports and bank accounts, and never an IP address or a username", () => {
+    // Act
+    const all = generateDocuments({ ...GENERIC, docs: 60, noise: ALL });
+    const regrouped = new Set(
+      noisy(all).flatMap((document) =>
+        document.entities
+          .filter((entity) => entity.noise?.includes("regroup"))
+          .map((entity) => entity.type),
+      ),
+    );
+
+    // Assert
+    for (const type of ["US_DRIVERS_LICENSE", "US_PASSPORT", "BANK_ACCOUNT"]) {
+      expect(regrouped.has(type), type).toBe(true);
+    }
+    expect(regrouped.has("IP_ADDRESS")).toBe(false);
+    expect(regrouped.has("USERNAME")).toBe(false);
+  });
+
+  it("records label-split in every template", () => {
+    // Act
+    const split = new Set(
+      noisy(generic)
+        .filter((document) =>
+          document.entities.some((entity) => entity.noise?.includes("label-split")),
+        )
+        .map((document) => document.template),
+    );
+
+    // Assert
+    expect([...split].sort()).toEqual(["form", "letter", "ticket"]);
+  });
+
+  it("gives the same seed and index another template and another document in each profile", () => {
+    // Act
+    const [medical] = generateBase({ ...DEV, docs: 1 }, 2);
+    const [other] = generateBase({ ...GENERIC, docs: 1 }, 2);
+
+    // Assert
+    expect(medical?.template).toBe("letter");
+    expect(other?.template).toBe("ticket");
+    expect(generic[4]?.text).not.toBe(dev[4]?.text);
   });
 });

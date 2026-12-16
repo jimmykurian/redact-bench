@@ -39,17 +39,20 @@ export function corpusTypes(corpus: Corpus): ReadonlySet<string> {
 
 /**
  * The label map for a run: the built-in map of a built-in redactor, with the given entries
- * laid over it. A built-in entry whose types the corpus lacks is left out, so its label is
- * unknown there. A given entry that names a type the corpus lacks is a usage error.
+ * laid over it. A built-in entry loses the types the corpus lacks. Left with none, it maps
+ * to no type on a generated corpus, whose types are the map's names, and is left out of any
+ * other corpus, so its label is unknown there (record 0025). A given entry that names a
+ * type the corpus lacks is a usage error.
  */
 export function chooseLabelMap(corpus: Corpus, run: Run, given?: LabelMapInput): ChosenLabelMap {
   const types = corpusTypes(corpus);
+  const generated = corpus.generator !== undefined;
   const builtin =
     run.redactor.kind === "builtin" ? BUILTIN_LABEL_MAPS.get(run.redactor.name) : undefined;
   const map = new Map<string, readonly string[]>();
   for (const [label, meant] of builtin ?? []) {
     const kept = meant.filter((type) => types.has(type));
-    if (meant.length === 0 || kept.length > 0) map.set(label, kept);
+    if (generated || meant.length === 0 || kept.length > 0) map.set(label, kept);
   }
   for (const [label, value] of Object.entries(given ?? {})) {
     const meant = typeof value === "string" ? [value] : value;

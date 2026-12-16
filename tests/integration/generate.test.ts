@@ -11,12 +11,14 @@ import { serializeDocuments } from "../../src/domain/corpus-serialize.js";
 import type { Report } from "../../src/domain/report.js";
 import { cli } from "../support/cli.js";
 
-// `generate` with the real hasher and the real file system. The two pinned digests run
-// on Linux, macOS and Windows: a change to either means the generator's output changed,
-// and GENERATOR_VERSION has to be bumped in the same pull request.
+// `generate` with the real hasher and the real file system. The pinned digests, two for
+// each profile, run on Linux, macOS and Windows: a change to any means the generator's
+// output changed, and GENERATOR_VERSION has to be bumped in the same pull request.
 
 const PIN_A = "sha256:9902be24ad1d98ec5cc69f408bbb515004e762d7ba09ddea748f30f7d9050743";
 const PIN_B = "sha256:44555914a44f584a0782af73a9bc6b206f1827ea3718b3e554bb60e9cf38306b";
+const GENERIC_PIN_A = "sha256:44267df6fb3f1e5d53a156df3260fe1113d6763a590afdae4352d6e4766087e4";
+const GENERIC_PIN_B = "sha256:ff0c94e80c440930eeb0c3494aea35b6ed8cd6d800832160f1c90fed1fc3a405";
 
 const temp = mkdtempSync(join(tmpdir(), "redact-bench-generate-"));
 afterAll(() => rmSync(temp, { recursive: true, force: true }));
@@ -66,6 +68,57 @@ describe("the pinned digests", () => {
 
     // Assert
     expect([a.digest, b.digest]).toEqual([PIN_A, PIN_B]);
+    expect(a.documents).toHaveLength(16);
+    expect(b.documents).toHaveLength(8);
+  });
+
+  it("gives --profile generic --seed pin-a --docs 8 its pinned digest", async () => {
+    // Act
+    const result = await cli([
+      "generate",
+      "--profile",
+      "generic",
+      "--seed",
+      "pin-a",
+      "--docs",
+      "8",
+      "--out",
+      outDir(),
+    ]);
+
+    // Assert
+    expect(result.stderr).toBe("");
+    expect(digestLine(result.stdout)).toBe(`digest: ${GENERIC_PIN_A}`);
+  });
+
+  it("gives --profile generic --seed pin-b --docs 8 --no-noise its pinned digest", async () => {
+    // Act
+    const result = await cli([
+      "generate",
+      "--profile",
+      "generic",
+      "--seed",
+      "pin-b",
+      "--docs",
+      "8",
+      "--no-noise",
+      "--out",
+      outDir(),
+    ]);
+
+    // Assert
+    expect(result.stderr).toBe("");
+    expect(digestLine(result.stdout)).toBe(`digest: ${GENERIC_PIN_B}`);
+  });
+
+  it("gives the generic digests through the public API", () => {
+    // Act
+    const a = generateCorpus({ seed: "pin-a", profile: "generic", docs: 8 });
+    const b = generateCorpus({ seed: "pin-b", profile: "generic", docs: 8, noise: false });
+
+    // Assert
+    expect([a.digest, b.digest]).toEqual([GENERIC_PIN_A, GENERIC_PIN_B]);
+    expect(a.generator?.templates).toEqual(["letter", "form", "ticket"]);
     expect(a.documents).toHaveLength(16);
     expect(b.documents).toHaveLength(8);
   });
@@ -256,7 +309,7 @@ describe("generate", () => {
     {
       name: "another profile",
       argv: ["--seed", "1", "--out", "x", "--profile", "uk-medical"],
-      says: '"uk-medical" is not a profile.',
+      says: '"uk-medical" is not a profile. The profiles are "generic" and "us-medical".',
     },
     {
       name: "no documents",
@@ -375,6 +428,50 @@ describe("the floor and the ceiling on a generated corpus", () => {
     );
     expect(report.byType.PERSON?.recall).toBe(0);
     expect(report.byType.EMAIL?.recall ?? 0).toBeGreaterThan(0.8);
+  });
+});
+
+describe("the generic profile, end to end", () => {
+  it("writes a corpus that validate passes, and that bench scores with labels", async () => {
+    // Arrange
+    const corpus = outDir();
+    const generated = await cli([
+      "generate",
+      "--profile",
+      "generic",
+      "--seed",
+      "dev",
+      "--docs",
+      "30",
+      "--out",
+      corpus,
+    ]);
+
+    // Act
+    const validated = await cli(["validate", "--corpus", corpus]);
+    const result = await cli([
+      "bench",
+      "--corpus",
+      corpus,
+      "--out",
+      outDir(),
+      "--format",
+      "json",
+      "--redactor",
+      "regex-baseline",
+    ]);
+    const report = JSON.parse(result.stdout) as Report;
+
+    // Assert
+    expect(generated.stdout).toContain("corpus: generic-dev\n");
+    expect(validated.code).toBe(0);
+    expect(validated.stdout).toMatch(/^verdict: PASS\ncorpus: generic-dev\ndocuments: 60\n/);
+    expect(result.code).toBe(0);
+    expect(Object.keys(report.byType)).toEqual(
+      expect.arrayContaining(["IP_ADDRESS", "USERNAME", "BANK_ACCOUNT", "PERSON", "EMAIL"]),
+    );
+    expect(report.byType.EMAIL?.recall ?? 0).toBeGreaterThan(0.8);
+    expect(report.byType.USERNAME?.recall).toBe(0);
   });
 });
 

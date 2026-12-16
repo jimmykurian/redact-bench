@@ -40,6 +40,9 @@ const REGROUPED = new Set([
   "ACCOUNT_NUMBER",
   "MEMBER_ID",
   "MEDICARE_MBI",
+  "US_DRIVERS_LICENSE",
+  "US_PASSPORT",
+  "BANK_ACCOUNT",
 ]);
 
 function separatorsOut(value: string): string {

@@ -305,6 +305,19 @@ describe("the generic form", () => {
       }
     }
   });
+  it("numbers its parts from 1 with no gap, whichever parts it has", () => {
+    // Arrange
+    const numbered = BUILT.form.filter(({ model }) => model.layout === "numbered");
+
+    // Assert
+    expect(numbered.length).toBeGreaterThan(0);
+    for (const document of numbered) {
+      const parts = [...document.text.matchAll(/^Part ([0-9]+) - /gm)].map((match) =>
+        Number(match[1]),
+      );
+      expect(parts).toEqual(parts.map((_, at) => at + 1));
+    }
+  });
 });
 
 describe("the generic ticket", () => {

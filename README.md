@@ -62,7 +62,7 @@ The commands:
 
 | Command | What it does |
 | --- | --- |
-| `generate` | Writes a corpus from a seed. The same seed gives the same bytes on every machine |
+| `generate` | Writes a corpus from a seed: medical documents, or with `--profile generic` letters, application forms and support tickets. The same seed gives the same bytes on every machine |
 | `validate` | Checks a corpus, including one you labeled yourself |
 | `run` | Runs a redactor over a corpus and records what it would remove |
 | `score` | Scores a run, prints the report and applies the gate |

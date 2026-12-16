@@ -25,24 +25,51 @@ import {
 } from "./noise.js";
 import { type Random, streamFor } from "./prng.js";
 import { card } from "./templates/card.js";
+import { form } from "./templates/generic/form.js";
+import { letter as genericLetter } from "./templates/generic/letter.js";
+import { ticket } from "./templates/generic/ticket.js";
 import { intake } from "./templates/intake.js";
 import { letter } from "./templates/letter.js";
 import { statement } from "./templates/statement.js";
 
-/** The one profile of v0.1. */
+type Builder = (random: Random) => DocumentModel;
+
+/**
+ * The templates of each profile, in order, by name: base document `i` uses template
+ * `i mod n` (docs/reference/generator.md).
+ */
+const PROFILES: Readonly<Record<string, readonly (readonly [string, Builder])[]>> = {
+  generic: [
+    ["letter", genericLetter],
+    ["form", form],
+    ["ticket", ticket],
+  ],
+  "us-medical": [
+    ["statement", statement],
+    ["intake", intake],
+    ["letter", letter],
+    ["card", card],
+  ],
+};
+
+/** The default profile, and the profile of the frozen corpus. */
 export const PROFILE = "us-medical";
 
-/** The templates of the profile. Base document `i` uses template `i mod 4`. */
-export const TEMPLATES = ["statement", "intake", "letter", "card"] as const;
-/** One of {@link TEMPLATES}. */
-export type Template = (typeof TEMPLATES)[number];
+/** Every profile, by name. */
+export const PROFILE_NAMES: readonly string[] = Object.keys(PROFILES).sort();
 
-const BUILDERS: Readonly<Record<Template, (random: Random) => DocumentModel>> = {
-  statement,
-  intake,
-  letter,
-  card,
-};
+/** Whether a name is a profile. */
+export function isProfile(name: string): boolean {
+  return Object.hasOwn(PROFILES, name);
+}
+
+/** The names of a profile's templates, in order. */
+export function templatesOf(profile: string): string[] {
+  return (PROFILES[profile] ?? []).map(([name]) => name);
+}
+
+/** The templates of the default profile. Base document `i` uses template `i mod 4`. */
+export const TEMPLATES = templatesOf(PROFILE);
 
 /** What to generate. */
 export interface GenerateRequest {
@@ -54,9 +81,15 @@ export interface GenerateRequest {
   readonly noise: NoiseLevels | null;
 }
 
+function templateAt(profile: string, index: number): readonly [string, Builder] {
+  const templates = PROFILES[profile];
+  if (templates === undefined) throw new Error(`"${profile}" is not a profile.`);
+  return templates[index % templates.length] as readonly [string, Builder];
+}
+
 /** The id of base document `index`: its template and six digits, from 000001. */
-export function baseId(index: number): string {
-  return `${TEMPLATES[index % TEMPLATES.length]}-${String(index + 1).padStart(6, "0")}`;
+export function baseId(index: number, profile: string = PROFILE): string {
+  return `${templateAt(profile, index)[0]}-${String(index + 1).padStart(6, "0")}`;
 }
 
 function toDocument(
@@ -157,9 +190,9 @@ export function renderNoisy(
 /** The documents of base `index`: clean, then noisy unless the request has no noise. */
 export function generateBase(request: GenerateRequest, index: number): CorpusDocument[] {
   const { seed, profile, noise } = request;
-  const template = TEMPLATES[index % TEMPLATES.length] ?? "statement";
-  const model = BUILDERS[template](streamFor({ seed, profile, index, stream: "content" }));
-  const base = baseId(index);
+  const [, build] = templateAt(profile, index);
+  const model = build(streamFor({ seed, profile, index, stream: "content" }));
+  const base = baseId(index, profile);
   const clean = toDocument(base, "clean", render(model), new Map());
   if (noise === null) return [clean];
   const noisy = renderNoisy(model, noise, (stream, entity) =>

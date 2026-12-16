@@ -83,16 +83,11 @@ const RELATIONSHIPS = [
   "Family friend",
 ] as const;
 
-const SECTIONS = [
-  ["APPLICANT", "IDENTIFICATION", "EMPLOYMENT", "BANKING", "REFERENCE"],
-  [
-    "Part 1 - About You",
-    "Part 2 - Your ID",
-    "Part 3 - Your Work",
-    "Part 4 - Your Bank",
-    "Part 5 - Someone Who Knows You",
-  ],
-] as const;
+const SECTIONS = {
+  sections: ["APPLICANT", "IDENTIFICATION", "EMPLOYMENT", "BANKING", "REFERENCE"],
+  // Numbered by place among the parts the form has, so no number is skipped.
+  numbered: ["About You", "Your ID", "Your Work", "Your Bank", "Someone Who Knows You"],
+} as const;
 
 /** Builds one application form. */
 export function form(random: Random): DocumentModel {
@@ -195,9 +190,16 @@ export function form(random: Random): DocumentModel {
   if (layout === "plain") {
     return { blocks: [head, ...present.map(([, block]) => block), close], fieldStyle, layout };
   }
-  const titles = layout === "sections" ? SECTIONS[0] : SECTIONS[1];
+  const title = (at: number, place: number) =>
+    layout === "sections"
+      ? SECTIONS.sections[at]
+      : `Part ${place + 1} - ${SECTIONS.numbered[at] ?? ""}`;
   return {
-    blocks: [head, ...present.flatMap(([at, block]) => [lines(titles[at] ?? ""), block]), close],
+    blocks: [
+      head,
+      ...present.flatMap(([at, block], place) => [lines(title(at, place) ?? ""), block]),
+      close,
+    ],
     fieldStyle,
     layout,
   };

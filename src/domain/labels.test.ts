@@ -6,8 +6,14 @@ import { RedactBenchError } from "./errors.js";
 import { BUILTIN_LABEL_MAPS } from "./label-maps.js";
 import { chooseLabelMap, corpusTypes, readLabel } from "./labels.js";
 
-// The thirteen types of the us-medical profile (docs/reference/generator.md).
-const US_MEDICAL = [
+// The eighteen types of the generator's profiles (docs/reference/generator.md): the thirteen
+// of us-medical and the five that generic adds.
+const PROFILE_TYPES = [
+  "BANK_ACCOUNT",
+  "IP_ADDRESS",
+  "US_DRIVERS_LICENSE",
+  "US_PASSPORT",
+  "USERNAME",
   "ACCOUNT_NUMBER",
   "CITY",
   "CREDIT_CARD",
@@ -43,12 +49,33 @@ function builtinRun(name: string) {
 const commandRun = runOf([{ id: SPEC_DOCUMENT.id, spans: [] }]);
 
 describe("the built-in label maps", () => {
-  it.each([...BUILTIN_LABEL_MAPS])("%s names only types of the us-medical profile", (_, map) => {
+  it.each([...BUILTIN_LABEL_MAPS])("%s names only types of the generator's profiles", (_, map) => {
     // Act
     const named = new Set([...map.values()].flat());
 
     // Assert
-    expect([...named].filter((type) => !US_MEDICAL.includes(type))).toEqual([]);
+    expect([...named].filter((type) => !PROFILE_TYPES.includes(type))).toEqual([]);
+  });
+
+  it.each([
+    { name: "openredaction", label: "IPV6", types: ["IP_ADDRESS"] },
+    { name: "openredaction", label: "DRIVING_LICENSE_US", types: ["US_DRIVERS_LICENSE"] },
+    { name: "openredaction", label: "PASSPORT_US", types: ["US_PASSPORT"] },
+    { name: "openredaction", label: "IBAN", types: ["BANK_ACCOUNT"] },
+    { name: "openredaction", label: "XBOX_GAMERTAG", types: ["USERNAME"] },
+    { name: "openredaction", label: "UTILITY_BILL_ACCOUNT", types: ["ACCOUNT_NUMBER"] },
+    { name: "openredaction", label: "DRIVING_LICENSE_UK", types: [] },
+    { name: "presidio", label: "IP_ADDRESS", types: ["IP_ADDRESS"] },
+    { name: "presidio", label: "US_DRIVER_LICENSE", types: ["US_DRIVERS_LICENSE"] },
+    { name: "presidio", label: "US_PASSPORT", types: ["US_PASSPORT"] },
+    { name: "presidio", label: "US_BANK_NUMBER", types: ["BANK_ACCOUNT"] },
+    { name: "presidio", label: "UK_PASSPORT", types: [] },
+  ])("maps the $name label $label as the label page lists it", ({ name, label, types: meant }) => {
+    // Act
+    const map = BUILTIN_LABEL_MAPS.get(name);
+
+    // Assert
+    expect(map?.get(label)).toEqual(meant);
   });
 
   it("has a map for each built-in that gives labels, and for no other", () => {
@@ -103,7 +130,7 @@ describe("chooseLabelMap", () => {
     expect(chosen.source).toBe("none");
   });
 
-  it("leaves out a built-in entry whose types the corpus lacks, and keeps one that means none", () => {
+  it("leaves a built-in entry whose types the corpus lacks out of a hand-made corpus, and keeps one that means none", () => {
     // Act
     const { map } = chooseLabelMap(corpus, builtinRun("openredaction"));
 
@@ -111,6 +138,31 @@ describe("chooseLabelMap", () => {
     expect(map.get("NAME")).toEqual(["PERSON"]);
     expect(map.has("PHONE_US")).toBe(false);
     expect(map.has("HEALTH_PLAN_NUMBER")).toBe(false);
+    expect(map.get("CUSIP")).toEqual([]);
+  });
+
+  it("maps a built-in entry whose types the corpus lacks to no type on a generated corpus", () => {
+    // Arrange
+    const generated = corpusOf([SPEC_DOCUMENT], {
+      generator: {
+        version: "1.0.0",
+        generatorVersion: 2,
+        profile: "us-medical",
+        seed: "1",
+        docs: 1,
+        templates: ["intake"],
+        noise: {},
+      },
+    });
+
+    // Act
+    const { map } = chooseLabelMap(generated, builtinRun("openredaction"));
+
+    // Assert
+    expect(map.get("NAME")).toEqual(["PERSON"]);
+    expect(map.get("PHONE_US")).toEqual([]);
+    expect(map.get("HEALTH_PLAN_NUMBER")).toEqual([]);
+    expect(map.get("IPV4")).toEqual([]);
     expect(map.get("CUSIP")).toEqual([]);
   });
 
