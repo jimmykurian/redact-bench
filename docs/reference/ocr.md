@@ -4,7 +4,7 @@
 Tesseract, and writes a corpus of the clean documents and what was read. The
 [noise models](noise-models.md) imitate OCR in text; this is OCR.
 
-Proposed in
+Decided in
 [0027](../architecture/decisions/0027-the-ocr-pass-is-a-command-that-runs-tesseract.md),
 and not built yet.
 

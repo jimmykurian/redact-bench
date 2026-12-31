@@ -36,7 +36,7 @@ when the specification was split into these docs
 | [0024](0024-the-github-action-is-a-composite-action-released-with-the-package.md) | The GitHub Action is a composite action, released with the package, that posts its own comment | Accepted | 2026-12-12 |
 | [0025](0025-the-generic-profile-shares-the-type-names-and-adds-five.md) | The generic profile shares the type names and adds five, and a built-in label map keeps a label known on a generated corpus | Accepted | 2026-12-12 |
 | [0026](0026-five-more-noise-models-off-by-default.md) | Five more noise models, off by default; `columns` may cut an entity into several spans | Accepted | 2026-12-31 |
-| [0027](0027-the-ocr-pass-is-a-command-that-runs-tesseract.md) | The OCR pass is its own command, and it runs an installed Tesseract | Proposed | 2026-12-31 |
+| [0027](0027-the-ocr-pass-is-a-command-that-runs-tesseract.md) | The OCR pass is its own command, and it runs an installed Tesseract | Accepted | 2026-12-31 |
 
 ## When to write one
 

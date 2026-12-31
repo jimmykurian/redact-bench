@@ -1,6 +1,6 @@
 # 0027. The OCR pass is its own command, and it runs an installed Tesseract
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-31
 
 ## Context
