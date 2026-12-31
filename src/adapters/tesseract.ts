@@ -127,6 +127,8 @@ export function tesseractEngine(programs: TesseractPrograms = INSTALLED): OcrEng
           `--xsize=${width}`,
           `--ysize=${height}`,
           `--margin=${margin}`,
+          // A word with a character the font lacks is drawn without it, not left out.
+          "--strip_unrenderable_words=false",
         ],
         place,
       );

@@ -18,6 +18,8 @@ if (flag("font") === "No Such Font") {
   process.stderr.write(`Could not find font named '${flag("font")}'.\n`);
   process.exit(1);
 }
+// Without this the real one leaves out every word with a character the font lacks.
+if (flag("strip_unrenderable_words") !== "false") process.exit(4);
 const text = readFileSync(flag("text"), "utf8");
 if (mode === "crash") {
   process.stderr.write(text);

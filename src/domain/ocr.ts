@@ -5,7 +5,7 @@
 // value is found by position, however badly it was read.
 
 import type { CorpusDocument, Entity, Marker } from "./corpus.js";
-import type { Span } from "./spans.js";
+import { compareSpans, type Span } from "./spans.js";
 import { isSignificant } from "./text.js";
 
 /** Where a character is on a page, in pixels from the bottom left corner. */
@@ -54,18 +54,29 @@ export function parseBoxes(file: string): CharacterBox[] {
 
 const isSpace = (character: string | undefined) => character === undefined || /\s/u.test(character);
 
+interface Placed {
+  readonly box: CharacterBox;
+  /** The position in the text, in code points. */
+  readonly at: number;
+}
+
 /**
- * The position in the text of each box, in code points. A character without a box is passed
- * over: a font may not have it. A box the text does not have gets no position.
+ * Each character of the text that has a box, with its position. A character without one is
+ * passed over: a font may not have it. A box the text does not have is left out. A box of
+ * several characters is cut into one for each, side by side.
  */
-function positions(characters: readonly string[], boxes: readonly CharacterBox[]) {
+function place(characters: readonly string[], boxes: readonly CharacterBox[]): Placed[] {
   let next = 0;
-  return boxes.map(({ text }) => {
-    const wanted = [...text].filter((character) => !isSpace(character));
+  return boxes.flatMap((box) => {
+    const wanted = [...box.text].filter((character) => !isSpace(character));
+    const width = (box.right - box.left) / wanted.length;
     for (let at = next; at + wanted.length <= characters.length; at += 1) {
       if (wanted.every((character, index) => characters[at + index] === character)) {
         next = at + wanted.length;
-        return wanted.map((_, index) => at + index);
+        return wanted.map((text, index) => {
+          const left = box.left + index * width;
+          return { box: { ...box, text, left, right: left + width }, at: at + index };
+        });
       }
     }
     return [];
@@ -74,53 +85,55 @@ function positions(characters: readonly string[], boxes: readonly CharacterBox[]
 
 /** For each position of the text that was read, the position in the source it belongs to. */
 function origins(source: readonly string[], reading: PageReading): Map<number, number> {
-  const { drawn, read, reach } = reading;
+  const { reach } = reading;
   // Drawn characters by the bands of the page they reach into, so that each lookup is short.
   const height = Math.max(1, reach * 2);
-  const band = (page: number, y: number) => `${page} ${Math.floor(y / height)}`;
-  const bands = new Map<string, { box: CharacterBox; at: number }[]>();
-  const drawnAt = positions(source, drawn);
-  for (const [index, box] of drawn.entries()) {
-    const at = drawnAt[index]?.[0];
-    if (at === undefined) continue;
-    const last = Math.floor((box.top + reach) / height);
-    for (let row = Math.floor((box.bottom - reach) / height); row <= last; row += 1) {
-      const key = `${box.page} ${row}`;
+  const bands = new Map<string, Placed[]>();
+  for (const drawn of place(source, reading.drawn)) {
+    const last = Math.floor((drawn.box.top + reach) / height);
+    for (let row = Math.floor((drawn.box.bottom - reach) / height); row <= last; row += 1) {
+      const key = `${drawn.box.page} ${row}`;
       const list = bands.get(key);
-      if (list === undefined) bands.set(key, [{ box, at }]);
-      else list.push({ box, at });
+      if (list === undefined) bands.set(key, [drawn]);
+      else list.push(drawn);
     }
   }
 
-  const found = new Map<number, number>();
-  const readAt = positions([...reading.text], read);
-  for (const [index, box] of read.entries()) {
+  // The drawn characters within reach of each one that was read, the nearest first.
+  const near = place([...reading.text], reading.read).flatMap(({ box, at }) => {
     const x = (box.left + box.right) / 2;
     const y = (box.bottom + box.top) / 2;
-    let best: { at: number; other: number; gap: number; center: number } | undefined;
-    for (const { box: other, at } of bands.get(band(box.page, y)) ?? []) {
-      const gap = Math.hypot(
-        Math.max(other.left - x, 0, x - other.right),
-        Math.max(other.bottom - y, 0, y - other.top),
-      );
-      if (gap > reach) continue;
-      // An engine's boxes run into each other: the same character close by is the one it read.
-      const different = other.text === box.text ? 0 : 1;
-      const center = Math.hypot(
-        (other.left + other.right) / 2 - x,
-        (other.bottom + other.top) / 2 - y,
-      );
-      if (
-        best === undefined ||
-        (different - best.other || gap - best.gap || center - best.center || at - best.at) < 0
-      ) {
-        best = { at, other: different, gap, center };
-      }
-    }
-    if (best === undefined) continue;
-    for (const at of readAt[index] ?? []) found.set(at, best.at);
-  }
-  return found;
+    const found = (bands.get(`${box.page} ${Math.floor(y / height)}`) ?? [])
+      .map(({ box: other, at: from }) => ({
+        from,
+        text: other.text,
+        gap: Math.hypot(
+          Math.max(other.left - x, 0, x - other.right),
+          Math.max(other.bottom - y, 0, y - other.top),
+        ),
+        center: Math.hypot((other.left + other.right) / 2 - x, (other.bottom + other.top) / 2 - y),
+      }))
+      .filter(({ gap }) => gap <= reach)
+      .sort((a, b) => a.gap - b.gap || a.center - b.center || a.from - b.from);
+    const [nearest] = found;
+    return nearest === undefined ? [] : [{ at, text: box.text, nearest, found }];
+  });
+
+  // An engine's boxes run into each other, so two characters can lie on one that was drawn.
+  // When one of them is that character, the other belongs to its own like close by, if
+  // nothing else was read there as it was drawn.
+  const right = new Set(
+    near.flatMap(({ text, nearest }) => (nearest.text === text ? [nearest.from] : [])),
+  );
+  return new Map(
+    near.map(({ at, text, nearest, found }) => {
+      const own =
+        nearest.text !== text && right.has(nearest.from)
+          ? found.find((other) => other.text === text && !right.has(other.from))
+          : undefined;
+      return [at, (own ?? nearest).from];
+    }),
+  );
 }
 
 /**
@@ -170,7 +183,9 @@ export function readBack(clean: CorpusDocument, id: string, reading: PageReading
       unreadable += 1;
       continue;
     }
-    const value = entity.spans.flatMap(({ start, end }) => source.slice(start, end));
+    const value = [...entity.spans]
+      .sort(compareSpans)
+      .flatMap(({ start, end }) => source.slice(start, end));
     const same =
       value.filter((character) => !isSpace(character)).join("") ===
       places.map((at) => text[at]).join("");

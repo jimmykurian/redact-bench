@@ -35,17 +35,20 @@ time.
 
 1. It takes every document of the corpus that is not `noisy`. A noisy one is left out: its
    artifacts are imitations, and the page makes its own.
-2. `text2image` draws the text in 11-point type on a page sized to it. A line
-   of more than 120 characters wraps, and a long text takes several pages. It adds its own
-   speckle, blur and slight rotation, and writes where each character landed. It is given the
-   same settings every time, and draws the same page every time.
+2. `text2image` draws the text in 11-point type on a page sized to it. A line of more
+   than 120 characters wraps, and a long text takes several pages. A character the font does
+   not have is left out. It adds its own speckle, blur and slight rotation, and writes where
+   each character landed. It is given the same settings every time, and draws the same page
+   every time.
 3. `tesseract` reads the page as one column (`--psm 4`), on one thread, and writes the text
    and where it saw each character.
 4. Each character that was read belongs to the drawn character it lies on: the one whose box
-   its center is in, or else the nearest within half the height of a line. When the same
-   character was drawn that near, it is that one: the boxes of an engine run into each other,
-   and a comma would otherwise be taken for the end of the name before it. One with none that
-   near is text the page did not have, and belongs to no value.
+   its center is in, or else the nearest within half the height of a line. The boxes of
+   an engine run into each other, so two can lie on one drawn character. When one of them is
+   that character, the other goes to the same character as itself if that was drawn within
+   the same distance and not read: a comma would otherwise be taken for the end of the name
+   before it. One with nothing that near is text the page did not have, and belongs to no
+   value.
 
 Each document is written as it was, with `variant` `clean`, and again with `variant` `noisy`
 and the text Tesseract gave. A document with no `base` gets its own id as the `base`. The

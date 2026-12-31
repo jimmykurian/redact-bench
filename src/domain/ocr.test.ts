@@ -159,6 +159,58 @@ describe("readBack", () => {
     expect(misread).toBe(0);
   });
 
+  it("keeps a misread character out of the value beside it, though the value ends the same", () => {
+    // Arrange: the comma after the name is read as the letter before it.
+    const read = TEXT.replace("Doe,", "Doee");
+
+    // Act
+    const { document: noisy, misread } = readBack(CLEAN, "x.noisy", page(TEXT, read));
+
+    // Assert
+    expect(covered(noisy)[0]).toEqual(["Jane Doe"]);
+    expect(misread).toBe(0);
+  });
+
+  it.each([
+    { name: "drawn", group: true, split: false },
+    { name: "read", group: false, split: true },
+    { name: "drawn and read", group: true, split: true },
+  ])("parts a box of two characters, $name as one, where a value starts", ({ group, split }) => {
+    // Arrange: the label ends in the f of a box that also holds the I of the value.
+    const text = "Ref-fIvy";
+    const clean = document("intake-3", text, { entities: [entity(text, "e1", "PERSON", "Ivy")] });
+    const single = boxesOf(text);
+    const joined = [
+      ...single.slice(0, 4),
+      { ...(single[4] as CharacterBox), text: "fI", right: 59 },
+      ...single.slice(6),
+    ];
+
+    // Act
+    const { document: noisy, misread } = readBack(clean, "x.noisy", {
+      drawn: group ? joined : single,
+      read: split ? joined : single,
+      text,
+      reach: 12,
+    });
+
+    // Assert
+    expect(covered(noisy)).toEqual([["Ivy"]]);
+    expect(misread).toBe(0);
+  });
+
+  it("compares a value in the order of the text, whatever the order of its spans", () => {
+    // Arrange
+    const spans = [spanOf(TEXT, "Doe"), spanOf(TEXT, "Jane")];
+    const clean = { ...CLEAN, entities: [{ id: "e1", type: "PERSON", spans }] };
+
+    // Act
+    const { misread } = readBack(clean, "x.noisy", page(TEXT, TEXT));
+
+    // Assert
+    expect(misread).toBe(0);
+  });
+
   it("does not take a character from the same place on another page", () => {
     // Arrange
     const read = boxesOf(TEXT).map((box) => ({ ...box, page: 1 }));
