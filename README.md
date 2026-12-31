@@ -227,7 +227,7 @@ Checked in December 2026. Corrections are welcome as issues.
 
 | Tool | What it is | Bring your own redactor | OCR noise | CI gate |
 | --- | --- | --- | --- | --- |
-| redact-bench | A corpus, a contract and a gate | Yes: a process protocol in any language, or an in-process adapter | Yes: four noise models on paired documents | Yes: thresholds, a baseline ratchet, exit codes |
+| redact-bench | A corpus, a contract and a gate | Yes: a process protocol in any language, or an in-process adapter | Yes: nine noise models, four of them on by default, on paired documents | Yes: thresholds, a baseline ratchet, exit codes |
 | presidio-evaluator (presidio-research) | Python. Generates fake sentences from templates and evaluates Presidio, a NER model or one recognizer | From inside Python | No | No |
 | nvisycom/synthetic | TypeScript. Synthetic corpora with ground truth, scored per label | Runs go through the vendor's pipeline API | No | No |
 | kvmadden/pii-redaction-gate | A clinical-text redactor with its own frozen 132-document evaluation | It scores itself and Presidio | Out of scope | For itself |

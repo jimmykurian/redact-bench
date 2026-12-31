@@ -43,8 +43,9 @@ built-in or an adapter module is a worker thread, so that one that hangs can be 
 - **Significant character:** a letter or a digit. Only significant characters are
   counted.
 - **Variant:** `clean` or `noisy`. A base document is rendered once as each.
-- **Noise model:** one kind of OCR artifact: `label-split`, `linebreak`, `regroup`,
-  `confusable`.
+- **Noise model:** one kind of OCR artifact: `label-split`, `linebreak`, `regroup` and
+  `confusable`, on by default; `space-drop`, `space-insert`, `case`, `diacritics` and
+  `columns`, off by default.
 - **Mention:** `labeled` when the value sits next to a label that names it, `bare`
   otherwise.
 - **Outcome:** what happened to one entity: `redacted`, `partial` or `missed`.

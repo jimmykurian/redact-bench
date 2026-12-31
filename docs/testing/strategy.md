@@ -28,15 +28,16 @@ lints, the pack, the scoreboard check and the scrub.
   them; read the diff, because every changed line must be meant.
 - **Worked examples.** Every example in the reference is a test that asserts the page's
   numbers: the scoring example, the config and baseline examples, the `explain` example.
-- **Pinned digests.** Two small corpora of each profile (`--seed pin-a --docs 8` and
-  `--seed pin-b --docs 8 --no-noise`, each with `--profile`) have their digests pinned,
+- **Pinned digests.** Three small corpora of each profile (`--seed pin-a --docs 8`,
+  `--seed pin-b --docs 8 --no-noise`, and `--seed pin-c --docs 8` with every noise model
+  at 0.5, each with `--profile`) have their digests pinned,
   on Linux, macOS and Windows. A change that alters generator output bumps
   `GENERATOR_VERSION` and the pins in the same pull request, and its title says so,
   because the title becomes the changelog entry.
 - **The hand-checked generic corpus.** `tests/fixtures/corpus-generic-golden/` is six
   `generic` documents, one base of each template, clean and noisy, with all fifteen types
-  and all four noise models. Every span was checked by hand against the generator page,
-  and a test holds the generator to it byte for byte. When `GENERATOR_VERSION` is bumped,
+  and the four noise models that are on by default. Every span was checked by hand
+  against the generator page, and a test holds the generator to it byte for byte. When `GENERATOR_VERSION` is bumped,
   write it again with the command in the fixtures README and check it by hand again.
 - **The frozen corpus.** The digest of `us-medical-v1` is pinned in a test as well as in
   its manifest. While the generator is at the version that wrote it, another test checks

@@ -9,7 +9,6 @@ its probability, and every entity it touches records it in `noise`.
 The five models under [Models that are off by default](#models-that-are-off-by-default) are
 decided in
 [0026](../architecture/decisions/0026-five-more-noise-models-off-by-default.md).
-All but `columns` are built.
 
 ## Models that are on by default
 
@@ -97,7 +96,7 @@ extraction does:
    left and one on the right, the later one when two are as near.
 4. The columns are read row by row, in one of two forms for the whole document: the left
    line, three spaces and the right line, on one line; or the left line, then the right
-   line below it.
+   line below it. A line with none beside it stands alone.
 
 An entity that wraps from one line of its column to the next has a line of the other
 column in the middle of it. It then has one span for each piece, in the order of the value,
