@@ -5,18 +5,23 @@ import { describe, expect, it } from "vitest";
 import {
   breakLine,
   canBreak,
+  canChangeCase,
   canConfuse,
   canDropSpace,
   canInsertSpace,
   canRegroup,
+  changeCase,
   confuse,
   DEFAULT_NOISE,
   dropSpace,
+  hasDiacritic,
   insertSpace,
   NOISE_ORDER,
   regroup,
+  stripDiacritics,
 } from "./noise.js";
 import { randomFrom, seedHash } from "./prng.js";
+import { FAMILY_NAMES, GIVEN_NAMES_MR, GIVEN_NAMES_MS } from "./vocabulary.js";
 
 // Every value is from tests/fixtures/README.md.
 const SSN = "536-48-1297";
@@ -45,11 +50,15 @@ describe("the defaults", () => {
       confusable: 0.1,
       "space-drop": 0,
       "space-insert": 0,
+      case: 0,
+      diacritics: 0,
     });
     expect(NOISE_ORDER).toEqual([
       "label-split",
       "regroup",
       "confusable",
+      "diacritics",
+      "case",
       "space-insert",
       "space-drop",
       "linebreak",
@@ -201,6 +210,81 @@ describe("confusable", () => {
         },
       ),
       { numRuns: 600 },
+    );
+  });
+});
+
+describe("diacritics", () => {
+  it.each([
+    { value: "Zoë Núñez", bare: "Zoe Nunez" },
+    { value: "de la Cruz, María", bare: "de la Cruz, Maria" },
+    { value: "ØSTERGÅRD, Søren", bare: "OSTERGARD, Soren" },
+    { value: "Jane Doe", bare: "Jane Doe" },
+  ])("writes $value as $bare", ({ value, bare }) => {
+    // Assert
+    expect(stripDiacritics(value)).toBe(bare);
+    expect(hasDiacritic(value)).toBe(value !== bare);
+  });
+
+  it("leaves no name of the word lists with a letter outside ASCII, and keeps every length", () => {
+    // Assert
+    for (const name of [...GIVEN_NAMES_MS, ...GIVEN_NAMES_MR, ...FAMILY_NAMES]) {
+      expect(stripDiacritics(name)).toMatch(/^[ -~]+$/);
+      expect([...stripDiacritics(name)]).toHaveLength([...name].length);
+    }
+  });
+});
+
+describe("case", () => {
+  it.each([
+    { value: "Jane Doe", can: true },
+    { value: "jane.doe@harborlink.net", can: true },
+    { value: "Zoë", can: true },
+    { value: "XKP482913077", can: true },
+    { value: "S1234567", can: false },
+    { value: "lIZ", can: false },
+    { value: "rncl", can: false },
+    { value: SSN, can: false },
+    { value: "60614", can: false },
+  ])("applies to $value: $can", ({ value, can }) => {
+    // Assert
+    expect(canChangeCase(value)).toBe(can);
+  });
+
+  it("writes a name in upper case, in lower case, or with one letter in its other case", () => {
+    // Act
+    const seen = [...variants(changeCase, "Zoë D")];
+
+    // Assert
+    expect(seen.sort()).toEqual(["ZOË D", "ZOë D", "ZoË D", "Zoë d", "zoë D", "zoë d"].sort());
+  });
+
+  it("does not choose a form that leaves the value as it is", () => {
+    // Assert
+    expect([...variants(changeCase, "AB")].sort()).toEqual(["Ab", "aB", "ab"].sort());
+  });
+
+  it("leaves a ligature as it is, and keeps the length", () => {
+    // Assert
+    expect(variants(changeCase, "Gri\uFB01th").has("GRI\uFB01TH")).toBe(true);
+    for (const value of variants(changeCase, "Gri\uFB01th")) expect(value).toHaveLength(6);
+  });
+
+  it("always finds a letter to change after confusable, on a value it applies to", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom("Jane Doe", "Ivan", "Bill Li", "XKP482913077", "SB4 A"),
+        fc.string(),
+        (original, seed) => {
+          // Act
+          const confused = confuse(original, randomFrom(seedHash(seed)));
+
+          // Assert
+          expect(canChangeCase(original)).toBe(true);
+          expect(changeCase(confused, randomFrom(seedHash(`${seed}c`)))).not.toBe(confused);
+        },
+      ),
+      { numRuns: 400 },
     );
   });
 });
