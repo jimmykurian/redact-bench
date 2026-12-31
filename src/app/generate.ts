@@ -77,6 +77,9 @@ export function generateCorpusWith(options: GenerateOptions, ports: GeneratePort
   if (typeof seed !== "string" || seed === "") {
     throw usage("The seed must be a string that is not empty.");
   }
+  if (options.name !== undefined && (typeof options.name !== "string" || options.name === "")) {
+    throw usage("The name must be a string that is not empty; leave it out for the default.");
+  }
   if (typeof profile !== "string" || !isProfile(profile)) {
     const names = PROFILE_NAMES.map((name) => `"${name}"`);
     throw usage(

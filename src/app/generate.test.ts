@@ -190,6 +190,16 @@ describe("generateCorpusWith", () => {
       says: "The seed must be a string",
     },
     {
+      name: "an empty name",
+      options: { seed: "1", name: "" },
+      says: "The name must be a string that is not empty; leave it out for the default.",
+    },
+    {
+      name: "a name that is not a string",
+      options: { seed: "1", name: 1 as unknown as string },
+      says: "The name must be a string",
+    },
+    {
       name: "another profile",
       options: { seed: "1", profile: "uk-medical" },
       says: '"uk-medical" is not a profile. The profiles are "generic" and "us-medical".',
