@@ -46,7 +46,8 @@ first of these that the redactor allows:
    counts as kept.
 5. **Parts.** One best alignment is then followed from the start: pair the next two words
    when they are equal; otherwise skip a word of the text if a best alignment is still
-   possible, and a word of the output if not. Between two pairs, a shorter word of the output
+   possible, and a word of the output if not. In each gap (before the first pair, between two
+   pairs, and after the last), a shorter word of the output
    that begins or ends a removed word there, compared as in rule 2, keeps those characters. One
    character is enough.
 6. **Spans.** Each unbroken run of removed words is one span, from the first removed character

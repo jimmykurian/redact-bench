@@ -51,11 +51,13 @@ a piece of a removed word still in the output counts as kept.
   adapter avoids that by turning them into a sentinel. Invented values lost about 18%, mostly
   phone numbers that share a group of digits, and nothing in the output can avoid that.
   A redactor that can be told to use a fixed placeholder should be.
-- Numbers from the diff are a floor, not comparable to the point with those of a redactor that
+- Numbers from the diff are estimates, usually low and now and then high, as those 28 were. They
+  are not a guaranteed minimum, and not comparable to the point with those of a redactor that
   returns spans. The scoreboard's redactors do not use it.
 - #64 asks that random redactions are recovered exactly. That holds for the letters and
-  numbers when no word of a replacement is in the text and no removed value could be
-  confused with a kept one. The property test says so, and a second one checks that no
+  numbers when the output is alignable, no word of a replacement equals, begins or ends a
+  word of the text, and no removed value could be confused with a kept one. Outputs that are
+  `unalignable` have tests of their own. The property test says so, and a second one checks that no
   word is counted as removed when some best alignment keeps it.
 - `redactors.md`, `protocol.md`, `reports.md`, `doctor.md`, the adapter guide, the TypeScript
   type and the schemas for the run, the doctor report and the protocol result change when it
