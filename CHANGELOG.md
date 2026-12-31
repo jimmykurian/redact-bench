@@ -5,6 +5,22 @@ on `main`: a pull request is squash merged, so its title is the line that appear
 A change that alters what the generator writes says so in its title, with the new
 generator version.
 
+## [0.4.0](https://github.com/jimmykurian/redact-bench/compare/v0.3.0...v0.4.0) (2026-12-31)
+
+
+### Features
+
+* **cli:** add the ocr command, which draws a corpus as pages and reads them back with Tesseract ([#109](https://github.com/jimmykurian/redact-bench/issues/109)) ([db878de](https://github.com/jimmykurian/redact-bench/commit/db878de89c333b21e1d0c7dafecf67d81cb42179))
+* **corpus:** add the case and diacritics noise models, off by default ([#106](https://github.com/jimmykurian/redact-bench/issues/106)) ([c4edfe6](https://github.com/jimmykurian/redact-bench/commit/c4edfe6e02cde5e92d2ee75cbe99b640fb007d23))
+* **corpus:** add the columns noise model, off by default ([#107](https://github.com/jimmykurian/redact-bench/issues/107)) ([1ed6a93](https://github.com/jimmykurian/redact-bench/commit/1ed6a932f30aed07f935efdc53a360ff33cbf640))
+* **corpus:** add the space-drop and space-insert noise models, off by default ([#105](https://github.com/jimmykurian/redact-bench/issues/105)) ([8eaed07](https://github.com/jimmykurian/redact-bench/commit/8eaed0729c1df66d3b4c4ae64b97b41d16c02260))
+
+
+### Documentation
+
+* decide five more noise models, off by default (record 0026) ([#103](https://github.com/jimmykurian/redact-bench/issues/103)) ([6c094c9](https://github.com/jimmykurian/redact-bench/commit/6c094c99727efd8e522409e1575a7f0c82d21d5d))
+* decide the OCR pass, a command that runs an installed Tesseract (record 0027) ([#108](https://github.com/jimmykurian/redact-bench/issues/108)) ([aaab99a](https://github.com/jimmykurian/redact-bench/commit/aaab99a5ae41e45c97d4c454242557837da51777))
+
 ## [0.3.0](https://github.com/jimmykurian/redact-bench/compare/v0.2.0...v0.3.0) (2026-12-31)
 
 
