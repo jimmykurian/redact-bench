@@ -121,19 +121,24 @@ function origins(source: readonly string[], reading: PageReading): Map<number, n
 
   // An engine's boxes run into each other, so two characters can lie on one that was drawn.
   // When one of them is that character, the other belongs to its own like close by, if
-  // nothing else was read there as it was drawn.
+  // nothing else was read there as it was drawn. Settling one can settle the next.
+  const origin = new Map(near.map(({ at, nearest }) => [at, nearest.from]));
   const right = new Set(
     near.flatMap(({ text, nearest }) => (nearest.text === text ? [nearest.from] : [])),
   );
-  return new Map(
-    near.map(({ at, text, nearest, found }) => {
-      const own =
-        nearest.text !== text && right.has(nearest.from)
-          ? found.find((other) => other.text === text && !right.has(other.from))
-          : undefined;
-      return [at, (own ?? nearest).from];
-    }),
-  );
+  let open = near.filter(({ text, nearest }) => nearest.text !== text);
+  for (let before = -1; before !== open.length; ) {
+    before = open.length;
+    open = open.filter(({ at, text, nearest, found }) => {
+      if (!right.has(nearest.from)) return true;
+      const own = found.find((other) => other.text === text && !right.has(other.from));
+      if (own === undefined) return true;
+      origin.set(at, own.from);
+      right.add(own.from);
+      return false;
+    });
+  }
+  return origin;
 }
 
 /**

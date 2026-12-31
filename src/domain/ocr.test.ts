@@ -159,6 +159,30 @@ describe("readBack", () => {
     expect(misread).toBe(0);
   });
 
+  it("settles boxes that run into each other one after another", () => {
+    // Arrange: the e lies on the o before it, and the comma on the e.
+    const at = TEXT.indexOf("e,");
+    const read = boxesOf(TEXT.replaceAll("\n", " "));
+    const drawn = boxesOf(TEXT.replaceAll("\n", " "));
+    const shifted = read.map((box) =>
+      box.left === at * 10 || box.left === (at + 1) * 10
+        ? { ...box, left: box.left - 8, right: box.right - 8 }
+        : box,
+    );
+
+    // Act
+    const { document: noisy, misread } = readBack(CLEAN, "x.noisy", {
+      drawn,
+      read: shifted,
+      text: TEXT,
+      reach: 12,
+    });
+
+    // Assert
+    expect(covered(noisy)[0]).toEqual(["Jane Doe"]);
+    expect(misread).toBe(0);
+  });
+
   it("keeps a misread character out of the value beside it, though the value ends the same", () => {
     // Arrange: the comma after the name is read as the letter before it.
     const read = TEXT.replace("Doe,", "Doee");
