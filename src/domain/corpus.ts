@@ -27,6 +27,7 @@ export type DefaultNoiseModel = (typeof DEFAULT_NOISE_MODELS)[number];
 /** The noise models, sorted by name. */
 export const NOISE_MODELS = [
   "case",
+  "columns",
   "confusable",
   "diacritics",
   "label-split",

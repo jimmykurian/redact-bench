@@ -12,7 +12,7 @@ the exit codes are fixed here, and changing one is a change to its page first.
 | [Process protocol](protocol.md) | The JSON Lines messages a redactor in any language speaks |
 | [Redactors](redactors.md) | The in-process interface, the three result modes, the error kinds, and the built-ins |
 | [Generator](generator.md) | The profiles, the templates, the value rules, determinism, and the frozen corpus |
-| [Noise models](noise-models.md) | `label-split`, `linebreak`, `regroup` and `confusable`, on by default; `space-drop`, `space-insert`, `case`, `diacritics` and `columns`, off by default, of which `columns` is decided, not built yet |
+| [Noise models](noise-models.md) | `label-split`, `linebreak`, `regroup` and `confusable`, on by default; `space-drop`, `space-insert`, `case`, `diacritics` and `columns`, off by default |
 | [Runs and reports](reports.md) | `run.json`, `predictions.jsonl`, `report.json`, markdown and text, `compare`, `explain` |
 | [Label maps and label agreement](labels.md) | Label maps, the label-agreement metric and the report fields it adds |
 | [Gate and baseline](gate.md) | The config file, every check of the gate, and the baseline ratchet |

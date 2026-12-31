@@ -52,6 +52,7 @@ describe("the defaults", () => {
       "space-insert": 0,
       case: 0,
       diacritics: 0,
+      columns: 0,
     });
     expect(NOISE_ORDER).toEqual([
       "label-split",
@@ -62,6 +63,7 @@ describe("the defaults", () => {
       "space-insert",
       "space-drop",
       "linebreak",
+      "columns",
     ]);
   });
 });

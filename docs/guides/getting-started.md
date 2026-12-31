@@ -91,4 +91,7 @@ until you name them. This adds dropped and inserted spaces to the default noise:
 npx redact-bench generate --seed any-string --noise space-drop=0.1,space-insert=0.1 --out spaced
 ```
 
+`columns=0.2` sets a fifth of the noisy documents in two columns and reads them straight
+across, as a bad PDF extraction does.
+
 Next: [gate in CI](gate-in-ci.md).

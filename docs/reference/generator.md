@@ -160,10 +160,9 @@ most 255, such as `10.4.2.118`, shaped like an IPv4 address on purpose), and `am
 - `GENERATOR_VERSION` is an integer in the manifest. Any change to generator output bumps
   it. Adding a profile changes no other profile's output and does not bump it, and neither
   does adding a noise model that is off by default. Tests pin
-  the digest of two small corpora per profile (`--seed pin-a --docs 8` and
-  `--seed pin-b --docs 8 --no-noise`, each with `--profile`), and they run on Linux,
-  macOS and Windows. A third per profile, `--seed pin-c --docs 8` with every noise model at
-  0.5, comes with the models that are off by default.
+  the digest of three small corpora per profile (`--seed pin-a --docs 8`,
+  `--seed pin-b --docs 8 --no-noise`, and `--seed pin-c --docs 8` with every noise model at
+  0.5, each with `--profile`), and they run on Linux, macOS and Windows.
 - The generator writes only characters whose Unicode properties are the same in every
   supported Node version.
 
