@@ -787,6 +787,63 @@ describe("the built CLI, generating", () => {
   });
 });
 
+describe("the built CLI, reading pages", () => {
+  const cli = join(root, "dist", "cli", "main.js");
+  const dir = mkdtempSync(join(tmpdir(), "redact-bench-e2e-ocr-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  /** Runs `ocr` with nothing on the PATH but what is in `bin`. */
+  function ocr(bin: string, out: string) {
+    const rest = Object.entries(process.env).filter(([name]) => !/^path$/i.test(name));
+    const result = spawnSync(
+      process.execPath,
+      [cli, "ocr", "--corpus", join(fixtures, "corpus-generic-golden"), "--out", out],
+      { cwd: dir, encoding: "utf8", env: { ...Object.fromEntries(rest), PATH: bin } },
+    );
+    return { status: result.status, stdout: result.stdout, stderr: result.stderr };
+  }
+
+  // Windows starts only an .exe by its bare name, and the stand-ins are scripts.
+  it.skipIf(windows)(
+    "finds the two programs on the PATH, and writes a corpus that validates",
+    () => {
+      // Arrange
+      const bin = join(dir, "bin");
+      const out = join(dir, "read");
+      mkdirSync(bin);
+      for (const name of ["tesseract", "text2image"]) {
+        const script = join(fixtures, "ocr", `${name}.mjs`);
+        writeFileSync(join(bin, name), `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`, {
+          mode: 0o755,
+        });
+      }
+
+      // Act
+      const result = ocr(bin, out);
+      const checked = node(cli, ["validate", "--corpus", out], root);
+
+      // Assert
+      expect(result.stderr).toBe("");
+      expect(result.status).toBe(0);
+      const written = readJson(join(out, "manifest.json"));
+      expect(result.stdout).toContain("engine: tesseract 5.5.2\n");
+      expect(result.stdout).toContain(`digest: ${String(written.digest)}\n`);
+      expect(checked.status).toBe(0);
+      expect(readdirSync(dir).sort()).toEqual(["bin", "read"]);
+    },
+  );
+
+  it("exits 2 and names the program when Tesseract is not installed", () => {
+    // Act
+    const result = ocr(join(dir, "nothing-here"), join(dir, "none"));
+
+    // Assert
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("ocr needs the program tesseract, which is not on the PATH");
+  });
+});
+
 describe("the packed tarball", () => {
   const project = mkdtempSync(join(tmpdir(), "redact-bench-e2e-"));
   afterAll(() => rmSync(project, { recursive: true, force: true }));

@@ -70,7 +70,9 @@ adapters workflow.
 
 The alignment is tested on boxes Tesseract recorded once, and the `ocr` command with two small
 programs that stand in for `text2image` and `tesseract` (`tests/fixtures/ocr/`). The adapters
-workflow runs the real ones, which `REDACT_BENCH_OCR_FONT` turns on. No digest of an OCR corpus
+workflow runs the real ones, which `REDACT_BENCH_OCR_FONT` turns on. An end-to-end test puts the
+stand-ins on the `PATH` of the built CLI, except on Windows, which cannot start a script by its
+bare name; there only the error for a missing program is tested end to end. No digest of an OCR corpus
 is pinned: another build of Tesseract may read a page differently.
 
 ## Privacy
