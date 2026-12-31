@@ -57,6 +57,34 @@
         }
       }
     },
+    "ocr": {
+      "type": "object",
+      "description": "What the ocr command read the corpus with, and how its entities came through.",
+      "required": ["engine", "version", "font", "dpi", "misread", "unreadable"],
+      "properties": {
+        "engine": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "font": {
+          "type": "string"
+        },
+        "dpi": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "misread": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unreadable": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
     "counts": {
       "type": "object",
       "required": ["documents", "entities", "decoys", "byType"],

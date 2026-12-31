@@ -5,6 +5,7 @@ import { readPackageInfo } from "../adapters/package-info.js";
 import { processLink } from "../adapters/process-link.js";
 import { corpusPorts } from "../adapters/storage.js";
 import { systemSurroundings } from "../adapters/surroundings.js";
+import { tesseractEngine } from "../adapters/tesseract.js";
 import { workerLink } from "../adapters/worker-link.js";
 import { runCli } from "./run.js";
 
@@ -18,5 +19,6 @@ process.exitCode = await runCli(
     packageInfo: readPackageInfo,
     ports: { ...corpusPorts, surroundings: systemSurroundings },
     links: { inProcess: workerLink, command: processLink },
+    ocr: tesseractEngine,
   },
 );

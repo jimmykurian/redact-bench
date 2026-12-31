@@ -65,10 +65,17 @@ A corpus is a directory:
 }
 ```
 
+A corpus from the [OCR pass](ocr.md) also has `ocr`, between `generator` and `counts`:
+
+```json
+"ocr": { "engine": "tesseract", "version": "5.5.2", "font": "DejaVu Sans Mono", "dpi": 150,
+  "misread": 23, "unreadable": 0 }
+```
+
 `format`, `name` and `offsets` are required. `digest` is the SHA-256 of the bytes of
 `documents.jsonl`; `counts` has one `byType` entry per type (the numbers above are made
 up). The generator always writes both. A hand-made corpus may leave out `synthetic`,
-`generator`, `counts` and `digest`: when `counts` or `digest` is present it must match,
+`generator`, `ocr`, `counts` and `digest`: when `counts` or `digest` is present it must match,
 and when absent the loader computes it.
 
 A document (shown wrapped; it is one line in the file). The text is:
@@ -114,7 +121,7 @@ Everything else is optional. `base` and `variant` turn on the paired analysis, `
 breakdown by noise model, `mention` the breakdown by mention. `spans` is an array because
 an entity can be discontinuous. The generator writes one span per entity, decoy and neutral
 span, except where the [`columns`](noise-models.md#models-that-are-off-by-default) noise
-model cuts one in pieces. Keys are
+model or the [OCR pass](ocr.md) cuts one in pieces. Keys are
 written in the order shown.
 
 When `base` and `variant` are present, the same entity `id` in the clean and the noisy

@@ -3,11 +3,14 @@
 // The character noise models (docs/reference/noise-models.md), as functions from a value to the value
 // OCR might have read, and the rules that say which entities each one can change.
 
-import { NOISE_MODELS, type NoiseModel } from "../domain/corpus.js";
+import type { NoiseModel } from "../domain/corpus.js";
 import type { Random } from "./prng.js";
 
+/** The noise models of the generator: every one but `ocr`, which only a real OCR pass records. */
+export type GeneratedNoise = Exclude<NoiseModel, "ocr">;
+
 /** The probability of each noise model. */
-export type NoiseLevels = Readonly<Record<NoiseModel, number>>;
+export type NoiseLevels = Readonly<Record<GeneratedNoise, number>>;
 
 /** The defaults of docs/reference/noise-models.md. A model at 0 is off until it is asked for. */
 export const DEFAULT_NOISE: NoiseLevels = {
@@ -36,7 +39,7 @@ export const NO_NOISE: NoiseLevels = {
 };
 
 /** The order the models are applied in, which is the order an entity records them in. */
-export const NOISE_ORDER: readonly NoiseModel[] = [
+export const NOISE_ORDER: readonly GeneratedNoise[] = [
   "label-split",
   "regroup",
   "confusable",
@@ -48,9 +51,9 @@ export const NOISE_ORDER: readonly NoiseModel[] = [
   "columns",
 ];
 
-/** Whether a name is a noise model. */
-export function isNoiseModel(name: string): name is NoiseModel {
-  return (NOISE_MODELS as readonly string[]).includes(name);
+/** Whether a name is a noise model of the generator. */
+export function isNoiseModel(name: string): name is GeneratedNoise {
+  return (NOISE_ORDER as readonly string[]).includes(name);
 }
 
 const REGROUPED = new Set([

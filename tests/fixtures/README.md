@@ -48,6 +48,7 @@ is needed.
 | `baseline/` | The baseline of docs/reference/gate.md, with a digest filled in |
 | `doctor/` | What `doctor --format json` prints for the double that lies about its offsets. Its latency line is from one run; the test ignores it |
 | `protocol/` | One file per message of the process protocol, from the example in docs/reference/protocol.md, and a `result` in each of the three modes |
+| `ocr/` | `form-000002.*`: what `text2image` and Tesseract 5.5.2 wrote for that document of `corpus-generic-golden`, in Courier New at 150 dpi. The `.mjs` files stand in for the two programs |
 | `redactors/` | Redactor doubles, each broken in one way (see below) |
 
 `task lint:schemas` validates everything here against `schemas/`, except `invalid/`.

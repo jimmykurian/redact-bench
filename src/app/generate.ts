@@ -11,8 +11,13 @@ import {
   templatesOf,
 } from "../corpus/generate.js";
 import { GENERATOR_VERSION } from "../corpus/generator-version.js";
-import { DEFAULT_NOISE, isNoiseModel, type NoiseLevels } from "../corpus/noise.js";
-import { CORPUS_FORMAT, type Corpus, countCorpus, type NoiseModel } from "../domain/corpus.js";
+import {
+  DEFAULT_NOISE,
+  type GeneratedNoise,
+  isNoiseModel,
+  type NoiseLevels,
+} from "../corpus/noise.js";
+import { CORPUS_FORMAT, type Corpus, countCorpus } from "../domain/corpus.js";
 import { serializeDocuments, serializeManifest } from "../domain/corpus-serialize.js";
 import { RedactBenchError } from "../domain/errors.js";
 import type { Digest, Storage } from "./ports.js";
@@ -29,7 +34,7 @@ export interface GenerateOptions {
    * The probability of a noise model, from 0 to 1, for each one that should differ from
    * its default; or `false` to write clean documents only.
    */
-  readonly noise?: Partial<Record<NoiseModel, number>> | false;
+  readonly noise?: Partial<Record<GeneratedNoise, number>> | false;
   /** The name of the corpus: the profile, a hyphen and the seed when absent. */
   readonly name?: string;
 }
@@ -51,7 +56,7 @@ function usage(message: string): RedactBenchError {
 
 function noiseLevels(noise: GenerateOptions["noise"]): NoiseLevels | null {
   if (noise === false) return null;
-  const levels: Record<NoiseModel, number> = { ...DEFAULT_NOISE };
+  const levels: Record<GeneratedNoise, number> = { ...DEFAULT_NOISE };
   for (const [name, probability] of Object.entries(noise ?? {})) {
     if (!isNoiseModel(name)) {
       throw usage(
@@ -71,6 +76,9 @@ export function generateCorpusWith(options: GenerateOptions, ports: GeneratePort
   const { seed, profile = PROFILE, docs = DEFAULT_DOCS } = options;
   if (typeof seed !== "string" || seed === "") {
     throw usage("The seed must be a string that is not empty.");
+  }
+  if (options.name !== undefined && (typeof options.name !== "string" || options.name === "")) {
+    throw usage("The name must be a string that is not empty; leave it out for the default.");
   }
   if (typeof profile !== "string" || !isProfile(profile)) {
     const names = PROFILE_NAMES.map((name) => `"${name}"`);

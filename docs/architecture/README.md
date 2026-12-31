@@ -45,7 +45,7 @@ built-in or an adapter module is a worker thread, so that one that hangs can be 
 - **Variant:** `clean` or `noisy`. A base document is rendered once as each.
 - **Noise model:** one kind of OCR artifact: `label-split`, `linebreak`, `regroup` and
   `confusable`, on by default; `space-drop`, `space-insert`, `case`, `diacritics` and
-  `columns`, off by default.
+  `columns`, off by default. The OCR pass records one of its own, `ocr`.
 - **Mention:** `labeled` when the value sits next to a label that names it, `bare`
   otherwise.
 - **Outcome:** what happened to one entity: `redacted`, `partial` or `missed`.

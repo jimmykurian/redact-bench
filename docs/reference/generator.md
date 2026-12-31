@@ -16,7 +16,7 @@ that make the same seed give the same bytes. The noise models have
 
 Any other value exits 2 with `"<value>" is not a profile. The profiles are "generic" and
 "us-medical".` The manifest records the profile, and a corpus without `--name` is named
-after it and the seed, as in `generic-7`.
+after it and the seed, as in `generic-7`. An empty `--name` exits 2.
 
 `generic` is decided in
 [0025](../architecture/decisions/0025-the-generic-profile-shares-the-type-names-and-adds-five.md).

@@ -24,7 +24,7 @@ export const DEFAULT_NOISE_MODELS = ["confusable", "label-split", "linebreak", "
 /** One of {@link DEFAULT_NOISE_MODELS}. */
 export type DefaultNoiseModel = (typeof DEFAULT_NOISE_MODELS)[number];
 
-/** The noise models, sorted by name. */
+/** The names an entity can record in `noise`, sorted: the noise models, and `ocr` for the OCR pass. */
 export const NOISE_MODELS = [
   "case",
   "columns",
@@ -32,6 +32,7 @@ export const NOISE_MODELS = [
   "diacritics",
   "label-split",
   "linebreak",
+  "ocr",
   "regroup",
   "space-drop",
   "space-insert",
@@ -93,6 +94,18 @@ export interface GeneratorInfo {
   readonly noise: Readonly<Record<string, number>>;
 }
 
+/** What the OCR pass read a corpus with, and how it came through (docs/reference/ocr.md). */
+export interface OcrInfo {
+  readonly engine: string;
+  readonly version: string;
+  readonly font: string;
+  readonly dpi: number;
+  /** Entities that were not read as they were written. */
+  readonly misread: number;
+  /** Entities of which nothing was read, which are in no noisy document. */
+  readonly unreadable: number;
+}
+
 /** `manifest.json` as it is on disk. */
 export interface Manifest {
   readonly format: number;
@@ -101,6 +114,7 @@ export interface Manifest {
   /** The unit of every span in `documents.jsonl`. */
   readonly offsets: OffsetUnit;
   readonly generator?: GeneratorInfo;
+  readonly ocr?: OcrInfo;
   readonly counts?: CorpusCounts;
   readonly digest?: string;
 }
@@ -113,6 +127,7 @@ export interface Corpus {
   /** Always `codepoint` in memory, whatever the files declared. */
   readonly offsets: OffsetUnit;
   readonly generator?: GeneratorInfo;
+  readonly ocr?: OcrInfo;
   readonly counts: CorpusCounts;
   /** `sha256:` and 64 hex digits: the SHA-256 of the bytes of `documents.jsonl`. */
   readonly digest: string;

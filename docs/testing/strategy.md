@@ -66,6 +66,13 @@ a test instead of publishing a bad number for someone else's library. `presidio`
 against a local stub on every run, and against the real analyzer image in the on-demand
 adapters workflow.
 
+## The OCR pass
+
+The alignment is tested on boxes Tesseract recorded once, and the `ocr` command with two small
+programs that stand in for `text2image` and `tesseract` (`tests/fixtures/ocr/`). The adapters
+workflow runs the real ones, which `REDACT_BENCH_OCR_FONT` turns on. No digest of an OCR corpus
+is pinned: another build of Tesseract may read a page differently.
+
 ## Privacy
 
 One integration test generates a corpus, runs every scoring command in every format,

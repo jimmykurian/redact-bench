@@ -64,6 +64,7 @@ The commands:
 | Command | What it does |
 | --- | --- |
 | `generate` | Writes a corpus from a seed: medical documents, or with `--profile generic` letters, application forms and support tickets. The same seed gives the same bytes on every machine |
+| `ocr` | Draws a corpus as pages and reads them back with an installed Tesseract, as a corpus of its own |
 | `validate` | Checks a corpus, including one you labeled yourself |
 | `run` | Runs a redactor over a corpus and records what it would remove |
 | `score` | Scores a run, prints the report and applies the gate |
@@ -209,8 +210,9 @@ exact definitions and a worked example, and
 
 ## Limits
 
-- The noise models imitate OCR artifacts in text. Nothing is rendered to an image and read
-  back.
+- The noise models imitate OCR artifacts in text, and so does the frozen corpus. To see what
+  real OCR does, [`ocr`](docs/reference/ocr.md) draws the documents and reads them back with
+  a Tesseract you install; its result can differ from one machine to another.
 - The corpus is synthetic US paperwork: medical documents, and with `--profile generic`
   everyday letters, forms and support tickets. It says little about other kinds of
   document, other countries or other languages. To measure those, label your own documents

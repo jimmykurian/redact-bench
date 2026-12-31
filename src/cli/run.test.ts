@@ -33,13 +33,19 @@ const ports = {
   surroundings: { now: unused, startedAt: unused, environment: unused },
 };
 const links = { inProcess: unused, command: unused };
-const info = { packageInfo: () => ({ name: "redact-bench", version: "9.9.9" }), ports, links };
+const info = {
+  packageInfo: () => ({ name: "redact-bench", version: "9.9.9" }),
+  ports,
+  links,
+  ocr: unused,
+};
 
 describe("runCli", () => {
-  it("lists the ten commands of docs/reference/cli.md in order", () => {
+  it("lists the eleven commands of docs/reference/cli.md in order", () => {
     // Assert
     expect(COMMANDS).toEqual([
       "generate",
+      "ocr",
       "validate",
       "run",
       "score",
@@ -93,6 +99,7 @@ describe("runCli", () => {
     const broken = {
       ports,
       links,
+      ocr: unused,
       packageInfo: () => {
         throw new Error("The package.json beside redact-bench has no name or version.");
       },

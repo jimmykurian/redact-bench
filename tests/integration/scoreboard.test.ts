@@ -235,7 +235,7 @@ describe("the README", () => {
   it("states the limits and holds the comparison table", () => {
     // Assert
     expect(readme).toContain("## Limits\n");
-    expect(readme).toContain("Nothing is rendered to an image and read\n  back.");
+    expect(readme).toContain("imitate OCR artifacts in text, and so does the frozen corpus.");
     expect(readme).toContain("It is not a certification");
     expect(readme).toContain("## How it compares\n");
     expect(readme).toContain("| presidio-evaluator (presidio-research) |");

@@ -43,8 +43,9 @@ The closest tools, checked in December 2026:
 
 ## What it cannot tell you
 
-- The noise models imitate OCR artifacts in text. Nothing is rendered to an image and
-  read back.
+- The noise models imitate OCR artifacts in text, and so does the frozen corpus. To see what
+  real OCR does, [`ocr`](../reference/ocr.md) draws the documents and reads them back with
+  a Tesseract you install; its result can differ from one machine to another.
 - The corpus is synthetic US paperwork: medical documents, and with `--profile generic`
   everyday letters, forms and support tickets. It says little about other kinds of
   document, other countries or other languages.

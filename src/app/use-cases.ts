@@ -3,6 +3,7 @@
 /** The use cases this layer holds, one per command that does work (docs/reference/cli.md). */
 export const USE_CASES = [
   "generate",
+  "ocr",
   "validate",
   "run",
   "score",
