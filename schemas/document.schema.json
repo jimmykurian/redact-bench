@@ -55,7 +55,9 @@
             "type": "array",
             "items": {
               "enum": [
+                "case",
                 "confusable",
+                "diacritics",
                 "label-split",
                 "linebreak",
                 "regroup",

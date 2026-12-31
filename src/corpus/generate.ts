@@ -16,16 +16,20 @@ import {
 import {
   breakLine,
   canBreak,
+  canChangeCase,
   canConfuse,
   canDropSpace,
   canInsertSpace,
   canRegroup,
+  changeCase,
   confuse,
   dropSpace,
+  hasDiacritic,
   insertSpace,
   NOISE_ORDER,
   type NoiseLevels,
   regroup,
+  stripDiacritics,
 } from "./noise.js";
 import { type Random, type StreamName, streamFor } from "./prng.js";
 import { card } from "./templates/card.js";
@@ -163,6 +167,16 @@ export function renderNoisy(
   const models = [
     { name: "regroup", can: canRegroup, change: regroup },
     { name: "confusable", can: canConfuse, change: confuse },
+    {
+      name: "diacritics",
+      can: (_type: string, value: string) => hasDiacritic(value),
+      change: stripDiacritics,
+    },
+    {
+      name: "case",
+      can: (_type: string, value: string) => canChangeCase(value),
+      change: changeCase,
+    },
     { name: "space-insert", can: canInsertSpace, change: insertSpace },
     { name: "space-drop", can: canDropSpace, change: dropSpace },
     {

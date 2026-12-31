@@ -25,7 +25,16 @@ export const DEFAULT_NOISE_MODELS = ["confusable", "label-split", "linebreak", "
 export type DefaultNoiseModel = (typeof DEFAULT_NOISE_MODELS)[number];
 
 /** The noise models, sorted by name. */
-export const NOISE_MODELS = [...DEFAULT_NOISE_MODELS, "space-drop", "space-insert"] as const;
+export const NOISE_MODELS = [
+  "case",
+  "confusable",
+  "diacritics",
+  "label-split",
+  "linebreak",
+  "regroup",
+  "space-drop",
+  "space-insert",
+] as const;
 /** One of {@link NOISE_MODELS}. */
 export type NoiseModel = (typeof NOISE_MODELS)[number];
 

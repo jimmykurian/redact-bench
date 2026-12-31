@@ -286,7 +286,13 @@
         "none": {
           "$ref": "#/$defs/noiseRow"
         },
+        "case": {
+          "$ref": "#/$defs/noiseRow"
+        },
         "confusable": {
+          "$ref": "#/$defs/noiseRow"
+        },
+        "diacritics": {
           "$ref": "#/$defs/noiseRow"
         },
         "label-split": {
@@ -450,7 +456,9 @@
             "type": "array",
             "items": {
               "enum": [
+                "case",
                 "confusable",
+                "diacritics",
                 "label-split",
                 "linebreak",
                 "regroup",

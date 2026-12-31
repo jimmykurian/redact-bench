@@ -20,14 +20,17 @@ import {
 } from "./generate.js";
 import {
   canBreak,
+  canChangeCase,
   canConfuse,
   canDropSpace,
   canInsertSpace,
   canRegroup,
   DEFAULT_NOISE,
+  hasDiacritic,
   NO_NOISE,
   NOISE_ORDER,
   type NoiseLevels,
+  stripDiacritics,
 } from "./noise.js";
 import { streamFor } from "./prng.js";
 import { COPAYS, card } from "./templates/card.js";
@@ -45,6 +48,8 @@ const ALL: NoiseLevels = {
   confusable: 1,
   "space-drop": 1,
   "space-insert": 1,
+  case: 1,
+  diacritics: 1,
 };
 
 let dev: CorpusDocument[];
@@ -58,6 +63,8 @@ function under(document: CorpusDocument, entity: Entity): string {
 }
 
 const significant = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, "");
+/** A value without what `case` and `diacritics` change. */
+const folded = (text: string) => stripDiacritics(text).toLowerCase();
 const clean = (documents: readonly CorpusDocument[]) =>
   documents.filter((document) => document.variant === "clean");
 const noisy = (documents: readonly CorpusDocument[]) =>
@@ -590,15 +597,24 @@ describe("the noise models, on seed dev with 500 base documents", () => {
   });
 });
 
-describe("the noise models that are off by default, on seed dev with 500 base documents", () => {
+describe("the noise models that are off by default, on seed dev", () => {
   const MODELS = [
+    { model: "diacritics", can: (_: string, value: string) => hasDiacritic(value), grows: 0 },
+    { model: "case", can: (_: string, value: string) => canChangeCase(value), grows: 0 },
     { model: "space-insert", can: canInsertSpace, grows: 1 },
     { model: "space-drop", can: canDropSpace, grows: -1 },
   ] as const;
-  const HALF: NoiseLevels = { ...DEFAULT_NOISE, "space-drop": 0.5, "space-insert": 0.5 };
+  const HALF: NoiseLevels = {
+    ...DEFAULT_NOISE,
+    "space-drop": 0.5,
+    "space-insert": 0.5,
+    case: 0.5,
+    diacritics: 0.5,
+  };
   let half: CorpusDocument[];
   beforeAll(() => {
-    half = generateDocuments({ ...DEV, noise: HALF });
+    // Few values carry a diacritic, and a share of them within 0.05 takes this many documents.
+    half = generateDocuments({ ...DEV, docs: 2000, noise: HALF });
   });
 
   it("touch nothing until they are asked for", () => {
@@ -651,7 +667,11 @@ describe("the noise models that are off by default, on seed dev with 500 base do
     "changes the length of a value by $grows with $model alone",
     ({ model, grows }) => {
       // Act
-      const documents = generateDocuments({ ...DEV, docs: 60, noise: { ...NO_NOISE, [model]: 1 } });
+      const documents = generateDocuments({
+        ...DEV,
+        docs: 200,
+        noise: { ...NO_NOISE, [model]: 1 },
+      });
       const touched = noisy(documents).flatMap((document) =>
         document.entities
           .filter((entity) => entity.noise?.includes(model))
@@ -662,7 +682,8 @@ describe("the noise models that are off by default, on seed dev with 500 base do
       expect(touched.length).toBeGreaterThan(50);
       for (const { value, canonical } of touched) {
         expect([...value].length).toBe([...canonical].length + grows);
-        expect(value.replaceAll(" ", "")).toBe(canonical.replaceAll(" ", ""));
+        expect(folded(value).replaceAll(" ", "")).toBe(folded(canonical).replaceAll(" ", ""));
+        expect(value).not.toBe(canonical);
       }
     },
   );
@@ -694,6 +715,8 @@ describe("after any sequence of models", () => {
     confusable: level,
     "space-drop": level,
     "space-insert": level,
+    case: level,
+    diacritics: level,
   });
 
   it("each entity's span covers exactly its value, and no spans overlap", () => {
@@ -727,7 +750,9 @@ describe("after any sequence of models", () => {
             expect(value.trim()).toBe(value);
             expect(/[\p{L}\p{N}]/u.test(value)).toBe(true);
             if (!entity.noise?.includes("confusable")) {
-              expect(significant(value)).toBe(significant(first.entities[at]?.canonical ?? ""));
+              expect(significant(folded(value))).toBe(
+                significant(folded(first.entities[at]?.canonical ?? "")),
+              );
             }
           }
           // Decoys and neutral spans are never changed by noise.
@@ -754,6 +779,8 @@ describe("after any sequence of models", () => {
         const { type, canonical = "" } = entity;
         expect(entity.noise?.includes("regroup")).toBe(canRegroup(type, canonical));
         expect(entity.noise?.includes("confusable")).toBe(canConfuse(type, canonical));
+        expect(entity.noise?.includes("diacritics")).toBe(hasDiacritic(canonical));
+        expect(entity.noise?.includes("case")).toBe(canChangeCase(canonical));
         expect(entity.noise?.includes("space-insert")).toBe(canInsertSpace(type, canonical));
         expect(entity.noise?.includes("space-drop")).toBe(canDropSpace(type, canonical));
         expect(entity.noise?.includes("linebreak")).toBe(canBreak(canonical));

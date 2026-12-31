@@ -16,7 +16,9 @@
       "regroup": 0.25,
       "confusable": 0.1,
       "space-drop": 0,
-      "space-insert": 0
+      "space-insert": 0,
+      "case": 0,
+      "diacritics": 0
     }
   },
   "counts": {

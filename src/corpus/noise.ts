@@ -17,6 +17,8 @@ export const DEFAULT_NOISE: NoiseLevels = {
   confusable: 0.1,
   "space-drop": 0,
   "space-insert": 0,
+  case: 0,
+  diacritics: 0,
 };
 
 /** No noise at all. */
@@ -27,6 +29,8 @@ export const NO_NOISE: NoiseLevels = {
   confusable: 0,
   "space-drop": 0,
   "space-insert": 0,
+  case: 0,
+  diacritics: 0,
 };
 
 /** The order the models are applied in, which is the order an entity records them in. */
@@ -34,6 +38,8 @@ export const NOISE_ORDER: readonly NoiseModel[] = [
   "label-split",
   "regroup",
   "confusable",
+  "diacritics",
+  "case",
   "space-insert",
   "space-drop",
   "linebreak",
@@ -172,6 +178,71 @@ export function confuse(value: string, random: Random): string {
     made = made.slice(0, site.at) + replacement + made.slice(site.at + site.source.length);
   }
   return made;
+}
+
+/**
+ * Writes every letter that carries a diacritic as its base letter: Normalization Form D
+ * without the combining marks, and the two letters of the word lists that do not decompose.
+ */
+export function stripDiacritics(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("\u00F8", "o")
+    .replaceAll("\u00D8", "O");
+}
+
+/** Whether `diacritics` applies to an entity: a letter of its value carries one. */
+export function hasDiacritic(canonical: string): boolean {
+  return stripDiacritics(canonical) !== canonical;
+}
+
+/** A letter in its other case, or the character itself when it has none of one character. */
+function otherCase(character: string): string {
+  const lower = character.toLowerCase();
+  const other = lower === character ? character.toUpperCase() : lower;
+  const back = lower === character ? other.toLowerCase() : other.toUpperCase();
+  return [...other].length === 1 && back === character ? other : character;
+}
+
+/**
+ * Whether `case` applies to an entity: a letter that changes case and that `confusable`
+ * could not have replaced first.
+ */
+export function canChangeCase(canonical: string): boolean {
+  const taken = new Set(
+    sites(canonical).flatMap(({ at, source }) => [...source].map((_, index) => at + index)),
+  );
+  return [...canonical].some(
+    (character, at) => !taken.has(at) && otherCase(character) !== character,
+  );
+}
+
+/**
+ * Changes the case of a value in one of three forms: every letter upper case, every letter
+ * lower case, or one letter in its other case. A form that would leave the value as it is
+ * is not chosen.
+ */
+export function changeCase(value: string, random: Random): string {
+  const characters = [...value];
+  const every = (change: (character: string) => string) =>
+    characters
+      .map((character) => (change(character) === character ? character : otherCase(character)))
+      .join("");
+  const places = characters.flatMap((character, at) =>
+    otherCase(character) === character ? [] : [at],
+  );
+  const whole = [
+    every((character) => character.toUpperCase()),
+    every((character) => character.toLowerCase()),
+  ].filter((made) => made !== value);
+  if (places.length === 0) return value;
+  const form = random.pick([...whole, undefined]);
+  if (form !== undefined) return form;
+  const place = random.pick(places);
+  return characters
+    .map((character, at) => (at === place ? otherCase(character) : character))
+    .join("");
 }
 
 /**
