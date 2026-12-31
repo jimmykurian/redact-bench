@@ -3,6 +3,9 @@
 The models that turn a clean document into its noisy twin: four that are on by default, and
 five that are off until `--noise` turns them on.
 
+They imitate OCR in text. The [OCR pass](ocr.md) draws a page and reads it back, and records
+`ocr` on what was misread; `--noise` does not take that name.
+
 The clean variant has none. In the noisy variant each model is applied independently with
 its probability, and every entity it touches records it in `noise`.
 

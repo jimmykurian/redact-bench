@@ -94,4 +94,11 @@ npx redact-bench generate --seed any-string --noise space-drop=0.1,space-insert=
 `columns=0.2` sets a fifth of the noisy documents in two columns and reads them straight
 across, as a bad PDF extraction does.
 
+With Tesseract 5 installed, `ocr` draws a corpus as pages and reads them back, so the noise is
+real ([OCR pass](../reference/ocr.md)). On macOS, add `--font "Courier New"`:
+
+```
+npx redact-bench ocr --corpus everyday --out scanned
+```
+
 Next: [gate in CI](gate-in-ci.md).

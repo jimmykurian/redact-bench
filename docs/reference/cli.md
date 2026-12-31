@@ -5,6 +5,7 @@ Every command, its flags and the exit codes.
 ```
 redact-bench generate --seed S [--profile us-medical|generic] [--docs 200] [--noise k=v,...]
                       [--no-noise] [--name NAME] --out DIR [--force]
+redact-bench ocr      --corpus C --out DIR [--font NAME] [--dpi 150] [--name NAME] [--force]
 redact-bench validate --corpus C
 redact-bench run      --corpus C <redactor> --out DIR
                       [--timeout S] [--startup-timeout S]
@@ -21,8 +22,9 @@ redact-bench version
 
 `<redactor>` is exactly one of `--redactor NAME [--opt k=v ...]`, `--adapter FILE
 [--opt k=v ...]`, or `-- COMMAND [ARG ...]`. `--format` is `text` (default), `json` or
-`markdown`; `doctor` takes `text` or `json`. `--config FILE` works on every command. `generate` refuses an existing `--out`
-without `--force`. `bench` writes the run and the report to `--out`, or to the config's
+`markdown`; `doctor` takes `text` or `json`. `--config FILE` works on every command.
+`generate` and `ocr` refuse an existing `--out` without `--force`. `bench` writes the run and
+the report to `--out`, or to the config's
 `out`, or to `redact-bench-out/` in the current directory, replacing the files it writes
 and leaving any other file alone. `run` and `bench` remove a `report.json` and a
 `report.md` already in `--out` before they write the run, so a report never sits beside a
@@ -37,4 +39,5 @@ Exit codes:
 - 0: the command did its job, and the gate, if any, passed.
 - 1: scored and the gate failed; `baseline` refused a regression; `doctor` found a problem.
 - 2: no score was possible: usage or config error, invalid corpus, digest mismatch, a
-  missing optional peer, or a redactor that would not start or kept crashing.
+  missing optional peer, a program [`ocr`](ocr.md) needs that is missing or fails, or a
+  redactor that would not start or kept crashing.

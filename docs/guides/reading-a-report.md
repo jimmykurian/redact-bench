@@ -101,6 +101,7 @@ you:
 | `case` | The redactor finds names by their capital letters |
 | `diacritics` | The redactor looks names up in a list that has only the accented spelling |
 | `columns` | The redactor needs a value in one piece, or leans on the text around it |
+| `ocr` | A real OCR program misread the value, and the redactor needs it as it was written |
 
 ## Labeled and bare
 

@@ -88,7 +88,7 @@ the `lock` workflow uploads
 | `src/domain/` | Text and offsets, spans, scoring, statistics, the gate, the baseline, the config |
 | `src/corpus/` | The generator: PRNG, value generators, templates, noise models |
 | `src/app/` | The use cases and the ports they need |
-| `src/adapters/` | Files, the process protocol, HTTP, the built-in redactors, the report formats |
+| `src/adapters/` | Files, the process protocol, HTTP, the built-in redactors, the OCR programs, the report formats |
 | `src/cli/` | Arguments, exit codes, wiring |
 | `src/index.ts` | The public API: re-exports only |
 | `schemas/` | JSON Schemas for every file format and protocol message |
