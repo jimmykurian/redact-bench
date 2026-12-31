@@ -7,6 +7,7 @@ import {
   byName,
   type Corpus,
   type CorpusDocument,
+  DEFAULT_NOISE_MODELS,
   type Entity,
   MENTIONS,
   type Mention,
@@ -332,7 +333,11 @@ export function scoreRunWithLabels(
   const unknown = new Map<string, number>();
   const byVariant: Record<Variant, Tally> = { clean: tally(), noisy: tally() };
   const byMention: Record<Mention, Tally> = { labeled: tally(), bare: tally() };
-  const noiseRows = ["none", ...NOISE_MODELS] as const;
+  const named = new Set<string>(DEFAULT_NOISE_MODELS);
+  for (const { entities } of corpus.documents) {
+    for (const { noise = [] } of entities) for (const model of noise) named.add(model);
+  }
+  const noiseRows = ["none", ...NOISE_MODELS.filter((model) => named.has(model))] as const;
   const byNoise = new Map(
     noiseRows.map((name) => [name as string, { row: tally(), pairs: pairTally() }]),
   );

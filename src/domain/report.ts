@@ -3,7 +3,7 @@
 // report.json in memory (docs/reference/reports.md). Every key is always present, in the order written
 // here; a report never holds document text or entity values.
 
-import type { Mention, NoiseModel, Variant } from "./corpus.js";
+import type { DefaultNoiseModel, Mention, NoiseModel, Variant } from "./corpus.js";
 
 /** The report format this version writes. */
 export const REPORT_FORMAT = 2;
@@ -116,7 +116,11 @@ export interface Report {
     Record<string, Row & { readonly byMention: Record<Mention, Row>; readonly labels: LabelCounts }>
   >;
   readonly byVariant: Readonly<Record<Variant, Row>>;
-  readonly byNoise: Readonly<Record<"none" | NoiseModel, Row & PairCounts>>;
+  /** A model that is off by default has a row only when an entity of the corpus names it. */
+  readonly byNoise: Readonly<
+    Record<"none" | DefaultNoiseModel, Row & PairCounts> &
+      Partial<Record<NoiseModel, Row & PairCounts>>
+  >;
   readonly byMention: Readonly<Record<Mention, Row>>;
   readonly pairs: PairCounts;
   readonly labels: LabelSummary;
