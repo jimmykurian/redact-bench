@@ -91,7 +91,10 @@ extraction does:
 2. Its lines are wrapped at spaces to at most 44 characters, without the spaces at either
    end of a line. A longer word keeps a line of its own.
 3. The first half of the lines is the left column, and the rest is the right one. With an
-   odd count the left has one more.
+   odd count the left has one more. The columns never part inside an entity, a decoy or a
+   neutral span, because the end of the value would then be read before its start: the
+   break moves to the nearest line end that cuts none and leaves at least two lines on the
+   left and one on the right, the later one when two are as near.
 4. The columns are read row by row, in one of two forms for the whole document: the left
    line, three spaces and the right line, on one line; or the left line, then the right
    line below it.

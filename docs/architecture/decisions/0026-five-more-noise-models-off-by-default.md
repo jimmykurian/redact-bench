@@ -40,7 +40,9 @@ they stand.
   - A letter that `confusable` could replace does not count toward `case`.
   - `space-drop` never removes the space `space-insert` put in.
 - `columns` is decided once per document, applied last, and may cut an entity, a decoy or
-  a neutral span into several spans. None of them covers the other column's text. It is
+  a neutral span into several spans. None of them covers the other column's text. The
+  break between the columns never falls inside a value, so the pieces are always read in
+  the order of the value. It is
   recorded on every entity in the columns, cut or not, as `label-split` is recorded on
   every labeled entity of its block.
 - `byNoise` in a report and in `compare` always has `none` and the four models that are on
