@@ -19,6 +19,7 @@ export const DEFAULT_NOISE: NoiseLevels = {
   "space-insert": 0,
   case: 0,
   diacritics: 0,
+  columns: 0,
 };
 
 /** No noise at all. */
@@ -31,6 +32,7 @@ export const NO_NOISE: NoiseLevels = {
   "space-insert": 0,
   case: 0,
   diacritics: 0,
+  columns: 0,
 };
 
 /** The order the models are applied in, which is the order an entity records them in. */
@@ -43,6 +45,7 @@ export const NOISE_ORDER: readonly NoiseModel[] = [
   "space-insert",
   "space-drop",
   "linebreak",
+  "columns",
 ];
 
 /** Whether a name is a noise model. */

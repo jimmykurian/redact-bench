@@ -50,6 +50,7 @@ const ALL: NoiseLevels = {
   "space-insert": 1,
   case: 1,
   diacritics: 1,
+  columns: 1,
 };
 
 let dev: CorpusDocument[];
@@ -57,9 +58,10 @@ beforeAll(() => {
   dev = generateDocuments(DEV);
 });
 
-function under(document: CorpusDocument, entity: Entity): string {
-  const [span] = entity.spans;
-  return [...document.text].slice(span?.start ?? 0, span?.end ?? 0).join("");
+/** The text under a mark: its pieces one after the other, when the columns model cut it. */
+function under(document: CorpusDocument, { spans }: Entity | Marker): string {
+  const points = [...document.text];
+  return spans.map((span) => points.slice(span.start, span.end).join("")).join("");
 }
 
 const significant = (text: string) => text.replace(/[^\p{L}\p{N}]/gu, "");
@@ -610,6 +612,7 @@ describe("the noise models that are off by default, on seed dev", () => {
     "space-insert": 0.5,
     case: 0.5,
     diacritics: 0.5,
+    columns: 0.5,
   };
   let half: CorpusDocument[];
   beforeAll(() => {
@@ -688,6 +691,80 @@ describe("the noise models that are off by default, on seed dev", () => {
     },
   );
 
+  it("records columns on every entity outside a table of the documents it sets, at its probability", () => {
+    // Act
+    const across = noisy(half).filter((document) =>
+      document.entities.some((entity) => entity.noise?.includes("columns")),
+    );
+
+    // Assert: no template puts an entity in a table.
+    expect(Math.abs(across.length / noisy(half).length - HALF.columns)).toBeLessThan(0.05);
+    expect([...new Set(across.map((document) => document.template))].sort()).toEqual(
+      [...TEMPLATES].sort(),
+    );
+    for (const { entities } of across) {
+      expect(entities.every((entity) => entity.noise?.includes("columns"))).toBe(true);
+    }
+  });
+
+  it("cuts some entities, decoys and neutral spans in pieces with columns, and none without", () => {
+    // Act
+    const cut = (marks: (document: CorpusDocument) => readonly (Entity | Marker)[]) =>
+      noisy(half)
+        .flatMap(marks)
+        .filter((mark) => mark.spans.length > 1);
+    const entities = cut((document) => document.entities) as Entity[];
+
+    // Assert
+    expect(entities.length).toBeGreaterThan(100);
+    expect(entities.every((entity) => entity.noise?.includes("columns"))).toBe(true);
+    expect(cut((document) => document.neutral).length).toBeGreaterThan(0);
+    expect(
+      dev.every((document) =>
+        [...document.entities, ...document.decoys, ...document.neutral].every(
+          (mark) => mark.spans.length === 1,
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it("keeps a table at its full width", () => {
+    // Act
+    const documents = generateDocuments({ ...DEV, docs: 40, noise: { ...NO_NOISE, columns: 1 } });
+    /** The block that has the first procedure code: the table of services. */
+    const table = (document: CorpusDocument) => {
+      const code = document.decoys.find((decoy) => decoy.kind === "procedure-code");
+      const at = code?.spans[0]?.start ?? 0;
+      const points = [...document.text];
+      const before = points.slice(0, at).join("").split("\n\n").at(-1) ?? "";
+      return before + (points.slice(at).join("").split("\n\n")[0] ?? "");
+    };
+    const statements = documents.filter((document) => document.template === "statement");
+
+    // Assert
+    for (const [at, document] of clean(statements).entries()) {
+      expect(table(document).split("\n").length).toBeGreaterThan(2);
+      expect(noisy(statements)[at]?.text).toContain(`\n\n${table(document)}\n\n`);
+    }
+  });
+
+  it("leaves every other model's entries as they were when columns is turned on", () => {
+    // Act
+    const changed = generateDocuments({
+      ...DEV,
+      docs: 120,
+      noise: { ...DEFAULT_NOISE, columns: 1 },
+    });
+    const entries = (documents: CorpusDocument[]) =>
+      noisy(documents).map((document) =>
+        document.entities.map(({ noise = [] }) => noise.filter((name) => name !== "columns")),
+      );
+
+    // Assert
+    expect(serializeDocuments(clean(changed))).toBe(serializeDocuments(clean(dev.slice(0, 240))));
+    expect(entries(changed)).toEqual(entries(dev.slice(0, 240)));
+  });
+
   it("never give back the clean value when both touch an entity", () => {
     // Act
     const documents = generateDocuments({
@@ -717,6 +794,7 @@ describe("after any sequence of models", () => {
     "space-insert": level,
     case: level,
     diacritics: level,
+    columns: level,
   });
 
   it("each entity's span covers exactly its value, and no spans overlap", () => {
@@ -735,7 +813,7 @@ describe("after any sequence of models", () => {
           if (first === undefined || second === undefined) throw new Error("Expected a pair.");
           const points = [...second.text];
           const spans = [...second.entities, ...second.decoys, ...second.neutral]
-            .map((marked) => marked.spans[0] ?? { start: 0, end: 0 })
+            .flatMap((marked) => marked.spans)
             .sort((a, b) => a.start - b.start);
           let position = 0;
           for (const span of spans) {
@@ -747,7 +825,11 @@ describe("after any sequence of models", () => {
           for (const [at, entity] of second.entities.entries()) {
             const value = under(second, entity);
             // The value has no text of its neighbours: its edges are its own characters.
-            expect(value.trim()).toBe(value);
+            for (const span of entity.spans) {
+              const piece = points.slice(span.start, span.end).join("");
+              expect(piece.trim()).toBe(piece);
+            }
+            if (!entity.noise?.includes("columns")) expect(entity.spans).toHaveLength(1);
             expect(/[\p{L}\p{N}]/u.test(value)).toBe(true);
             if (!entity.noise?.includes("confusable")) {
               expect(significant(folded(value))).toBe(
@@ -755,14 +837,12 @@ describe("after any sequence of models", () => {
               );
             }
           }
-          // Decoys and neutral spans are never changed by noise.
-          for (const [at, decoy] of second.decoys.entries()) {
-            const span = decoy.spans[0] ?? { start: 0, end: 0 };
-            const original = first.decoys[at]?.spans[0] ?? { start: 0, end: 0 };
-            expect(points.slice(span.start, span.end).join("")).toBe(
-              [...first.text].slice(original.start, original.end).join(""),
+          // Noise never changes a decoy or a neutral span, though columns can cut one.
+          const kept = (document: CorpusDocument) =>
+            [...document.decoys, ...document.neutral].map((marker) =>
+              under(document, marker).replace(/\s/g, ""),
             );
-          }
+          expect(kept(second)).toEqual(kept(first));
         },
       ),
       { numRuns: 300 },

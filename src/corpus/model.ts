@@ -5,7 +5,7 @@
 // variant; both renderings give every mark the same id.
 
 import type { Mention } from "../domain/corpus.js";
-import { toPoints } from "./edit.js";
+import { type Placed, toPoints } from "./edit.js";
 
 /** A marked stretch of a line. */
 export interface Mark {
@@ -70,10 +70,11 @@ export interface PlacedMark {
   readonly split: boolean;
 }
 
-/** A rendered document: its text as code points, and every mark on it. */
+/** A rendered document: its text as code points, every mark on it, and where each block is. */
 export interface Rendered {
   points: string[];
   spans: PlacedMark[];
+  blocks: Placed[];
 }
 
 /** An entity mark. A value next to its label is `labeled`; any other appearance is `bare`. */
@@ -119,6 +120,29 @@ export function fieldBlocks(model: DocumentModel): number[] {
 }
 
 /**
+ * The stretches of a model that the columns noise model can set in two columns, as the first
+ * and the last block of each: the blocks between two tables, when they have at least three
+ * lines with text in the clean document.
+ */
+export function columnStretches(model: DocumentModel): { first: number; last: number }[] {
+  const stretches: { first: number; last: number }[] = [];
+  let first = 0;
+  let filled = 0;
+  const close = (end: number) => {
+    if (filled >= 3) stretches.push({ first, last: end - 1 });
+    first = end + 1;
+    filled = 0;
+  };
+  for (const [index, block] of model.blocks.entries()) {
+    if (block.kind === "table") close(index);
+    else if (block.kind === "fields") filled += block.fields.length;
+    else filled += block.lines.filter((line) => width(line) > 0).length;
+  }
+  close(model.blocks.length);
+  return stretches;
+}
+
+/**
  * Renders a model to text. `splits` names the field blocks the label-split model changed
  * and the form of each; a clean rendering passes none. Ids are given in the order of the
  * model, not of the text, so a split block keeps the ids of the clean one.
@@ -144,6 +168,7 @@ export function render(
 
   const points: string[] = [];
   const spans: PlacedMark[] = [];
+  const blocks: Placed[] = [];
   let first = true;
   const write = (inline: Inline, split = false) => {
     if (!first) points.push("\n");
@@ -161,6 +186,7 @@ export function render(
 
   for (const [index, block] of model.blocks.entries()) {
     if (index > 0) write([]);
+    const start = first ? 0 : points.length + 1;
     if (block.kind === "lines") {
       for (const line of block.lines) write(line);
     } else if (block.kind === "fields") {
@@ -202,6 +228,7 @@ export function render(
       write(row(block.columns.map((column) => [column.title])));
       for (const cells of block.rows) write(row(cells));
     }
+    blocks.push({ start, end: points.length });
   }
-  return { points, spans };
+  return { points, spans, blocks };
 }

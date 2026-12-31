@@ -151,6 +151,7 @@ describe("generateCorpusWith", () => {
       "space-insert": 0,
       case: 0,
       diacritics: 0,
+      columns: 0,
     });
   });
 
@@ -211,7 +212,7 @@ describe("generateCorpusWith", () => {
     {
       name: "an unknown noise model",
       options: { seed: "1", noise: { smudge: 0.1 } as never },
-      says: '"smudge" is not a noise model. Use one of: label-split, linebreak, regroup, confusable, space-drop, space-insert, case, diacritics.',
+      says: '"smudge" is not a noise model. Use one of: label-split, linebreak, regroup, confusable, space-drop, space-insert, case, diacritics, columns.',
     },
     {
       name: "a probability above 1",
@@ -270,6 +271,7 @@ describe("the files of a generated corpus", () => {
       "space-insert",
       "case",
       "diacritics",
+      "columns",
     ]);
     expect(manifest.endsWith("}\n")).toBe(true);
     expect(manifest).not.toContain("\r");

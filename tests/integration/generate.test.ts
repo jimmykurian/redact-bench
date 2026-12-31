@@ -7,18 +7,21 @@ import { afterAll, describe, expect, it } from "vitest";
 import { generateCorpus, writeCorpus } from "../../src/adapters/generate.js";
 import { sha256 } from "../../src/adapters/sha256.js";
 import { readCorpus } from "../../src/adapters/storage.js";
+import { NOISE_MODELS } from "../../src/domain/corpus.js";
 import { serializeDocuments } from "../../src/domain/corpus-serialize.js";
 import type { Report } from "../../src/domain/report.js";
 import { cli } from "../support/cli.js";
 
-// `generate` with the real hasher and the real file system. The pinned digests, two for
-// each profile, run on Linux, macOS and Windows: a change to any means the generator's
+// `generate` with the real hasher and the real file system. The pinned digests, three
+// for each profile, run on Linux, macOS and Windows: a change to any means the generator's
 // output changed, and GENERATOR_VERSION has to be bumped in the same pull request.
 
 const PIN_A = "sha256:9902be24ad1d98ec5cc69f408bbb515004e762d7ba09ddea748f30f7d9050743";
 const PIN_B = "sha256:44555914a44f584a0782af73a9bc6b206f1827ea3718b3e554bb60e9cf38306b";
+const PIN_C = "sha256:0f178499a0f2669d58c85704b1c2eff74ef2140713d7b75b20b8f11001993ac1";
 const GENERIC_PIN_A = "sha256:44267df6fb3f1e5d53a156df3260fe1113d6763a590afdae4352d6e4766087e4";
 const GENERIC_PIN_B = "sha256:ff0c94e80c440930eeb0c3494aea35b6ed8cd6d800832160f1c90fed1fc3a405";
+const GENERIC_PIN_C = "sha256:b836af6553686b9e0f1b46c22c2714600d999872fd42f8780b5af8203b0e570b";
 
 const temp = mkdtempSync(join(tmpdir(), "redact-bench-generate-"));
 afterAll(() => rmSync(temp, { recursive: true, force: true }));
@@ -122,6 +125,33 @@ describe("the pinned digests", () => {
     expect(a.documents).toHaveLength(16);
     expect(b.documents).toHaveLength(8);
   });
+
+  it.each([
+    { profile: "us-medical", pin: PIN_C },
+    { profile: "generic", pin: GENERIC_PIN_C },
+  ])(
+    "gives --profile $profile --seed pin-c --docs 8 with every noise model at 0.5 its pinned digest",
+    async ({ profile, pin }) => {
+      // Act
+      const result = await cli([
+        "generate",
+        "--profile",
+        profile,
+        "--seed",
+        "pin-c",
+        "--docs",
+        "8",
+        "--noise",
+        NOISE_MODELS.map((model) => `${model}=0.5`).join(","),
+        "--out",
+        outDir(),
+      ]);
+
+      // Assert
+      expect(result.stderr).toBe("");
+      expect(digestLine(result.stdout)).toBe(`digest: ${pin}`);
+    },
+  );
 
   it("gives another seed another digest", () => {
     // Act

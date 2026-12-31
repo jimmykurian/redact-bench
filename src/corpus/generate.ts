@@ -4,8 +4,11 @@
 // clean, and renders it again with noise. Pure: the same request gives the same documents.
 
 import type { CorpusDocument, Entity, Marker, NoiseModel } from "../domain/corpus.js";
+import type { Span } from "../domain/spans.js";
+import { COLUMN_FORMS, interleave } from "./columns.js";
 import { replaceRange, textOf } from "./edit.js";
 import {
+  columnStretches,
   type DocumentModel,
   fieldBlocks,
   type Rendered,
@@ -105,13 +108,14 @@ function toDocument(
   variant: "clean" | "noisy",
   rendered: Rendered,
   noise: ReadonlyMap<string, readonly NoiseModel[]>,
+  pieces: ReadonlyMap<string, readonly Span[]> = new Map(),
 ): CorpusDocument {
   const entities: Entity[] = [];
   const decoys: Marker[] = [];
   const neutral: Marker[] = [];
   const byId = [...rendered.spans].sort((a, b) => Number(a.id.slice(1)) - Number(b.id.slice(1)));
   for (const { id, mark, start, end } of byId) {
-    const spans = [{ start, end }];
+    const spans = pieces.get(id) ?? [{ start, end }];
     if (mark.role === "decoy") decoys.push({ id, kind: mark.type, spans });
     else if (mark.role === "neutral") neutral.push({ id, kind: mark.type, spans });
     else {
@@ -143,7 +147,12 @@ export function renderNoisy(
   model: DocumentModel,
   levels: NoiseLevels,
   streams: (stream: Exclude<StreamName, "content">, entity?: string) => Random,
-): { rendered: Rendered; noise: Map<string, NoiseModel[]> } {
+): {
+  rendered: Rendered;
+  noise: Map<string, NoiseModel[]>;
+  /** The spans of every mark, by id, when the columns model moved them. */
+  pieces: Map<string, Span[]>;
+} {
   // Layout noise: one decision and one form per field block, always both drawn.
   const layout = streams("layout");
   const splits = new Map<number, SplitForm>();
@@ -186,6 +195,8 @@ export function renderNoisy(
     },
   ] as const;
   const inserted = new Map<string, number>();
+  // The blocks move with the text, as the marks do.
+  const edited = { points: rendered.points, spans: [...rendered.spans, ...rendered.blocks] };
   for (const { name, can, change } of models) {
     for (const span of entities) {
       if (!can(span.mark.type, span.mark.text)) continue;
@@ -200,10 +211,31 @@ export function renderNoisy(
           [...after].findIndex((character, at) => character !== before[at]),
         );
       }
-      replaceRange(rendered, span.start, span.end, after);
+      replaceRange(edited, span.start, span.end, after);
       record(span.id, name);
     }
   }
+  // Columns come last, because only they can cut a value in pieces. One decision and one
+  // form per document, always both drawn.
+  const pieces = new Map<string, Span[]>();
+  const columns = streams("columns");
+  const across = columns.chance(levels.columns);
+  const form = columns.pick(COLUMN_FORMS);
+  if (across) {
+    const stretches = columnStretches(model).map(({ first, last }) => ({
+      start: rendered.blocks[first]?.start ?? 0,
+      end: rendered.blocks[last]?.end ?? 0,
+    }));
+    for (const span of entities) {
+      if (stretches.some(({ start, end }) => span.start >= start && span.end <= end)) {
+        record(span.id, "columns");
+      }
+    }
+    const read = interleave(rendered.points, rendered.spans, stretches, form);
+    rendered.points = read.points;
+    for (const [at, span] of rendered.spans.entries()) pieces.set(span.id, read.spans[at] ?? []);
+  }
+
   const noise = new Map<string, NoiseModel[]>();
   for (const [id, models_] of touched) {
     noise.set(
@@ -211,7 +243,7 @@ export function renderNoisy(
       NOISE_ORDER.filter((name) => models_.has(name)),
     );
   }
-  return { rendered, noise };
+  return { rendered, noise, pieces };
 }
 
 /** The documents of base `index`: clean, then noisy unless the request has no noise. */
@@ -225,7 +257,7 @@ export function generateBase(request: GenerateRequest, index: number): CorpusDoc
   const noisy = renderNoisy(model, noise, (stream, entity) =>
     streamFor({ seed, profile, index, stream, ...(entity === undefined ? {} : { entity }) }),
   );
-  return [clean, toDocument(base, "noisy", noisy.rendered, noisy.noise)];
+  return [clean, toDocument(base, "noisy", noisy.rendered, noisy.noise, noisy.pieces)];
 }
 
 /** Every document of a corpus, in order: each base clean, then noisy. */
