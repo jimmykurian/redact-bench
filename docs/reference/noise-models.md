@@ -8,8 +8,8 @@ its probability, and every entity it touches records it in `noise`.
 
 The five models under [Models that are off by default](#models-that-are-off-by-default) are
 decided in
-[0026](../architecture/decisions/0026-five-more-noise-models-off-by-default.md) and not
-built yet.
+[0026](../architecture/decisions/0026-five-more-noise-models-off-by-default.md).
+`space-drop` and `space-insert` are built; `case`, `diacritics` and `columns` are not yet.
 
 ## Models that are on by default
 
