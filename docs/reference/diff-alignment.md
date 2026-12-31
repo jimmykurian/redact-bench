@@ -47,9 +47,11 @@ first of these that the redactor allows:
 5. **Parts.** One best alignment is then followed from the start: pair the next two words
    when they are equal; otherwise skip a word of the text if a best alignment is still
    possible, and a word of the output if not. In each gap (before the first pair, between two
-   pairs, and after the last), a shorter word of the output
-   that begins or ends a removed word there, compared as in rule 2, keeps those characters. One
-   character is enough.
+   pairs, and after the last), a word of the output that begins or ends a removed word there
+   keeps those characters. One character is enough. Both words are compared, and their
+   lengths taken, in the form rule 2 gives them, and the word of the output must be the
+   shorter. A character of the text that this form writes as several, such as the ligature
+   `ﬃ`, is kept when any of them is.
 6. **Spans.** Each unbroken run of removed words is one span, from the first removed character
    to the last. A kept part ends the span. Spans are in code points and have no label.
 
@@ -60,8 +62,9 @@ The result is `unalignable` ([errors](redactors.md#errors)) when:
 - the best alignment leaves more than 2,000 words unpaired, in the text and the output
   together. This bounds the time and memory one document can take.
 
-`run.json` and `doctor` give the mode as `diff`, so a reader can tell these numbers from
-those of a redactor that said what it removed.
+`run.json` and `doctor` give the mode as `diff` when at least one result was aligned this way,
+even if others came in another mode, where they would otherwise say `mixed`. A reader can
+always tell these numbers from those of a redactor that said what it removed.
 
 ## Worked examples
 
@@ -82,6 +85,7 @@ And on other texts:
 | `SSN 536-48-1297, again 536-48-1297.` | `SSN [SSN], again 536-48-1297.` | `[4, 15)` | `again` shows which one is left |
 | `SSN 536-48-1297, 536-48-1297.` | `SSN 536-48-1297, [SSN].` | none | Either one could be the one left, so neither is certain |
 | `Patient: Jane Doe, SSN 536-48-1297` | `Patient: <NAME_1>, SSN <SSN_1>` | `[9, 17)`, `[23, 29)`, `[31, 34)` | The `1` of `SSN_1` begins `1297`. An adapter should turn these into a sentinel |
+| `Email ﬃx` | `Email ff***` | `[7, 8)` | `ff` begins `ffix`, and is part of `ﬃ`, so all of `ﬃ` is kept |
 | `Patient: Jane Doe` | `Internal error` | `unalignable` | No word is kept |
 
 ## What it cannot see

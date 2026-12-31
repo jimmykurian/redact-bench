@@ -39,7 +39,8 @@ a piece of a removed word still in the output counts as kept.
   word that is still in the output counts as kept, however short.
 - An output that keeps no word of the text is `unalignable`, and so is one that differs in more
   than 2,000 words.
-- The mode is recorded as `diff`, a new value of `mode` in `run.json` and in `doctor`.
+- The mode is recorded as `diff`, a new value of `mode` in `run.json` and in `doctor`, when any
+  result of the run was aligned this way. `mixed` stays for runs without one.
 - The [diff alignment page](../../reference/diff-alignment.md) has the rules and the worked
   examples. Alignment on a sentinel does not change.
 
