@@ -106,6 +106,31 @@ describe("compareReports", () => {
     expect(comparison.byNoise.confusable).toEqual([null, null]);
   });
 
+  it("has a row for a noise model that is off by default when the reports have one", () => {
+    // Arrange
+    const spaced = corpusOf([
+      {
+        ...SPEC_DOCUMENT,
+        entities: SPEC_DOCUMENT.entities.map((entity) => ({ ...entity, noise: ["space-insert"] })),
+      },
+    ]);
+    const some = scoreRun(spaced, runOf([{ id: SPEC_DOCUMENT.id, spans: SPEC_SPANS }]));
+
+    // Act
+    const comparison = compareReports([some]);
+
+    // Assert
+    expect(Object.keys(comparison.byNoise)).toEqual([
+      "none",
+      "confusable",
+      "label-split",
+      "linebreak",
+      "regroup",
+      "space-insert",
+    ]);
+    expect(comparison.byNoise["space-insert"]).toEqual([0.3333]);
+  });
+
   it.each([
     {
       name: "another corpus digest",

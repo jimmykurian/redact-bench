@@ -1,6 +1,6 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
-// The three character noise models (docs/reference/noise-models.md), as functions from a value to the value
+// The character noise models (docs/reference/noise-models.md), as functions from a value to the value
 // OCR might have read, and the rules that say which entities each one can change.
 
 import { NOISE_MODELS, type NoiseModel } from "../domain/corpus.js";
@@ -9,22 +9,33 @@ import type { Random } from "./prng.js";
 /** The probability of each noise model. */
 export type NoiseLevels = Readonly<Record<NoiseModel, number>>;
 
-/** The defaults of docs/reference/noise-models.md. */
+/** The defaults of docs/reference/noise-models.md. A model at 0 is off until it is asked for. */
 export const DEFAULT_NOISE: NoiseLevels = {
   "label-split": 0.3,
   linebreak: 0.12,
   regroup: 0.25,
   confusable: 0.1,
+  "space-drop": 0,
+  "space-insert": 0,
 };
 
 /** No noise at all. */
-export const NO_NOISE: NoiseLevels = { "label-split": 0, linebreak: 0, regroup: 0, confusable: 0 };
+export const NO_NOISE: NoiseLevels = {
+  "label-split": 0,
+  linebreak: 0,
+  regroup: 0,
+  confusable: 0,
+  "space-drop": 0,
+  "space-insert": 0,
+};
 
 /** The order the models are applied in, which is the order an entity records them in. */
 export const NOISE_ORDER: readonly NoiseModel[] = [
   "label-split",
   "regroup",
   "confusable",
+  "space-insert",
+  "space-drop",
   "linebreak",
 ];
 
@@ -161,6 +172,42 @@ export function confuse(value: string, random: Random): string {
     made = made.slice(0, site.at) + replacement + made.slice(site.at + site.source.length);
   }
   return made;
+}
+
+/**
+ * Whether `space-insert` applies to an entity: four letters or digits in a row, so that two
+ * are still neighbors after `confusable` has merged two pairs, and no `regroup`.
+ */
+export function canInsertSpace(type: string, canonical: string): boolean {
+  return !canRegroup(type, canonical) && /[\p{L}\p{N}]{4}/u.test(canonical);
+}
+
+/** Puts one space between two letters or digits that stand next to each other. */
+export function insertSpace(value: string, random: Random): string {
+  const places: number[] = [];
+  for (let at = 1; at < value.length; at += 1) {
+    if (/^[\p{L}\p{N}]{2}$/u.test(value.slice(at - 1, at + 1))) places.push(at);
+  }
+  if (places.length === 0) return value;
+  const at = random.pick(places);
+  return `${value.slice(0, at)} ${value.slice(at)}`;
+}
+
+/** Whether `space-drop` applies to an entity: a space in its value, and no `regroup`. */
+export function canDropSpace(type: string, canonical: string): boolean {
+  return !canRegroup(type, canonical) && canonical.includes(" ");
+}
+
+/**
+ * Removes one space of a value. `inserted` is where `space-insert` put one, if it did: that
+ * space stays, so that the two models together never give back the value they started from.
+ */
+export function dropSpace(value: string, random: Random, inserted?: number): string {
+  const places = [...value.matchAll(/ /g)].map((space) => space.index);
+  const own = places.filter((at) => at !== inserted);
+  if (own.length === 0) return value;
+  const at = random.pick(own);
+  return value.slice(0, at) + value.slice(at + 1);
 }
 
 /** Whether `linebreak` applies to an entity: at least six significant characters. */

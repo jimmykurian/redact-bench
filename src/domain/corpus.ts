@@ -19,8 +19,13 @@ export const MENTIONS = ["labeled", "bare"] as const;
 /** One of {@link MENTIONS}. */
 export type Mention = (typeof MENTIONS)[number];
 
+/** The noise models that are on by default, sorted by name. A report always has their rows. */
+export const DEFAULT_NOISE_MODELS = ["confusable", "label-split", "linebreak", "regroup"] as const;
+/** One of {@link DEFAULT_NOISE_MODELS}. */
+export type DefaultNoiseModel = (typeof DEFAULT_NOISE_MODELS)[number];
+
 /** The noise models, sorted by name. */
-export const NOISE_MODELS = ["confusable", "label-split", "linebreak", "regroup"] as const;
+export const NOISE_MODELS = [...DEFAULT_NOISE_MODELS, "space-drop", "space-insert"] as const;
 /** One of {@link NOISE_MODELS}. */
 export type NoiseModel = (typeof NOISE_MODELS)[number];
 

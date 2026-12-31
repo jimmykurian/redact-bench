@@ -134,7 +134,7 @@ describe("generateCorpusWith", () => {
     expect(issues).toEqual([]);
   });
 
-  it("overrides only the noise models that are named, and records all four", () => {
+  it("overrides only the noise models that are named, and records them all", () => {
     // Act
     const corpus = generateCorpusWith(
       { seed: "1", docs: 2, noise: { "label-split": 0.5, linebreak: 0 } },
@@ -147,6 +147,8 @@ describe("generateCorpusWith", () => {
       linebreak: 0,
       regroup: 0.25,
       confusable: 0.1,
+      "space-drop": 0,
+      "space-insert": 0,
     });
   });
 
@@ -207,7 +209,7 @@ describe("generateCorpusWith", () => {
     {
       name: "an unknown noise model",
       options: { seed: "1", noise: { smudge: 0.1 } as never },
-      says: '"smudge" is not a noise model. Use one of: label-split, linebreak, regroup, confusable.',
+      says: '"smudge" is not a noise model. Use one of: label-split, linebreak, regroup, confusable, space-drop, space-insert.',
     },
     {
       name: "a probability above 1",
@@ -262,6 +264,8 @@ describe("the files of a generated corpus", () => {
       "linebreak",
       "regroup",
       "confusable",
+      "space-drop",
+      "space-insert",
     ]);
     expect(manifest.endsWith("}\n")).toBe(true);
     expect(manifest).not.toContain("\r");

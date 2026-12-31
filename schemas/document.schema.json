@@ -54,7 +54,14 @@
           "noise": {
             "type": "array",
             "items": {
-              "enum": ["confusable", "label-split", "linebreak", "regroup"]
+              "enum": [
+                "confusable",
+                "label-split",
+                "linebreak",
+                "regroup",
+                "space-drop",
+                "space-insert"
+              ]
             }
           }
         }

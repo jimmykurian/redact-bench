@@ -197,6 +197,27 @@ describe("scoreRun", () => {
     ]);
   });
 
+  it("gives a noise model that is off by default a row when an entity names it, whatever the scope", () => {
+    // Arrange
+    const [document] = corpus.documents;
+    if (document === undefined) throw new Error("Expected a document.");
+    const entities = document.entities.map((entity) =>
+      entity.type === "PERSON" ? { ...entity, noise: ["space-drop" as const] } : entity,
+    );
+    const spaced = { ...corpus, documents: [{ ...document, entities }] };
+
+    // Act
+    const everything = scoreRun(spaced, run);
+    const scoped = scoreRun(spaced, run, { types: ["US_SSN"] });
+
+    // Assert
+    const rows = ["none", "confusable", "label-split", "linebreak", "regroup", "space-drop"];
+    expect(Object.keys(everything.byNoise)).toEqual(rows);
+    expect(everything.byNoise["space-drop"]).toMatchObject({ entities: 1, redacted: 1 });
+    expect(Object.keys(scoped.byNoise)).toEqual(rows);
+    expect(scoped.byNoise["space-drop"]).toEqual({ ...EMPTY_ROW, ...NO_PAIRS });
+  });
+
   it("breaks the example down by type, variant, noise and mention", () => {
     // Act
     const report = scoreRun(corpus, run);

@@ -6,9 +6,13 @@ import {
   breakLine,
   canBreak,
   canConfuse,
+  canDropSpace,
+  canInsertSpace,
   canRegroup,
   confuse,
   DEFAULT_NOISE,
+  dropSpace,
+  insertSpace,
   NOISE_ORDER,
   regroup,
 } from "./noise.js";
@@ -32,15 +36,24 @@ function variants(
 const letters = (value: string) => value.replace(/[^\p{L}\p{N}]/gu, "");
 
 describe("the defaults", () => {
-  it("are the probabilities of docs/reference/noise-models.md, applied in the order layout, regroup, confusable, linebreak", () => {
+  it("are the probabilities of docs/reference/noise-models.md, applied in the order of that page", () => {
     // Assert
     expect(DEFAULT_NOISE).toEqual({
       "label-split": 0.3,
       linebreak: 0.12,
       regroup: 0.25,
       confusable: 0.1,
+      "space-drop": 0,
+      "space-insert": 0,
     });
-    expect(NOISE_ORDER).toEqual(["label-split", "regroup", "confusable", "linebreak"]);
+    expect(NOISE_ORDER).toEqual([
+      "label-split",
+      "regroup",
+      "confusable",
+      "space-insert",
+      "space-drop",
+      "linebreak",
+    ]);
   });
 });
 
@@ -189,6 +202,75 @@ describe("confusable", () => {
       ),
       { numRuns: 600 },
     );
+  });
+});
+
+describe("space-insert", () => {
+  it.each([
+    { type: "PERSON", value: "Jane Doe", can: true },
+    { type: "PERSON", value: "Li, Mai", can: false },
+    { type: "ZIP_CODE", value: "60614", can: true },
+    { type: "EMAIL", value: "jane.doe@harborlink.net", can: true },
+    { type: "MRN", value: "8557784", can: true },
+    { type: "DATE_OF_BIRTH", value: "March 14, 1961", can: true },
+    { type: "US_SSN", value: "536481297", can: false },
+    { type: "ZIP_CODE", value: "60614-1234", can: false },
+    { type: "PHONE", value: PHONE, can: false },
+  ])("applies to $type $value: $can", ({ type, value, can }) => {
+    // Assert
+    expect(canInsertSpace(type, value)).toBe(can);
+  });
+
+  it("puts one space between two letters or digits, wherever two stand together", () => {
+    // Assert
+    expect([...variants(insertSpace, "Jane Doe")].sort()).toEqual([
+      "J ane Doe",
+      "Ja ne Doe",
+      "Jan e Doe",
+      "Jane D oe",
+      "Jane Do e",
+    ]);
+  });
+
+  it("still finds a place after confusable has merged two pairs of the shortest run", () => {
+    // Act
+    const merged = [...variants(confuse, "rncl")];
+
+    // Assert
+    expect(merged).toContain("md");
+    for (const value of merged) {
+      expect(insertSpace(value, randomFrom(seedHash("m")))).not.toBe(value);
+    }
+  });
+});
+
+describe("space-drop", () => {
+  it.each([
+    { type: "PERSON", value: "Jane Doe", can: true },
+    { type: "PERSON", value: "Jane", can: false },
+    { type: "STREET_ADDRESS", value: "1420 Alderbrook Ave, Apt 4B", can: true },
+    { type: "DATE_OF_BIRTH", value: "March 14, 1961", can: true },
+    { type: "CREDIT_CARD", value: CARD, can: false },
+    { type: "PHONE", value: PHONE, can: false },
+  ])("applies to $type $value: $can", ({ type, value, can }) => {
+    // Assert
+    expect(canDropSpace(type, value)).toBe(can);
+  });
+
+  it("removes one space, whichever it is", () => {
+    // Assert
+    expect([...variants(dropSpace, "March 14, 1961")].sort()).toEqual([
+      "March 14,1961",
+      "March14, 1961",
+    ]);
+  });
+
+  it("never removes the space that space-insert put in", () => {
+    // Act
+    const seen = variants((value, random) => dropSpace(value, random, 6), "Jane D oe");
+
+    // Assert
+    expect([...seen]).toEqual(["JaneD oe"]);
   });
 });
 

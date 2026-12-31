@@ -297,6 +297,12 @@
         },
         "regroup": {
           "$ref": "#/$defs/noiseRow"
+        },
+        "space-drop": {
+          "$ref": "#/$defs/noiseRow"
+        },
+        "space-insert": {
+          "$ref": "#/$defs/noiseRow"
         }
       }
     },
@@ -443,7 +449,14 @@
           "noise": {
             "type": "array",
             "items": {
-              "enum": ["confusable", "label-split", "linebreak", "regroup"]
+              "enum": [
+                "confusable",
+                "label-split",
+                "linebreak",
+                "regroup",
+                "space-drop",
+                "space-insert"
+              ]
             }
           }
         }

@@ -96,6 +96,8 @@ you:
 | `linebreak` | Patterns do not match across a line break |
 | `regroup` | Patterns expect one grouping of digits |
 | `confusable` | Patterns expect a digit where OCR wrote a letter |
+| `space-drop` | The redactor finds a name or an address by the spaces between its words |
+| `space-insert` | The redactor needs a word or a number to be in one piece |
 
 ## Labeled and bare
 

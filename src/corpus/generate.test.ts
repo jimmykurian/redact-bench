@@ -18,7 +18,17 @@ import {
   TEMPLATES,
   templatesOf,
 } from "./generate.js";
-import { canBreak, canConfuse, canRegroup, DEFAULT_NOISE, type NoiseLevels } from "./noise.js";
+import {
+  canBreak,
+  canConfuse,
+  canDropSpace,
+  canInsertSpace,
+  canRegroup,
+  DEFAULT_NOISE,
+  NO_NOISE,
+  NOISE_ORDER,
+  type NoiseLevels,
+} from "./noise.js";
 import { streamFor } from "./prng.js";
 import { COPAYS, card } from "./templates/card.js";
 import { intake } from "./templates/intake.js";
@@ -28,7 +38,14 @@ import { SERVICE_DAYS_AGO, statement } from "./templates/statement.js";
 import { type Day, daysBefore, isFacilityAddress, isStreetAddress, parseDay } from "./values.js";
 
 const DEV: GenerateRequest = { seed: "dev", profile: PROFILE, docs: 500, noise: DEFAULT_NOISE };
-const ALL: NoiseLevels = { "label-split": 1, linebreak: 1, regroup: 1, confusable: 1 };
+const ALL: NoiseLevels = {
+  "label-split": 1,
+  linebreak: 1,
+  regroup: 1,
+  confusable: 1,
+  "space-drop": 1,
+  "space-insert": 1,
+};
 
 let dev: CorpusDocument[];
 beforeAll(() => {
@@ -521,10 +538,11 @@ describe("the noise models, on seed dev with 500 base documents", () => {
 
   it("records the models in the order they are applied", () => {
     // Assert
-    const order: NoiseModel[] = ["label-split", "regroup", "confusable", "linebreak"];
-    for (const document of noisy(dev)) {
+    const all = generateDocuments({ ...DEV, docs: 60, noise: ALL });
+    const place = (model: NoiseModel) => NOISE_ORDER.indexOf(model);
+    for (const document of noisy([...dev, ...all])) {
       for (const { noise = [] } of document.entities) {
-        expect([...noise].sort((a, b) => order.indexOf(a) - order.indexOf(b))).toEqual(noise);
+        expect([...noise].sort((a, b) => place(a) - place(b))).toEqual(noise);
         expect(new Set(noise).size).toBe(noise.length);
       }
     }
@@ -562,13 +580,108 @@ describe("the noise models, on seed dev with 500 base documents", () => {
     const documents = generateDocuments({
       ...DEV,
       docs: 40,
-      noise: { "label-split": 0, linebreak: 0, regroup: 0, confusable: 0 },
+      noise: NO_NOISE,
     });
 
     // Assert
     expect(noisy(documents).map((document) => document.text)).toEqual(
       clean(documents).map((document) => document.text),
     );
+  });
+});
+
+describe("the noise models that are off by default, on seed dev with 500 base documents", () => {
+  const MODELS = [
+    { model: "space-insert", can: canInsertSpace, grows: 1 },
+    { model: "space-drop", can: canDropSpace, grows: -1 },
+  ] as const;
+  const HALF: NoiseLevels = { ...DEFAULT_NOISE, "space-drop": 0.5, "space-insert": 0.5 };
+  let half: CorpusDocument[];
+  beforeAll(() => {
+    half = generateDocuments({ ...DEV, noise: HALF });
+  });
+
+  it("touch nothing until they are asked for", () => {
+    // Act
+    const named = new Set(dev.flatMap(({ entities }) => entities.flatMap((e) => e.noise ?? [])));
+
+    // Assert
+    expect([...named].sort()).toEqual(["confusable", "label-split", "linebreak", "regroup"]);
+  });
+
+  it.each(MODELS)(
+    "records $model on a share of the entities it can change within 0.05 of its probability",
+    ({ model, can }) => {
+      // Act
+      const entities = noisy(half).flatMap((document) => document.entities);
+      const eligible = entities.filter((entity) => can(entity.type, entity.canonical ?? ""));
+      const touched = entities.filter((entity) => entity.noise?.includes(model));
+
+      // Assert
+      expect(eligible.length).toBeGreaterThan(500);
+      expect(touched.every((entity) => eligible.includes(entity))).toBe(true);
+      expect(Math.abs(touched.length / eligible.length - HALF[model])).toBeLessThan(0.05);
+    },
+  );
+
+  it.each(MODELS)(
+    "leaves the clean documents and every other model's entries as they were when $model is turned on",
+    ({ model }) => {
+      // Arrange
+      const base = dev.slice(0, 240);
+
+      // Act
+      const changed = generateDocuments({
+        ...DEV,
+        docs: 120,
+        noise: { ...DEFAULT_NOISE, [model]: 1 },
+      });
+
+      // Assert
+      const entries = (documents: CorpusDocument[]) =>
+        noisy(documents).map((document) =>
+          document.entities.map(({ noise = [] }) => noise.filter((name) => name !== model)),
+        );
+      expect(serializeDocuments(clean(changed))).toBe(serializeDocuments(clean(base)));
+      expect(entries(changed)).toEqual(entries(base));
+    },
+  );
+
+  it.each(MODELS)(
+    "changes the length of a value by $grows with $model alone",
+    ({ model, grows }) => {
+      // Act
+      const documents = generateDocuments({ ...DEV, docs: 60, noise: { ...NO_NOISE, [model]: 1 } });
+      const touched = noisy(documents).flatMap((document) =>
+        document.entities
+          .filter((entity) => entity.noise?.includes(model))
+          .map((entity) => ({ value: under(document, entity), canonical: entity.canonical ?? "" })),
+      );
+
+      // Assert
+      expect(touched.length).toBeGreaterThan(50);
+      for (const { value, canonical } of touched) {
+        expect([...value].length).toBe([...canonical].length + grows);
+        expect(value.replaceAll(" ", "")).toBe(canonical.replaceAll(" ", ""));
+      }
+    },
+  );
+
+  it("never give back the clean value when both touch an entity", () => {
+    // Act
+    const documents = generateDocuments({
+      ...DEV,
+      noise: { ...NO_NOISE, "space-drop": 1, "space-insert": 1 },
+    });
+    const both = noisy(documents).flatMap((document) =>
+      document.entities
+        .filter((entity) => entity.noise?.length === 2)
+        .map((entity) => ({ value: under(document, entity), canonical: entity.canonical })),
+    );
+
+    // Assert
+    expect(both.length).toBeGreaterThan(500);
+    for (const { value, canonical } of both) expect(value).not.toBe(canonical);
   });
 });
 
@@ -579,6 +692,8 @@ describe("after any sequence of models", () => {
     linebreak: level,
     regroup: level,
     confusable: level,
+    "space-drop": level,
+    "space-insert": level,
   });
 
   it("each entity's span covers exactly its value, and no spans overlap", () => {
@@ -639,6 +754,8 @@ describe("after any sequence of models", () => {
         const { type, canonical = "" } = entity;
         expect(entity.noise?.includes("regroup")).toBe(canRegroup(type, canonical));
         expect(entity.noise?.includes("confusable")).toBe(canConfuse(type, canonical));
+        expect(entity.noise?.includes("space-insert")).toBe(canInsertSpace(type, canonical));
+        expect(entity.noise?.includes("space-drop")).toBe(canDropSpace(type, canonical));
         expect(entity.noise?.includes("linebreak")).toBe(canBreak(canonical));
       }
     }

@@ -84,4 +84,11 @@ npx redact-bench generate --profile generic --seed any-string --docs 500 --out e
 npx redact-bench bench --corpus everyday -- python3 my_redactor.py
 ```
 
+Some [noise models](../reference/noise-models.md#models-that-are-off-by-default) are off
+until you name them. This adds dropped and inserted spaces to the default noise:
+
+```
+npx redact-bench generate --seed any-string --noise space-drop=0.1,space-insert=0.1 --out spaced
+```
+
 Next: [gate in CI](gate-in-ci.md).

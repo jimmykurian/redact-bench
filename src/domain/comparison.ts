@@ -3,7 +3,7 @@
 // compare (docs/reference/reports.md): several reports on one corpus as one leaderboard. It holds names
 // and numbers, never text or values.
 
-import { byName, type NoiseModel } from "./corpus.js";
+import { byName, type DefaultNoiseModel, NOISE_MODELS, type NoiseModel } from "./corpus.js";
 import { RedactBenchError } from "./errors.js";
 import type { PairCounts, Report } from "./report.js";
 
@@ -34,8 +34,14 @@ export interface Comparison {
   readonly rows: readonly ComparisonRow[];
   /** Recall by type: one value per row, in the order of `rows`. */
   readonly byType: Readonly<Record<string, readonly (number | null)[]>>;
-  /** Recall by noise model, `none` first: one value per row, in the order of `rows`. */
-  readonly byNoise: Readonly<Record<"none" | NoiseModel, readonly (number | null)[]>>;
+  /**
+   * Recall by noise model, `none` first: one value per row, in the order of `rows`. It has
+   * the models that the reports have.
+   */
+  readonly byNoise: Readonly<
+    Record<"none" | DefaultNoiseModel, readonly (number | null)[]> &
+      Partial<Record<NoiseModel, readonly (number | null)[]>>
+  >;
 }
 
 // Higher first; a ratio that does not exist comes last.
@@ -80,8 +86,9 @@ export function compareReports(reports: readonly Report[]): Comparison {
       byName(a.redactor.name, b.redactor.name) ||
       byName(JSON.stringify(a.redactor), JSON.stringify(b.redactor)),
   );
-  const byNoise = (name: "none" | NoiseModel) =>
-    sorted.map((report) => report.byNoise[name].recall);
+  const noiseRows = (["none", ...NOISE_MODELS] as const).filter((name) =>
+    sorted.some((report) => report.byNoise[name] !== undefined),
+  );
   return {
     format: COMPARISON_FORMAT,
     corpus: first.corpus,
@@ -104,12 +111,8 @@ export function compareReports(reports: readonly Report[]): Comparison {
         sorted.map((report) => report.byType[type]?.recall ?? null),
       ]),
     ),
-    byNoise: {
-      none: byNoise("none"),
-      confusable: byNoise("confusable"),
-      "label-split": byNoise("label-split"),
-      linebreak: byNoise("linebreak"),
-      regroup: byNoise("regroup"),
-    },
+    byNoise: Object.fromEntries(
+      noiseRows.map((name) => [name, sorted.map((report) => report.byNoise[name]?.recall ?? null)]),
+    ) as unknown as Comparison["byNoise"],
   };
 }
