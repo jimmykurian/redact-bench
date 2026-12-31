@@ -10,7 +10,8 @@ import {
 } from "../../src/adapters/redactor-host.js";
 import { corpusPorts } from "../../src/adapters/storage.js";
 import { systemSurroundings } from "../../src/adapters/surroundings.js";
-import type { RedactorLink } from "../../src/app/ports.js";
+import { tesseractEngine } from "../../src/adapters/tesseract.js";
+import type { OcrEngine, RedactorLink } from "../../src/app/ports.js";
 import { runCli } from "../../src/cli/run.js";
 
 /** The absolute path of a file or directory under `tests/fixtures/`. */
@@ -46,7 +47,7 @@ export function inlineLink(spec: RedactorSpec): RedactorLink {
 }
 
 /** Runs the CLI in this process against the real file system, and captures what it prints. */
-export async function cli(argv: readonly string[]) {
+export async function cli(argv: readonly string[], ocr: () => OcrEngine = tesseractEngine) {
   const out: string[] = [];
   const err: string[] = [];
   const code = await runCli(
@@ -56,6 +57,7 @@ export async function cli(argv: readonly string[]) {
       packageInfo: readPackageInfo,
       ports: { ...corpusPorts, surroundings: systemSurroundings },
       links: { inProcess: inlineLink, command: processLink },
+      ocr,
     },
   );
   return {

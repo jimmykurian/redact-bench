@@ -548,7 +548,8 @@ describe("the noise models, on seed dev with 500 base documents", () => {
   it("records the models in the order they are applied", () => {
     // Assert
     const all = generateDocuments({ ...DEV, docs: 60, noise: ALL });
-    const place = (model: NoiseModel) => NOISE_ORDER.indexOf(model);
+    const order: readonly NoiseModel[] = NOISE_ORDER;
+    const place = (model: NoiseModel) => order.indexOf(model);
     for (const document of noisy([...dev, ...all])) {
       for (const { noise = [] } of document.entities) {
         expect([...noise].sort((a, b) => place(a) - place(b))).toEqual(noise);

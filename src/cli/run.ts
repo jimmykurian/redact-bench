@@ -1,6 +1,7 @@
 // Copyright (c) Jimmy Kurian 2026. Licensed under the Apache License, Version 2.0.
 
 import type { PackageInfo } from "../adapters/package-info.js";
+import type { OcrEngine } from "../app/ports.js";
 import type { RunPorts } from "../app/run-corpus.js";
 import type { USE_CASES } from "../app/use-cases.js";
 import { RedactBenchError } from "../domain/errors.js";
@@ -11,6 +12,7 @@ import { doctorCommand } from "./doctor.js";
 import { EXIT_OK, exitCodeFor } from "./exit-codes.js";
 import { explainCommand } from "./explain.js";
 import { generateCommand } from "./generate.js";
+import { ocrCommand } from "./ocr.js";
 import type { RedactorLinks } from "./redactor-args.js";
 import { scoreCommand } from "./score.js";
 import { validateCommand } from "./validate.js";
@@ -18,6 +20,7 @@ import { validateCommand } from "./validate.js";
 /** Every command, in the order docs/reference/cli.md lists them. */
 export const COMMANDS = [
   "generate",
+  "ocr",
   "validate",
   "run",
   "score",
@@ -36,6 +39,7 @@ export interface CliContext {
   readonly packageInfo: () => PackageInfo;
   readonly ports: RunPorts;
   readonly links: RedactorLinks;
+  readonly ocr: () => OcrEngine;
 }
 
 /** Where the CLI writes. Each call is one line, without its newline. */
@@ -71,6 +75,7 @@ async function dispatch(argv: readonly string[], io: CliIo, context: CliContext)
       version: () => context.packageInfo().version,
     });
   }
+  if (name === "ocr") return ocrCommand(rest, io, { ...context.ports, ocr: context.ocr });
   if (name === "validate") return validateCommand(rest, io, context.ports);
   if (name === "score") return scoreCommand(rest, io, context.ports);
   if (name === "run") return runCommand(rest, io, context);

@@ -51,7 +51,7 @@ export function serializeDocuments(documents: readonly CorpusDocument[]): string
  * Absent fields stay absent.
  */
 export function serializeManifest(corpus: Corpus): string {
-  const { generator, counts } = corpus;
+  const { generator, ocr, counts } = corpus;
   const ordered = {
     format: corpus.format,
     name: corpus.name,
@@ -68,6 +68,17 @@ export function serializeManifest(corpus: Corpus): string {
             docs: generator.docs,
             templates: generator.templates,
             noise: generator.noise,
+          },
+    ocr:
+      ocr === undefined
+        ? undefined
+        : {
+            engine: ocr.engine,
+            version: ocr.version,
+            font: ocr.font,
+            dpi: ocr.dpi,
+            misread: ocr.misread,
+            unreadable: ocr.unreadable,
           },
     counts: {
       documents: counts.documents,

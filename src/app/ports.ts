@@ -2,6 +2,7 @@
 
 // What the use cases need from the outside. The adapters implement these.
 
+import type { PageReading } from "../domain/ocr.js";
 import type { RedactorReady } from "../domain/protocol.js";
 import type { Run } from "../domain/run.js";
 
@@ -70,6 +71,24 @@ export interface RedactorLink {
   close(): Promise<void>;
   /** Stops the redactor now, whatever it is doing. */
   stop(): Promise<void>;
+}
+
+/** Draws texts as pages and reads them back. Several pages may be in flight at a time. */
+export interface OcrEngine {
+  readonly name: string;
+  /** How many pages to have in flight. */
+  readonly parallel: number;
+  /** Checks that the engine can be used, and resolves to its version. */
+  open(): Promise<string>;
+  /** Rejects with a `RedactBenchError` that names the document and never its text. */
+  read(page: {
+    readonly id: string;
+    readonly text: string;
+    readonly font: string;
+    readonly dpi: number;
+  }): Promise<PageReading>;
+  /** Removes whatever the engine wrote, also when `open` or `read` failed. */
+  close(): Promise<void>;
 }
 
 /** The clock and the machine, which only a run records. */

@@ -15,6 +15,7 @@ import {
   type Marker,
   type Mention,
   type NoiseModel,
+  type OcrInfo,
   type ValidationIssue,
   type Variant,
 } from "./corpus.js";
@@ -72,6 +73,7 @@ export function parseCorpus(source: CorpusSource): ParsedCorpus {
     ...(manifest.synthetic === undefined ? {} : { synthetic: manifest.synthetic }),
     offsets: "codepoint",
     ...(manifest.generator === undefined ? {} : { generator: manifest.generator }),
+    ...(manifest.ocr === undefined ? {} : { ocr: manifest.ocr }),
     counts: manifest.counts ?? countCorpus(documents),
     digest: source.digest,
     documents,
@@ -122,6 +124,10 @@ function parseManifest(text: string, issues: ValidationIssue[]): Manifest | unde
   if (raw.generator !== undefined && generator === undefined) {
     bad("generator", "the object the generator writes (see the corpus format reference)");
   }
+  const ocr = raw.ocr === undefined ? undefined : parseOcr(raw.ocr);
+  if (raw.ocr !== undefined && ocr === undefined) {
+    bad("ocr", "the object the ocr command writes (see the corpus format reference)");
+  }
   if (issues.length > before) return undefined;
   return {
     format: raw.format as number,
@@ -129,6 +135,7 @@ function parseManifest(text: string, issues: ValidationIssue[]): Manifest | unde
     ...(raw.synthetic === undefined ? {} : { synthetic: raw.synthetic as boolean }),
     offsets: raw.offsets as OffsetUnit,
     ...(generator === undefined ? {} : { generator }),
+    ...(ocr === undefined ? {} : { ocr }),
     ...(counts === undefined ? {} : { counts }),
     ...(raw.digest === undefined ? {} : { digest: raw.digest as string }),
   };
@@ -148,6 +155,22 @@ function parseCounts(value: unknown): CorpusCounts | undefined {
     byType[type] = count;
   }
   return { documents, entities, decoys, byType };
+}
+
+function parseOcr(value: unknown): OcrInfo | undefined {
+  if (!isObject(value)) return undefined;
+  const { engine, version, font, dpi, misread, unreadable } = value;
+  if (
+    typeof engine !== "string" ||
+    typeof version !== "string" ||
+    typeof font !== "string" ||
+    !isCount(dpi) ||
+    !isCount(misread) ||
+    !isCount(unreadable)
+  ) {
+    return undefined;
+  }
+  return { engine, version, font, dpi, misread, unreadable };
 }
 
 function parseGenerator(value: unknown): GeneratorInfo | undefined {

@@ -304,6 +304,9 @@
         "linebreak": {
           "$ref": "#/$defs/noiseRow"
         },
+        "ocr": {
+          "$ref": "#/$defs/noiseRow"
+        },
         "regroup": {
           "$ref": "#/$defs/noiseRow"
         },
@@ -465,6 +468,7 @@
                 "diacritics",
                 "label-split",
                 "linebreak",
+                "ocr",
                 "regroup",
                 "space-drop",
                 "space-insert"

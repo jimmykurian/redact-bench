@@ -10,7 +10,7 @@ import type { NoiseModel } from "../domain/corpus.js";
  * The streams of one base document: `layout` is label-split's, and every other noise model
  * has one of its own name. Character models take the entity id as well.
  */
-export type StreamName = "content" | "layout" | Exclude<NoiseModel, "label-split">;
+export type StreamName = "content" | "layout" | Exclude<NoiseModel, "label-split" | "ocr">;
 
 /** What names one stream. */
 export interface StreamId {

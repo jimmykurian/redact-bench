@@ -7,7 +7,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { generateCorpus, writeCorpus } from "../../src/adapters/generate.js";
 import { sha256 } from "../../src/adapters/sha256.js";
 import { readCorpus } from "../../src/adapters/storage.js";
-import { NOISE_MODELS } from "../../src/domain/corpus.js";
+import { NOISE_ORDER } from "../../src/corpus/noise.js";
 import { serializeDocuments } from "../../src/domain/corpus-serialize.js";
 import type { Report } from "../../src/domain/report.js";
 import { cli } from "../support/cli.js";
@@ -142,7 +142,7 @@ describe("the pinned digests", () => {
         "--docs",
         "8",
         "--noise",
-        NOISE_MODELS.map((model) => `${model}=0.5`).join(","),
+        NOISE_ORDER.map((model) => `${model}=0.5`).join(","),
         "--out",
         outDir(),
       ]);
