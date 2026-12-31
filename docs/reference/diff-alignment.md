@@ -60,7 +60,8 @@ The result is `unalignable` ([errors](redactors.md#errors)) when:
 - the text has words and none of them is kept. An output such as `Internal error` would
   otherwise score as a perfect redaction;
 - the best alignment leaves more than 2,000 words unpaired, in the text and the output
-  together. This bounds the time and memory one document can take.
+  together. The work grows with the length of the text times the words left unpaired, and
+  this caps the second.
 
 `run.json` and `doctor` give the mode as `diff` when at least one result was aligned this way,
 even if others came in another mode, where they would otherwise say `mixed`. A reader can

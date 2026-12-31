@@ -57,7 +57,8 @@ a piece of a removed word still in the output counts as kept.
   returns spans. The scoreboard's redactors do not use it.
 - #64 asks that random redactions are recovered exactly. That holds for the letters and
   numbers when the output is alignable, no word of a replacement equals, begins or ends a
-  word of the text, and no removed value could be confused with a kept one. Outputs that are
+  word of the text, no removed value could be confused with a kept one, and every value is
+  made of whole words that its removal does not join to their neighbors. Outputs that are
   `unalignable` have tests of their own. The property test says so, and a second one checks that no
   word is counted as removed when some best alignment keeps it.
 - `redactors.md`, `protocol.md`, `reports.md`, `doctor.md`, the adapter guide, the TypeScript
