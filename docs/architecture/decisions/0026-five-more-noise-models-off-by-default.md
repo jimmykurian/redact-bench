@@ -1,6 +1,6 @@
 # 0026. Five more noise models, off by default, and `columns` may cut an entity into several spans
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-31
 
 ## Context

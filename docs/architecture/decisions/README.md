@@ -35,7 +35,7 @@ when the specification was split into these docs
 | [0023](0023-label-agreement-is-reported-beside-recall-and-never-gated.md) | Label agreement is reported beside recall, through label maps applied at scoring, and never gated | Accepted | 2026-12-08 |
 | [0024](0024-the-github-action-is-a-composite-action-released-with-the-package.md) | The GitHub Action is a composite action, released with the package, that posts its own comment | Accepted | 2026-12-12 |
 | [0025](0025-the-generic-profile-shares-the-type-names-and-adds-five.md) | The generic profile shares the type names and adds five, and a built-in label map keeps a label known on a generated corpus | Accepted | 2026-12-12 |
-| [0026](0026-five-more-noise-models-off-by-default.md) | Five more noise models, off by default; `columns` may cut an entity into several spans | Proposed | 2026-12-31 |
+| [0026](0026-five-more-noise-models-off-by-default.md) | Five more noise models, off by default; `columns` may cut an entity into several spans | Accepted | 2026-12-31 |
 
 ## When to write one
 

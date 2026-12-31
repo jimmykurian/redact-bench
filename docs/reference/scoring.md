@@ -74,7 +74,7 @@ Nothing covers the card, so e3 is `missed`. The significant sizes are 7 (e1), 9 
 - `byNoise`: over entities of noisy documents. One row per noise model, counting every
   entity that carries it (an entity with two models counts in both), and a row `none` for
   entities with an empty `noise`. The four models that are on by default always have a row;
-  one that is [off by default](noise-models.md#models-that-are-off-by-default) (proposed)
+  one that is [off by default](noise-models.md#models-that-are-off-by-default)
   has a row when an entity of the corpus carries it.
 - `byMention`: `labeled` and `bare`, pooled; and the same two rows inside every `byType`
   entry.

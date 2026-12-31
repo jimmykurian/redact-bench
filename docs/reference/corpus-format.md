@@ -114,7 +114,7 @@ Everything else is optional. `base` and `variant` turn on the paired analysis, `
 breakdown by noise model, `mention` the breakdown by mention. `spans` is an array because
 an entity can be discontinuous. The generator writes one span per entity, decoy and neutral
 span, except where the [`columns`](noise-models.md#models-that-are-off-by-default) noise
-model (proposed) cuts one in pieces. Keys are
+model cuts one in pieces. Keys are
 written in the order shown.
 
 When `base` and `variant` are present, the same entity `id` in the clean and the noisy

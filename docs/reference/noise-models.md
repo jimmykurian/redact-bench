@@ -7,7 +7,7 @@ The clean variant has none. In the noisy variant each model is applied independe
 its probability, and every entity it touches records it in `noise`.
 
 The five models under [Models that are off by default](#models-that-are-off-by-default) are
-proposed in
+decided in
 [0026](../architecture/decisions/0026-five-more-noise-models-off-by-default.md) and not
 built yet.
 
