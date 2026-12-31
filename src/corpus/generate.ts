@@ -17,13 +17,17 @@ import {
   breakLine,
   canBreak,
   canConfuse,
+  canDropSpace,
+  canInsertSpace,
   canRegroup,
   confuse,
+  dropSpace,
+  insertSpace,
   NOISE_ORDER,
   type NoiseLevels,
   regroup,
 } from "./noise.js";
-import { type Random, streamFor } from "./prng.js";
+import { type Random, type StreamName, streamFor } from "./prng.js";
 import { card } from "./templates/card.js";
 import { form } from "./templates/generic/form.js";
 import { letter as genericLetter } from "./templates/generic/letter.js";
@@ -134,7 +138,7 @@ function toDocument(
 export function renderNoisy(
   model: DocumentModel,
   levels: NoiseLevels,
-  streams: (stream: "layout" | "regroup" | "confusable" | "linebreak", entity?: string) => Random,
+  streams: (stream: Exclude<StreamName, "content">, entity?: string) => Random,
 ): { rendered: Rendered; noise: Map<string, NoiseModel[]> } {
   // Layout noise: one decision and one form per field block, always both drawn.
   const layout = streams("layout");
@@ -159,20 +163,29 @@ export function renderNoisy(
   const models = [
     { name: "regroup", can: canRegroup, change: regroup },
     { name: "confusable", can: canConfuse, change: confuse },
+    { name: "space-insert", can: canInsertSpace, change: insertSpace },
+    { name: "space-drop", can: canDropSpace, change: dropSpace },
     {
       name: "linebreak",
       can: (_type: string, value: string) => canBreak(value),
       change: breakLine,
     },
   ] as const;
+  const inserted = new Map<string, number>();
   for (const { name, can, change } of models) {
     for (const span of entities) {
       if (!can(span.mark.type, span.mark.text)) continue;
       const random = streams(name, span.id);
       if (!random.chance(levels[name])) continue;
       const before = textOf(rendered.points, span);
-      const after = change(before, random);
+      const after = change(before, random, inserted.get(span.id));
       if (after === before) continue;
+      if (name === "space-insert") {
+        inserted.set(
+          span.id,
+          [...after].findIndex((character, at) => character !== before[at]),
+        );
+      }
       replaceRange(rendered, span.start, span.end, after);
       record(span.id, name);
     }

@@ -4,7 +4,7 @@
   "synthetic": true,
   "offsets": "codepoint",
   "generator": {
-    "version": "0.2.0",
+    "version": "0.3.0",
     "generatorVersion": 2,
     "profile": "generic",
     "seed": "golden-17",
@@ -14,7 +14,9 @@
       "label-split": 0.3,
       "linebreak": 0.12,
       "regroup": 0.25,
-      "confusable": 0.1
+      "confusable": 0.1,
+      "space-drop": 0,
+      "space-insert": 0
     }
   },
   "counts": {
