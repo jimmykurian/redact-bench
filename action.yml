@@ -23,7 +23,7 @@ inputs:
     default: redact-bench-out
   version:
     description: The redact-bench version to install from npm, or any spec pnpm add takes.
-    default: "0.2.0" # x-release-please-version
+    default: "0.3.0" # x-release-please-version
   timeout:
     description: Passed as --timeout, the seconds one document may take.
     default: "30"
