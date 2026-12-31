@@ -44,7 +44,8 @@ of the page was lost. The font and the machine move those numbers.
 
 Each document is written as it was, with `variant` `clean`, and again with `variant` `noisy`
 and the text Tesseract gave. A document with no `base` gets its own id as the `base`. The
-noisy id is the `base` and `.noisy`.
+noisy id is the `base` and `.noisy`. When a document of the corpus already has that id, the
+command exits 2 and names it, before it draws a page.
 
 ## Entities, decoys and neutral spans
 
