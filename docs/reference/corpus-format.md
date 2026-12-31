@@ -112,7 +112,9 @@ CPT 99213  $184.00
 Required in any corpus: `id`, `text`, and for each entity `id`, `type` and `spans`.
 Everything else is optional. `base` and `variant` turn on the paired analysis, `noise` the
 breakdown by noise model, `mention` the breakdown by mention. `spans` is an array because
-an entity can be discontinuous; the generator writes one span per entity in v0.1. Keys are
+an entity can be discontinuous. The generator writes one span per entity, decoy and neutral
+span, except where the [`columns`](noise-models.md#models-that-are-off-by-default) noise
+model (proposed) cuts one in pieces. Keys are
 written in the order shown.
 
 When `base` and `variant` are present, the same entity `id` in the clean and the noisy
