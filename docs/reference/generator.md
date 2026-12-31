@@ -150,16 +150,20 @@ most 255, such as `10.4.2.118`, shaped like an IPv4 address on purpose), and `am
   the stream's name (and the entity id for a character model): the JSON array
   `["<seed>","<profile>",<index>,"<stream>"]`, with the entity id as a fifth item, where
   the index counts base documents from 0 and the streams are `content`, `layout`,
-  `regroup`, `confusable` and `linebreak`. The hash and the key format are part of the
+  `regroup`, `confusable` and `linebreak`, and one named after each of the
+  [models that are off by default](noise-models.md#models-that-are-off-by-default).
+  The hash and the key format are part of the
   generator's output: changing either bumps `GENERATOR_VERSION`.
 - The digest is SHA-256 from `node:crypto`, computed outside `domain` and `corpus`. The
   generator returns documents and counts, a serializer in `domain` fixes the bytes of
   `documents.jsonl`, and the generate use case stamps the digest through a port.
 - `GENERATOR_VERSION` is an integer in the manifest. Any change to generator output bumps
-  it. Adding a profile changes no other profile's output and does not bump it. Tests pin
+  it. Adding a profile changes no other profile's output and does not bump it, and neither
+  does adding a noise model that is off by default. Tests pin
   the digest of two small corpora per profile (`--seed pin-a --docs 8` and
   `--seed pin-b --docs 8 --no-noise`, each with `--profile`), and they run on Linux,
-  macOS and Windows.
+  macOS and Windows. A third per profile, `--seed pin-c --docs 8` with every noise model at
+  0.5, comes with the models that are off by default.
 - The generator writes only characters whose Unicode properties are the same in every
   supported Node version.
 

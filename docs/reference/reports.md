@@ -65,7 +65,9 @@ The report, with `ROW` standing for those seven fields:
 
 Every key above is always present, in this order. `byType` has one entry per type in
 scope, sorted by name. `byVariant` and `byMention` always have both rows. `byNoise` always
-has `none` first, then the four models by name. A row with nothing to count has zero
+has `none` first, then the noise models by name: always the four that are on by default,
+and each that is [off by default](noise-models.md#models-that-are-off-by-default)
+only when an entity of the corpus names it, whatever the scope. A row with nothing to count has zero
 counts, and `null` for its ratios and its interval.
 
 An entity is counted in a breakdown only when the corpus carries that field for it.
