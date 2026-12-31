@@ -88,6 +88,9 @@ export async function ocrDirectory(
       `--dpi must be a whole number from ${MIN_DPI} to ${MAX_DPI}.`,
     );
   }
+  if (request.name === "") {
+    throw new RedactBenchError("usage", "--name must not be empty; leave it out for the default.");
+  }
   if (!request.force && (await ports.storage.exists(request.out))) {
     throw new RedactBenchError(
       "usage",

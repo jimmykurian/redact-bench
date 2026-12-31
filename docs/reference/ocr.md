@@ -22,7 +22,7 @@ it.
 | --- | --- |
 | `--font` | The font of the page, as `fc-list` names its family. `DejaVu Sans Mono` when absent. A font the machine does not have exits 2; on macOS, `Courier New` is one it has |
 | `--dpi` | The resolution of the page, a whole number from 100 to 600; 150 when absent. Lower is harder to read |
-| `--name` | The name of the new corpus: the name of `C`, a hyphen and `ocr` when absent |
+| `--name` | The name of the new corpus: the name of `C`, a hyphen and `ocr` when absent. An empty one exits 2 |
 | `--out`, `--force` | As for `generate` |
 
 In a trial, about one value in six was misread at 150 dpi and fewer at 200, and near 110 most

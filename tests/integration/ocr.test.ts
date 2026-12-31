@@ -108,11 +108,13 @@ describe("ocr", { timeout: 30_000 }, () => {
   it("gives the same corpus twice, and leaves nothing in the temporary directory", async () => {
     // Act
     const argv = ["ocr", "--corpus", GOLDEN, "--out", out, "--force"];
-    await cli(argv, standIns());
+    const before = await cli(argv, standIns());
     const first = manifest().digest;
-    await cli(argv, standIns());
+    rmSync(out, { recursive: true });
+    const after = await cli(argv, standIns());
 
     // Assert
+    expect([before.code, after.code]).toEqual([0, 0]);
     expect(manifest().digest).toBe(first);
     expect(readdirSync(temporary)).toEqual([]);
     expect(existsSync("fonts.conf")).toBe(false);
@@ -193,6 +195,7 @@ describe("ocr", { timeout: 30_000 }, () => {
   it.each([
     { name: "a low resolution", argv: ["--dpi", "99"], says: "whole number from 100 to 600" },
     { name: "a high resolution", argv: ["--dpi", "601"], says: "whole number from 100 to 600" },
+    { name: "an empty name", argv: ["--name", ""], says: "--name must not be empty" },
     { name: "no such font", argv: ["--font", "No Such Font"], says: 'the font "No Such Font"' },
   ])("exits 2 for $name", async ({ argv, says }) => {
     // Act
@@ -344,9 +347,11 @@ describe("ocr", { timeout: 30_000 }, () => {
       const argv = ["ocr", "--corpus", GOLDEN, "--out", out, "--font", REAL_FONT ?? "", "--force"];
       const { code, stderr } = await cli(argv);
       const first = manifest();
-      await cli(argv);
+      rmSync(out, { recursive: true });
+      const again = await cli(argv);
 
       // Assert
+      expect(again.code).toBe(0);
       expect(stderr).toBe("");
       expect(code).toBe(0);
       expect(manifest().digest).toBe(first.digest);
