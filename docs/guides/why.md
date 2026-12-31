@@ -10,9 +10,10 @@ as an `O`.
 redact-bench measures both: how much a redactor catches, and how much of that it loses
 when the same document has been through OCR. It is three things in one package.
 
-- **A corpus.** Synthetic US medical documents (statements, intake forms, referral
-  letters, insurance cards) in pairs: a clean rendering, and a noisy one put through OCR
-  noise models. The position of every identifier is recorded.
+- **A corpus.** Synthetic US documents in pairs: a clean rendering, and a noisy one put
+  through OCR noise models. The position of every identifier is recorded. The `us-medical`
+  profile writes statements, intake forms, referral letters and insurance cards; the
+  `generic` profile writes letters from companies, application forms and support tickets.
 - **A contract.** A redactor plugs in through a six-message JSON Lines protocol on stdin
   and stdout, or through a ten-line in-process adapter. Any language, any library.
 - **A gate.** Per-type recall thresholds, a baseline that only goes up, exit codes, and a
@@ -44,7 +45,8 @@ The closest tools, checked in December 2026:
 
 - The noise models imitate OCR artifacts in text. Nothing is rendered to an image and
   read back.
-- The corpus is synthetic US medical paperwork. It says little about other kinds of
+- The corpus is synthetic US paperwork: medical documents, and with `--profile generic`
+  everyday letters, forms and support tickets. It says little about other kinds of
   document, other countries or other languages.
 - A score is evidence about these artifacts on these documents. It is not a
   certification, and it does not show that a redactor is safe on yours. To measure

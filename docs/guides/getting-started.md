@@ -75,4 +75,13 @@ npx redact-bench generate --seed any-string --docs 500 --out fresh
 npx redact-bench bench --corpus fresh -- python3 my_redactor.py
 ```
 
+The frozen corpus is medical paperwork. For everyday documents (letters from a bank or a
+landlord, application forms, support tickets with usernames and IP addresses), generate
+with `--profile generic`:
+
+```
+npx redact-bench generate --profile generic --seed any-string --docs 500 --out everyday
+npx redact-bench bench --corpus everyday -- python3 my_redactor.py
+```
+
 Next: [gate in CI](gate-in-ci.md).

@@ -475,6 +475,49 @@ describe("the generic profile, end to end", () => {
   });
 });
 
+describe("the hand-checked generic corpus", () => {
+  // tests/fixtures/corpus-generic-golden: every span of its six documents was checked by
+  // hand against docs/reference/generator.md. It changes only with GENERATOR_VERSION,
+  // and then it is written again with the command in tests/fixtures/README.md and checked
+  // by hand again.
+  const dir = join("tests", "fixtures", "corpus-generic-golden");
+
+  it("is what the generator writes for its seed, byte for byte", () => {
+    // Arrange
+    const manifest = JSON.parse(readFileSync(join(dir, "manifest.json"), "utf8")) as {
+      generator: Record<string, unknown>;
+    };
+
+    // Act
+    const again = generateCorpus({
+      seed: "golden-17",
+      profile: "generic",
+      docs: 3,
+      name: "generic-golden",
+    });
+
+    // Assert
+    expect(serializeDocuments(again.documents)).toBe(
+      readFileSync(join(dir, "documents.jsonl"), "utf8"),
+    );
+    expect({ ...manifest.generator, version: "" }).toEqual({ ...again.generator, version: "" });
+  });
+
+  it("has every type of the profile and every noise model", async () => {
+    // Act
+    const corpus = await readCorpus(dir);
+    const noise = new Set(
+      corpus.documents.flatMap((document) =>
+        document.entities.flatMap((entity) => entity.noise ?? []),
+      ),
+    );
+
+    // Assert
+    expect(Object.keys(corpus.counts.byType)).toHaveLength(15);
+    expect([...noise].sort()).toEqual(["confusable", "label-split", "linebreak", "regroup"]);
+  });
+});
+
 describe("writeCorpus", () => {
   it("writes a corpus that readCorpus reads back as it was", async () => {
     // Arrange

@@ -4,9 +4,10 @@ redact-bench scores any PII or PHI redactor against synthetic documents with kno
 truth, measures what OCR noise does to that score, and fails CI when recall drops. It is
 three things in one package:
 
-- **A corpus.** Synthetic US medical documents (statements, intake forms, referral
-  letters, insurance cards) in pairs: a clean rendering, and a noisy one put through OCR
-  noise models. The position of every identifier is recorded.
+- **A corpus.** Synthetic US documents in pairs: a clean rendering, and a noisy one put
+  through OCR noise models. The position of every identifier is recorded. The `us-medical`
+  profile writes statements, intake forms, referral letters and insurance cards; the
+  `generic` profile writes letters from companies, application forms and support tickets.
 - **A contract.** A redactor plugs in through a six-message JSON Lines protocol on stdin
   and stdout, or through a ten-line in-process adapter. Any language, any library.
 - **A gate.** Per-type recall thresholds, a baseline that only goes up, exit codes, and a
@@ -210,7 +211,8 @@ exact definitions and a worked example, and
 
 - The noise models imitate OCR artifacts in text. Nothing is rendered to an image and read
   back.
-- The corpus is synthetic US medical paperwork. It says little about other kinds of
+- The corpus is synthetic US paperwork: medical documents, and with `--profile generic`
+  everyday letters, forms and support tickets. It says little about other kinds of
   document, other countries or other languages. To measure those, label your own documents
   in the corpus format ([Bring your own corpus](docs/guides/bring-your-own-corpus.md)) and
   score against them.
