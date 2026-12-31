@@ -98,6 +98,8 @@ you:
 | `confusable` | Patterns expect a digit where OCR wrote a letter |
 | `space-drop` | The redactor finds a name or an address by the spaces between its words |
 | `space-insert` | The redactor needs a word or a number to be in one piece |
+| `case` | The redactor finds names by their capital letters |
+| `diacritics` | The redactor looks names up in a list that has only the accented spelling |
 
 ## Labeled and bare
 
