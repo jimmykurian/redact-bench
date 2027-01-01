@@ -54,7 +54,8 @@ lints, the pack, the scoreboard check and the scrub.
 ## Property tests
 
 fast-check covers what examples cannot: offset conversion between the three units, the
-alignment of `redacted` and `masked` results, span remapping under every sequence of noise
+alignment of `redacted` and `masked` results, the diff alignment against a slow and literal
+reading of its rules, span remapping under every sequence of noise
 models, the value generators against their validators, and the seven
 [scoring invariants](../reference/scoring.md#invariants).
 
