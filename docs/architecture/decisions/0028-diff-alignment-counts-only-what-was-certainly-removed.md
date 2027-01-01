@@ -1,6 +1,6 @@
 # 0028. Diff alignment is asked for, compares words, and counts only what was certainly removed
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-31
 
 ## Context

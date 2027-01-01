@@ -3,7 +3,7 @@
 How redact-bench finds what a redactor removed when all it has is the text that came back:
 no offsets, no sentinel, and not the same length.
 
-Proposed in
+Decided in
 [0028](../architecture/decisions/0028-diff-alignment-counts-only-what-was-certainly-removed.md),
 and not built yet.
 
@@ -96,6 +96,8 @@ And on other texts:
 - **Letters or digits used as a mask hide a kept part.** `Jxxx` is one word that is not the
   start of `Jane`, so the `J` that survived is not seen. Output like this is usually as long
   as the text: use `masked`.
+- **A few letters change more than their case or accent.** `ß` returned as `SS`, or `ø` as `o`, is
+  not equal under rule 2, so the word counts as removed although it can still be read.
 - **A value moved elsewhere** counts as removed when it no longer fits the order of the text.
 - **A redactor that rewrites the text**, as a language model may, is charged for every word
   it changed: `overRedaction` rises, and so can recall. Read the two together.
