@@ -39,7 +39,7 @@ describe("alignDiff", () => {
       output: "Patient: <NAME_1>, SSN <SSN_1>",
       expected: spans([9, 17], [23, 29], [31, 34]),
     },
-    { text: "Email ﬃx", output: "Email ff***", expected: spans([7, 8]) },
+    { text: "Email \uFB03x", output: "Email ff***", expected: spans([7, 8]) },
     { text: "Patient: Jane Doe", output: "Internal error", expected: undefined },
   ])("gives the page's spans for $output", ({ text, output, expected }) => {
     // Act
@@ -61,8 +61,8 @@ describe("alignDiff", () => {
     },
     {
       name: "lost accents, composed or not",
-      text: "Zoe\u0301 Andr\u00e9",
-      output: "Zoe Andre",
+      text: "cafe\u0301 entr\u00e9e",
+      output: "cafe entree",
       expected: [],
     },
     {
