@@ -5,6 +5,19 @@ on `main`: a pull request is squash merged, so its title is the line that appear
 A change that alters what the generator writes says so in its title, with the new
 generator version.
 
+## [0.5.0](https://github.com/jimmykurian/redact-bench/compare/v0.4.0...v0.5.0) (2027-01-02)
+
+
+### Features
+
+* **domain:** align redacted text with its input by a word diff ([#113](https://github.com/jimmykurian/redact-bench/issues/113)) ([8839e71](https://github.com/jimmykurian/redact-bench/commit/8839e711af01edba7c7693479ee968e55041ce0b))
+* score redacted text without a sentinel through the diff ([#114](https://github.com/jimmykurian/redact-bench/issues/114)) ([5aa2151](https://github.com/jimmykurian/redact-bench/commit/5aa21513597de19ceeed0c10a9672de9a7746908))
+
+
+### Documentation
+
+* decide diff alignment for redacted text without a sentinel (record 0028) ([#111](https://github.com/jimmykurian/redact-bench/issues/111)) ([021ac5c](https://github.com/jimmykurian/redact-bench/commit/021ac5c7d57e427204de5a7295b970f9963a87a3))
+
 ## [0.4.0](https://github.com/jimmykurian/redact-bench/compare/v0.3.0...v0.4.0) (2026-12-31)
 
 
