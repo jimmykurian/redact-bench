@@ -39,6 +39,42 @@ nothing imports it. `generateCorpus` is the generate use case with the `node:cry
 already wired, so the corpus it returns carries its digest. `validateCorpus` checks every
 rule of the [corpus format](corpus-format.md) except the digest, which `readCorpus` checks against the file.
 
+## In a browser
+
+Decided in
+[0030](../architecture/decisions/0030-a-browser-entry-that-scores-and-generates.md), and not
+built yet.
+
+The whole surface of `import ... from "redact-bench/browser"`:
+
+```ts
+export function generateCorpus(options: GenerateOptions): Corpus;
+export function parseCorpus(files: CorpusFiles): Corpus;
+export function parseRun(files: RunFiles): Run;
+export function validateCorpus(corpus: Corpus): ValidationIssue[];
+export function scoreRun(corpus: Corpus, run: Run, options?: ScoreOptions): Report;
+export function evaluateGate(report: Report, gate: GateConfig, baseline?: Baseline): GateResult;
+export function compareReports(reports: Report[]): Comparison;
+export type { Baseline, Comparison, Corpus, CorpusDocument, CorpusFiles, Entity, GateConfig,
+  GateResult, GenerateOptions, Report, Run, RunFiles, ScoreOptions, Span, ValidationIssue };
+```
+
+- A function that `redact-bench` also has takes the same arguments and gives the same result,
+  digest included.
+- `CorpusFiles` is `{ manifest: Uint8Array; documents: Uint8Array }`: the bytes of
+  `manifest.json` and `documents.jsonl`. `RunFiles` is `{ run: Uint8Array; predictions:
+  Uint8Array }`: the bytes of `run.json` and `predictions.jsonl`. They are bytes because the
+  digest is taken over the file as it is.
+- `parseCorpus` checks every rule of the [corpus format](corpus-format.md), the digest included,
+  and throws what `readCorpus` rejects with. `parseRun` throws on a run that `score` would refuse
+  to read.
+- It does not run a redactor, read a file or use the network. The page gets the bytes, from a
+  file picker or from its own server.
+- Nothing it loads imports a `node:` module, and its types need no `@types/node`. It is plain
+  ES2023 modules, with no bundled or minified build. It works in Node too.
+
+## Schemas
+
 `schemas/` holds JSON Schemas for the manifest, a document, a prediction, `run.json`,
 `report.json`, the doctor report, the config, the baseline and each protocol message. They ship in the
 package, and `task lint:schemas` validates every fixture and golden against them.
