@@ -154,7 +154,8 @@ most 255, such as `10.4.2.118`, shaped like an IPv4 address on purpose), and `am
   [models that are off by default](noise-models.md#models-that-are-off-by-default).
   The hash and the key format are part of the
   generator's output: changing either bumps `GENERATOR_VERSION`.
-- The digest is SHA-256 from `node:crypto`, computed outside `domain` and `corpus`. The
+- The digest is SHA-256 from `node:crypto`, computed outside `domain` and `corpus`
+  (`redact-bench/browser` has [one of its own](api.md#in-a-browser), with the same result). The
   generator returns documents and counts, a serializer in `domain` fixes the bytes of
   `documents.jsonl`, and the generate use case stamps the digest through a port.
 - `GENERATOR_VERSION` is an integer in the manifest. Any change to generator output bumps

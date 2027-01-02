@@ -90,7 +90,7 @@ the `lock` workflow uploads
 | `src/app/` | The use cases and the ports they need |
 | `src/adapters/` | Files, the process protocol, HTTP, the built-in redactors, the OCR programs, the report formats |
 | `src/cli/` | Arguments, exit codes, wiring |
-| `src/index.ts` | The public API: re-exports only |
+| `src/index.ts`, `src/browser.ts` | The public API, and the one for a browser: re-exports only |
 | `schemas/` | JSON Schemas for every file format and protocol message |
 | `corpora/` | The frozen corpus. It never changes |
 | `examples/` | Two complete redactors that speak the protocol, and `gate/`, the config the `redaction` workflow gates one of them with |

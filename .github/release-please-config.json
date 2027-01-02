@@ -22,7 +22,10 @@
   "packages": {
     ".": {
       "package-name": "redact-bench",
-      "extra-files": [{ "type": "generic", "path": "action.yml" }]
+      "extra-files": [
+        { "type": "generic", "path": "action.yml" },
+        { "type": "generic", "path": "src/adapters/package-version.ts" }
+      ]
     }
   }
 }

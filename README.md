@@ -179,6 +179,12 @@ for any type, falls below what is recorded. When a number goes up, `bench` says 
 prints the command that locks it in. Lowering a recorded number takes
 `--allow-regression`, on purpose. `tolerance` in the gate allows a small fall.
 
+## In a browser
+
+`redact-bench/browser` generates, scores, gates and compares in a page, with no server. It does
+not run a redactor: the page scores a run made elsewhere. The
+[API reference](docs/reference/api.md#in-a-browser) has its exports and an example.
+
 ## What the numbers mean
 
 - **Recall** is the headline, and what the gate reads: identifiers fully redacted, over
