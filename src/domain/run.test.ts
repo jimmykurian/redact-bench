@@ -114,7 +114,7 @@ describe("parseRun", () => {
     {
       name: "an unknown mode",
       run: runJson((run) => {
-        (run.redactor as Record<string, unknown>).mode = "diff";
+        (run.redactor as Record<string, unknown>).mode = "unheard-of";
       }),
       names: ['"redactor.mode"', '"mixed"'],
     },

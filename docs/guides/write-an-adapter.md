@@ -15,6 +15,13 @@ A redactor answers in whichever of three modes is natural for it
 | `redacted` | `{ "redacted": "Patient: ", "sentinel": "" }` | A library that returns the text with each removed stretch replaced. Every stretch must be replaced by exactly the sentinel, a string that cannot occur in the text |
 | `masked` | `{ "masked": "Patient: ########" }` | A library that overwrites characters and keeps the length |
 
+A library that deletes values, or replaces them with text it will not let you choose, can answer
+`{ "redacted": "Patient: [NAME]", "sentinel": null }`. redact-bench then compares the words of
+the two texts. Use it last: where the comparison is unsure it counts the value as not removed, so
+it usually scores a redactor too low. If you can recognize the replacements (`[NAME]`,
+`<SSN_1>`), turn them into a sentinel in the adapter instead
+([diff alignment](../reference/diff-alignment.md)).
+
 `label` never changes recall. It is scored as label agreement, beside recall: give the
 corpus's own type names (`PERSON`, `US_SSN`) and no map is needed; for any other names,
 map them under `labels` in the config ([labels](../reference/labels.md)).

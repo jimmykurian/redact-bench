@@ -30,7 +30,7 @@ export const REDACTOR_KINDS = ["builtin", "adapter", "command"] as const;
 export type RedactorKind = (typeof REDACTOR_KINDS)[number];
 
 /** The mode a run's results came in. */
-export const RUN_MODES = ["spans", "redacted", "masked", "mixed", "none"] as const;
+export const RUN_MODES = ["spans", "redacted", "masked", "diff", "mixed", "none"] as const;
 /** One of {@link RUN_MODES}. */
 export type RunMode = (typeof RUN_MODES)[number];
 

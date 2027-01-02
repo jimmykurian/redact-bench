@@ -29,7 +29,7 @@
           "enum": ["codepoint", "utf16", "utf8"]
         },
         "mode": {
-          "enum": ["spans", "redacted", "masked", "mixed", "none"]
+          "enum": ["spans", "redacted", "masked", "diff", "mixed", "none"]
         }
       }
     },

@@ -57,8 +57,8 @@
           "description": "The unit the redactor declared. predictions.jsonl is always in code points."
         },
         "mode": {
-          "enum": ["spans", "redacted", "masked", "mixed", "none"],
-          "description": "The mode the results came in: mixed when they differ, none when every document errored."
+          "enum": ["spans", "redacted", "masked", "diff", "mixed", "none"],
+          "description": "The mode the results came in: diff when any was aligned by the diff, otherwise mixed when they differ, none when every document errored."
         }
       }
     },

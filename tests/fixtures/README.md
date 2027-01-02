@@ -47,7 +47,7 @@ is needed.
 | `config/` | Two configs: the one of docs/reference/gate.md as it is printed, and one for `corpus-handmade` whose gate fails five ways on `runs/handmade-mixed`. Its corpus path is relative to the repository root, where the tests run |
 | `baseline/` | The baseline of docs/reference/gate.md, with a digest filled in |
 | `doctor/` | What `doctor --format json` prints for the double that lies about its offsets. Its latency line is from one run; the test ignores it |
-| `protocol/` | One file per message of the process protocol, from the example in docs/reference/protocol.md, and a `result` in each of the three modes |
+| `protocol/` | One file per message of the process protocol, from the example in docs/reference/protocol.md, and a `result` in each of the three modes, `redacted` also with a `null` sentinel |
 | `ocr/` | `form-000002.*`: what `text2image` and Tesseract 5.5.2 wrote for that document of `corpus-generic-golden`, in Courier New at 150 dpi. The `.mjs` files stand in for the two programs |
 | `redactors/` | Redactor doubles, each broken in one way (see below) |
 
@@ -56,7 +56,7 @@ is needed.
 ## Redactor doubles
 
 Each file in `redactors/` is a small redactor that misbehaves in one way. The first seven
-speak the process protocol (`-- node tests/fixtures/redactors/<name>.mjs`); the last two
+speak the process protocol (`-- node tests/fixtures/redactors/<name>.mjs`); the last three
 are `--adapter` modules. `protocol.mjs` is the plumbing they share.
 
 | File | What it does |
@@ -67,9 +67,10 @@ are `--adapter` modules. `protocol.mjs` is the plumbing they share.
 | `garbage.mjs` | Prints a line that is not JSON on stdout instead of answering its second document |
 | `nondeterministic.mjs` | Answers every second request with one span fewer |
 | `refuses.mjs ID [ID [ID]]` | Sends `error` for the first id, a result with two modes for the second, a reversed span for the third |
-| `modes.mjs redacted\|masked\|mixed` | Answers in that mode, with U+E000 as the sentinel and `*` as the mask |
+| `modes.mjs redacted\|masked\|mixed\|diff\|some-diff` | Answers in that mode, with U+E000 as the sentinel and `*` as the mask; `diff` writes `[REMOVED]` with a `null` sentinel, and `some-diff` alternates it with `masked` |
 | `sync-hang-adapter.mjs` | An adapter whose synchronous `redact` never returns for a text that holds its `contains` option; with no option, never returns |
 | `plain-adapter.mjs` | An adapter that is a plain object and masks every digit |
+| `no-sentinel-adapter.mjs` | An adapter that deletes SSNs in 3-2-4 groups and answers with a `null` sentinel |
 
 ## Rules
 

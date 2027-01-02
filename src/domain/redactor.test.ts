@@ -18,6 +18,7 @@ describe("readResult", () => {
   it.each([
     { name: "spans", raw: { spans: [{ start: 1, end: 2, label: "NAME" }] }, mode: "spans" },
     { name: "redacted with a sentinel", raw: { redacted: "a", sentinel: S }, mode: "redacted" },
+    { name: "redacted with a null sentinel", raw: { redacted: "a", sentinel: null }, mode: "diff" },
     { name: "masked", raw: { masked: "###" }, mode: "masked" },
     {
       name: "a result with fields it does not know",
@@ -69,6 +70,12 @@ describe("readResult", () => {
       says: "sentinel",
     },
     {
+      name: "redacted that is not a string, with a null sentinel",
+      raw: { redacted: 3, sentinel: null },
+      error: "protocol",
+      says: "sentinel",
+    },
+    {
       name: "masked that is not a string",
       raw: { masked: 3 },
       error: "protocol",
@@ -99,6 +106,29 @@ describe("readResult", () => {
     // Assert
     expect(read).toMatchObject({ ok: false, error });
     expect(read.ok ? "" : read.message).toContain(says);
+  });
+});
+
+describe("resolveResult, redacted mode with a null sentinel", () => {
+  it("gives the spans of the diff, whatever unit was declared", () => {
+    // Act
+    const resolved = resolveResult(ASTRAL, { redacted: "SSN [SSN]", sentinel: null }, "utf8");
+
+    // Assert
+    expect(resolved).toEqual({ ok: true, spans: [{ start: 6, end: 17 }] });
+  });
+
+  it("ends in unalignable when no word is kept, and the message shows no text", () => {
+    // Act
+    const resolved = resolveResult(
+      "Patient: Jane Doe",
+      { redacted: "Internal error", sentinel: null },
+      "utf16",
+    );
+
+    // Assert
+    expect(resolved).toMatchObject({ ok: false, error: "unalignable" });
+    expect(resolved.ok ? "" : resolved.message).not.toMatch(/Jane|Doe|Internal/);
   });
 });
 

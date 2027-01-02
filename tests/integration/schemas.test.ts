@@ -84,7 +84,7 @@ describe("the schemas", () => {
       ...["hello", "ready", "redact", "error", "bye"].flatMap((message) =>
         validate(json(`protocol/${message}.json`), schema(`protocol-${message}`)),
       ),
-      ...["spans", "redacted", "masked"].flatMap((mode) =>
+      ...["spans", "redacted", "redacted-diff", "masked"].flatMap((mode) =>
         validate(json(`protocol/result-${mode}.json`), schema("protocol-result")),
       ),
     ];
@@ -285,6 +285,12 @@ describe("the schemas", () => {
       name: "a redacted result without its sentinel",
       kind: "protocol-result",
       value: () => ({ type: "result", id: "letter-000001", redacted: "Email" }),
+      says: "$ matches none of the alternatives",
+    },
+    {
+      name: "a redacted result with an empty sentinel",
+      kind: "protocol-result",
+      value: () => ({ ...json("protocol/result-redacted-diff.json"), sentinel: "" }),
       says: "$ matches none of the alternatives",
     },
     {

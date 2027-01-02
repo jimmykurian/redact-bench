@@ -3,9 +3,8 @@
 How redact-bench finds what a redactor removed when all it has is the text that came back:
 no offsets, no sentinel, and not the same length.
 
-Decided in
-[0028](../architecture/decisions/0028-diff-alignment-counts-only-what-was-certainly-removed.md),
-and not built yet.
+Why it works this way is in
+[0028](../architecture/decisions/0028-diff-alignment-counts-only-what-was-certainly-removed.md).
 
 ## When it applies
 

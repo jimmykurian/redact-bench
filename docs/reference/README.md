@@ -11,7 +11,7 @@ the exit codes are fixed here, and changing one is a change to its page first.
 | [Scoring](scoring.md) | Outcomes, recall, precision, over-redaction, decoys, intervals, breakdowns, and the invariants |
 | [Process protocol](protocol.md) | The JSON Lines messages a redactor in any language speaks |
 | [Redactors](redactors.md) | The in-process interface, the three result modes, the error kinds, and the built-ins |
-| [Diff alignment](diff-alignment.md) | How redacted text without a sentinel is aligned with the input. Decided, not built yet |
+| [Diff alignment](diff-alignment.md) | How redacted text without a sentinel is aligned with the input |
 | [Generator](generator.md) | The profiles, the templates, the value rules, determinism, and the frozen corpus |
 | [Noise models](noise-models.md) | `label-split`, `linebreak`, `regroup` and `confusable`, on by default; `space-drop`, `space-insert`, `case`, `diacritics` and `columns`, off by default |
 | [OCR pass](ocr.md) | `ocr`: draws a corpus as pages and reads them back with Tesseract |

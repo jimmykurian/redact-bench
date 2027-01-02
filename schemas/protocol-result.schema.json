@@ -52,8 +52,9 @@
           "type": "string"
         },
         "sentinel": {
-          "type": "string",
-          "minLength": 1
+          "type": ["string", "null"],
+          "minLength": 1,
+          "description": "null when the redactor cannot set one; the output is then aligned by the diff (docs/reference/diff-alignment.md)."
         }
       }
     },

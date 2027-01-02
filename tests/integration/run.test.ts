@@ -361,11 +361,17 @@ describe("bench", () => {
 });
 
 describe("run, in each result mode", () => {
-  it.each(["redacted", "masked", "mixed"])(
-    "records mode %s and the spans it recovered",
-    async (mode) => {
+  it.each([
+    { answers: "redacted", mode: "redacted" },
+    { answers: "masked", mode: "masked" },
+    { answers: "mixed", mode: "mixed" },
+    { answers: "diff", mode: "diff" },
+    { answers: "some-diff", mode: "diff" },
+  ])(
+    "records mode $mode for $answers answers, and the spans it recovered",
+    async ({ answers, mode }) => {
       // Act
-      const answered = await run(double("modes", mode));
+      const answered = await run(double("modes", answers));
       const asSpans = await run(
         double("crashes-on-third"),
         "--corpus",
@@ -400,6 +406,16 @@ describe("run, in each result mode", () => {
     expect(predictions(masked.out)).toBe(predictions(redacted.out));
     expect(lines(spans.out)[0]).toEqual(lines(redacted.out)[0]);
     expect(lines(spans.out)[2]).toEqual(lines(redacted.out)[2]);
+  });
+
+  it("scores an adapter module that cannot set a sentinel through the diff", async () => {
+    // Act
+    const { code, out } = await run(["--adapter", fixture("redactors/no-sentinel-adapter.mjs")]);
+
+    // Assert
+    expect(code).toBe(0);
+    expect(runJson(out)).toMatchObject({ errors: 0, redactor: { kind: "adapter", mode: "diff" } });
+    expect(lines(out)[0]).toEqual({ id: "letter-000001", spans: [{ start: 6, end: 17 }] });
   });
 
   it("runs an adapter module, and records it as an adapter", async () => {

@@ -17,7 +17,7 @@ export interface Redactor {
 
 export type RedactorResult =
   | { spans: { start: number; end: number; label?: string }[] }
-  | { redacted: string; sentinel: string }
+  | { redacted: string; sentinel: string | null }
   | { masked: string };
 ```
 
@@ -52,7 +52,9 @@ returns cannot be interrupted. Its TSDoc says so.
   `[6, 29)` and `[38, 52)`. Output with no sentinel must equal the text, and every gap
   must be at least one character; otherwise the result is `unalignable`. When a kept
   piece also occurs inside a removed stretch, more than one alignment can fit; the
-  leftmost is used.
+  leftmost is used. A redactor that cannot set a sentinel answers with `sentinel: null`, and
+  the output is compared with the text word by word instead
+  ([diff alignment](diff-alignment.md)).
 - `masked`: the redactor returns text of the same length in code points. A position is
   redacted when its character changed. Mask characters should not be letters or digits.
 
@@ -70,7 +72,7 @@ A document's result is an error, with one of these kinds, instead of spans:
 | `crashed` | the process or worker exited before answering |
 | `protocol` | a line that is not JSON, a wrong `id`, or a result with none or several modes |
 | `malformed-span` | a span out of range, reversed, or inside a character |
-| `unalignable` | `redacted` output that cannot be aligned with the text |
+| `unalignable` | `redacted` output that cannot be aligned with the text, by the sentinel or by the [diff](diff-alignment.md#the-rules) |
 | `length-mismatch` | `masked` output of a different length |
 | `sentinel-in-text` | the declared sentinel occurs in the document |
 
