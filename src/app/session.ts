@@ -127,20 +127,20 @@ export function outOfRestarts(name: string): RedactBenchError {
 /** Why a start did not finish when `stop` was called first: nothing is wrong. */
 export class CopyStopped extends Error {}
 
-const NEVER = new Promise<never>(() => undefined);
-
 // `stopped` rejects when the redactor is stopped, and `check` says what is wrong with a
 // `ready`, if anything. Whichever of the start, the stop and the deadline comes first
 // decides, so a later `stop` does not hide a failure.
 async function startLink(
   link: RedactorLink,
   limits: Limits,
-  stopped: Promise<never> = NEVER,
+  stopped?: Promise<never>,
   check: (ready: RedactorReady) => RedactBenchError | undefined = () => undefined,
 ): Promise<RedactorReady> {
   let failure: unknown;
   try {
-    const started = await within(Promise.race([link.start(), stopped]), limits.startupTimeoutMs);
+    const start = link.start();
+    const first = stopped === undefined ? start : Promise.race([start, stopped]);
+    const started = await within(first, limits.startupTimeoutMs);
     failure = started.done ? check(started.value) : notReady(limits);
     if (started.done && failure === undefined) return started.value;
   } catch (error) {
