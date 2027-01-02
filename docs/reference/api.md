@@ -1,6 +1,7 @@
 # Public API
 
-Everything `import ... from "redact-bench"` gives, and the schemas that ship with it.
+Everything `import ... from "redact-bench"` and `import ... from "redact-bench/browser"` give,
+and the schemas that ship with them.
 
 The whole surface of `import ... from "redact-bench"`:
 
@@ -41,11 +42,9 @@ rule of the [corpus format](corpus-format.md) except the digest, which `readCorp
 
 ## In a browser
 
-Decided in
-[0030](../architecture/decisions/0030-a-browser-entry-that-scores-and-generates.md), and not
-built yet.
-
-The whole surface of `import ... from "redact-bench/browser"`:
+`redact-bench/browser` scores and generates in a page, with no server
+([0030](../architecture/decisions/0030-a-browser-entry-that-scores-and-generates.md)). The
+whole surface of `import ... from "redact-bench/browser"`:
 
 ```ts
 export function generateCorpus(options: GenerateOptions): Corpus;
@@ -72,6 +71,31 @@ export type { Baseline, Comparison, Corpus, CorpusDocument, CorpusFiles, Entity,
   file picker or from its own server.
 - Nothing it loads imports a `node:` module, and its types need no `@types/node`. It is plain
   ES2023 modules, with no bundled or minified build. It works in Node too.
+
+To score a run from four files of the page's own server:
+
+```js
+import { parseCorpus, parseRun, scoreRun } from "redact-bench/browser";
+
+const bytes = async (url) => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url} answered ${response.status}.`);
+  return new Uint8Array(await response.arrayBuffer());
+};
+
+const corpus = parseCorpus({
+  manifest: await bytes("corpus/manifest.json"),
+  documents: await bytes("corpus/documents.jsonl"),
+});
+const run = parseRun({
+  run: await bytes("run/run.json"),
+  predictions: await bytes("run/predictions.jsonl"),
+});
+const report = scoreRun(corpus, run);
+```
+
+The entry point is `src/browser.ts`, which only re-exports. The same kind of snapshots as for
+`redact-bench` hold its surface still.
 
 ## Schemas
 

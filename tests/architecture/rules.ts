@@ -11,7 +11,7 @@ export interface SourceFile {
 
 /** One broken rule, as a sentence that names the file and the fix. */
 export interface Violation {
-  readonly rule: "ring" | "purity" | "entry" | "layout" | "lockfile";
+  readonly rule: "ring" | "purity" | "entry" | "browser" | "layout" | "lockfile";
   readonly path: string;
   readonly message: string;
 }
@@ -19,7 +19,8 @@ export interface Violation {
 /** The layers, innermost first. A layer may import itself and anything before it. */
 export const RINGS = ["domain", "corpus", "app", "adapters", "cli"] as const;
 const PURE_RINGS: readonly string[] = ["domain", "corpus"];
-const ENTRY = "src/index.ts";
+const BROWSER_ENTRY = "src/browser.ts";
+const ENTRIES: readonly string[] = ["src/index.ts", BROWSER_ENTRY];
 
 // What a pure layer may not mention: the clock, unseeded randomness, locale APIs, the
 // process and the network (AGENTS.md, Determinism).
@@ -138,7 +139,8 @@ export function importsOf(text: string): string[] {
   const patterns = [
     /\b(?:import|export)\b[^"';]*?\bfrom\s*["']([^"']+)["']/g,
     /\bimport\s*["']([^"']+)["']/g,
-    /\b(?:import|require)\s*\(\s*["']([^"']+)["']\s*\)/g,
+    /\b(?:import|require)\s*\(\s*["']([^"']+)["']\s*[,)]/g,
+    /\b(?:import|require)\s*\(\s*`([^`$]+)`\s*[,)]/g,
   ];
   const found: string[] = [];
   for (const pattern of patterns) {
@@ -172,10 +174,13 @@ function isTest(path: string): boolean {
   return path.endsWith(".test.ts");
 }
 
-/** Every file under src/ is the entry point or sits in one of the five layers. */
+/** Every file under src/ is an entry point or sits in one of the five layers. */
 export function checkLayout(files: readonly SourceFile[]): Violation[] {
   return files
-    .filter(({ path }) => path.startsWith("src/") && path !== ENTRY && ringOf(path) === undefined)
+    .filter(
+      ({ path }) =>
+        path.startsWith("src/") && !ENTRIES.includes(path) && ringOf(path) === undefined,
+    )
     .map(({ path }) => ({
       rule: "layout" as const,
       path,
@@ -237,13 +242,13 @@ export function checkPurity(files: readonly SourceFile[]): Violation[] {
   return violations;
 }
 
-/** src/index.ts holds only re-exports, and nothing under src/ imports it. */
+/** The entry points hold only re-exports, and nothing under src/ imports them. */
 export function checkEntry(files: readonly SourceFile[]): Violation[] {
   const violations: Violation[] = [];
   const reExport =
     /^export\s+(?:type\s+)?(?:\{[^}]*\}|\*(?:\s+as\s+\w+)?)\s*(?:from\s*["'][^"']+["'])?$/;
   for (const { path, text } of files) {
-    if (path === ENTRY) {
+    if (ENTRIES.includes(path)) {
       const statements = stripComments(text)
         .split(";")
         .map((statement) => statement.trim().replace(/\s+/g, " "))
@@ -261,7 +266,7 @@ export function checkEntry(files: readonly SourceFile[]): Violation[] {
     }
     if (!path.startsWith("src/")) continue;
     for (const specifier of importsOf(text)) {
-      if (resolveImport(path, specifier) === ENTRY) {
+      if (ENTRIES.includes(resolveImport(path, specifier) ?? "")) {
         violations.push({
           rule: "entry",
           path,
@@ -269,6 +274,53 @@ export function checkEntry(files: readonly SourceFile[]): Violation[] {
         });
       }
     }
+  }
+  return violations;
+}
+
+// What only Node has without an import.
+const NODE_GLOBALS = /\b(?:process|Buffer|global|require|__dirname|__filename|setImmediate)\b/;
+
+// A dynamic import of anything but one plain string, once the strings are emptied.
+const COMPUTED_IMPORT = /\bimport\s*\((?!\s*(?:""|''|``)\s*[,)])/;
+
+/**
+ * src/browser.ts loads in a browser: nothing it reaches, by any chain of imports, imports a
+ * node: module or a package, or uses a global that only Node has. An import whose target is
+ * worked out at run time is refused too, because it cannot be followed.
+ */
+export function checkBrowser(files: readonly SourceFile[]): Violation[] {
+  const byPath = new Map(files.map((file) => [file.path, file.text]));
+  const violations: Violation[] = [];
+  const reached = [{ path: BROWSER_ENTRY, chain: BROWSER_ENTRY }];
+  const seen = new Set([BROWSER_ENTRY]);
+  const report = (path: string, chain: string, what: string) =>
+    violations.push({
+      rule: "browser",
+      path,
+      message: `${path} ${what}, which a browser does not have, and the browser entry reaches it (${chain}); move the code out of that chain.`,
+    });
+  for (const { path, chain } of reached) {
+    const text = byPath.get(path) ?? "";
+    for (const specifier of importsOf(text)) {
+      const target = resolveImport(path, specifier);
+      if (target === undefined || !byPath.has(target)) {
+        report(path, chain, `imports "${specifier}"`);
+      } else if (!seen.has(target)) {
+        seen.add(target);
+        reached.push({ path: target, chain: `${chain} > ${target}` });
+      }
+    }
+    const code = stripStrings(stripComments(text));
+    if (COMPUTED_IMPORT.test(code)) {
+      violations.push({
+        rule: "browser",
+        path,
+        message: `${path} has an import whose target is not a plain string, and the browser entry reaches it (${chain}); name the file, so that the chain can be checked.`,
+      });
+    }
+    const [name] = NODE_GLOBALS.exec(code) ?? [];
+    if (name !== undefined) report(path, chain, `uses ${name}`);
   }
   return violations;
 }

@@ -18,15 +18,19 @@ cli  ->  adapters  ->  app  ->  corpus  ->  domain
 | `src/adapters/` | Files, the process protocol, the worker thread, HTTP, the built-in redactors and the report formats |
 | `src/cli/` | Arguments, the config fallback, exit codes and wiring |
 | `src/index.ts` | The public API. It only re-exports |
+| `src/browser.ts` | The [public API for a browser](../reference/api.md#in-a-browser). It only re-exports |
 
-Three rules hold, and `tests/architecture/` checks them:
+Four rules hold, and `tests/architecture/` checks them:
 
 - **Dependencies point inward.** A layer imports from the layers to its right and never
   from one to its left.
 - **`domain` and `corpus` are pure.** No `node:` imports, no I/O, no clock, no
   `Math.random`, no locale APIs. Randomness comes from seeded streams, and the digest
   comes through a port ([0001](decisions/0001-seed-hash-in-corpus-digest-through-a-port.md)).
-- **Nothing imports `src/index.ts`.**
+- **Nothing imports `src/index.ts` or `src/browser.ts`.**
+- **Nothing `src/browser.ts` reaches needs Node.** No file in its chain of imports imports a
+  `node:` module or a package, or uses a global that only Node has
+  ([0030](decisions/0030-a-browser-entry-that-scores-and-generates.md)).
 
 A redactor never runs in the main thread of the CLI: a command is a child process, and a
 built-in or an adapter module is a worker thread, so that one that hangs can be stopped

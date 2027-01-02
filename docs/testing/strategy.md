@@ -6,7 +6,7 @@ lints, the pack, the scoreboard check and the scrub.
 | Group | Task | Where | What it is for |
 | --- | --- | --- | --- |
 | Unit | `task test:unit` | `src/**/*.test.ts`, beside the code | One module at a time, with no file system and no process |
-| Architecture | `task test:architecture` | `tests/architecture/` | The rules of the tree: dependencies point inward, `domain` and `corpus` are pure, nothing imports the entry point, the lockfile has no proxy URL |
+| Architecture | `task test:architecture` | `tests/architecture/` | The rules of the tree: dependencies point inward, `domain` and `corpus` are pure, nothing imports an entry point, nothing the browser entry reaches needs Node, the lockfile has no proxy URL |
 | Integration | `task test:integration` | `tests/integration/` | The CLI in this process, against the real file system and real child processes |
 | End-to-end | `task test:e2e` | `tests/e2e/` | The built CLI as a process, the packed tarball installed into an empty project, and the steps of `action.yml` run in bash with that tarball |
 
@@ -45,7 +45,8 @@ lints, the pack, the scoreboard check and the scrub.
 - **The scoreboard.** `task scoreboard:check` regenerates every row but `presidio`, the
   page and the README block, and fails when a committed file differs.
 - **The public API.** The end-to-end tests snapshot the exported names and the emitted
-  declaration file (`tests/fixtures/goldens/public-api.d.ts.txt`), so a change to the
+  declaration file (`tests/fixtures/goldens/public-api.d.ts.txt`, and `browser-api.d.ts.txt` for
+  `redact-bench/browser`), so a change to the
   surface shows up in review.
 - **The schemas.** `task lint:schemas` validates every fixture, golden, scoreboard report
   and the frozen corpus against `schemas/`. Tests hold the config and baseline schemas to

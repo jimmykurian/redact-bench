@@ -2,6 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  checkBrowser,
   checkEntry,
   checkLayout,
   checkLockfile,
@@ -28,6 +29,8 @@ describe("importsOf", () => {
       'import "./e.js";',
       'const f = await import("node:fs");',
       'const g = require("./g.js");',
+      "const h = await import(`./h.js`);",
+      'const i = await import("./i.json", { with: { type: "json" } });',
       '// import { no } from "./comment.js";',
       '/* import "./block.js"; */',
     ].join("\n");
@@ -43,6 +46,8 @@ describe("importsOf", () => {
       "./d.js",
       "./e.js",
       "./g.js",
+      "./h.js",
+      "./i.json",
       "node:fs",
     ]);
   });
@@ -278,6 +283,7 @@ describe("the entry point rule", () => {
     { from: "src/cli/run.ts", to: "../index.js" },
     { from: "src/adapters/files.ts", to: "../index.js" },
     { from: "src/domain/deep/span.ts", to: "../../index.js" },
+    { from: "src/adapters/files.ts", to: "../browser.js" },
   ])("fails when $from imports the entry point", ({ from, to }) => {
     // Act
     const violations = checkEntry([file(from, `import { x } from "${to}";`)]);
@@ -311,13 +317,69 @@ describe("the entry point rule", () => {
   });
 });
 
+describe("the browser rule", () => {
+  const entry = file("src/browser.ts", 'export { a } from "./adapters/a.js";');
+  const link = file("src/adapters/a.ts", 'export { b as a } from "../app/b.js";');
+
+  it.each([
+    { name: "a node: module", text: 'import { readFileSync } from "node:fs";' },
+    { name: "a node: module by its bare name", text: 'import fs from "fs";' },
+    { name: "a node: module loaded later", text: 'const os = await import("node:os");' },
+    { name: "a node: module loaded from a template", text: "const fs = await import(`node:fs`);" },
+    { name: "an import worked out from a name", text: "const x = await import(name);" },
+    { name: "an import with a part filled in", text: "const x = await import(`node:${name}`);" },
+    { name: "an import joined from strings", text: 'const x = await import("node:" + "fs");' },
+    { name: "a package", text: 'import { x } from "left";' },
+    {
+      name: "require, even of a file that is fine",
+      text: 'const a = require("../adapters/a.js");',
+    },
+    { name: "process", text: "export const b = process.version;" },
+    { name: "Buffer", text: 'export const b = Buffer.from("a");' },
+  ])("fails when a file two imports away uses $name", ({ text }) => {
+    // Act
+    const violations = checkBrowser([entry, link, file("src/app/b.ts", text)]);
+
+    // Assert
+    expect(violations).toHaveLength(1);
+    expect(violations[0]?.path).toBe("src/app/b.ts");
+    expect(violations[0]?.message).toContain("src/browser.ts > src/adapters/a.ts > src/app/b.ts");
+  });
+
+  it("follows an import loaded from a template", () => {
+    // Act
+    const violations = checkBrowser([
+      entry,
+      file("src/adapters/a.ts", "export const a = await import(`../app/b.js`);"),
+      file("src/app/b.ts", 'import "node:fs";'),
+    ]);
+
+    // Assert
+    expect(violations.map((violation) => violation.path)).toEqual(["src/app/b.ts"]);
+  });
+
+  it("passes on files that import each other, and on a node: import it does not reach", () => {
+    // Act
+    const violations = checkBrowser([
+      entry,
+      link,
+      file("src/app/b.ts", 'import "../adapters/a.js";\n// process\nexport const b = "Buffer";'),
+      file("src/adapters/files.ts", 'import "node:fs";'),
+    ]);
+
+    // Assert
+    expect(violations).toEqual([]);
+  });
+});
+
 describe("the layout rule", () => {
-  it("fails on a file outside the five layers and passes on the entry point", () => {
+  it("fails on a file outside the five layers and passes on the entry points", () => {
     // Act
     const violations = checkLayout([
       file("src/helpers.ts", ""),
       file("src/util/text.ts", ""),
       file("src/index.ts", ""),
+      file("src/browser.ts", ""),
       file("src/domain/text.ts", ""),
     ]);
 

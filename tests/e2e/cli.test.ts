@@ -977,6 +977,109 @@ describe("the packed tarball", () => {
     ]);
   });
 
+  it("emits the declaration file that is the browser API, unchanged", async () => {
+    // Arrange
+    const installed = join(project, "node_modules", "redact-bench");
+
+    // Act
+    const declarations = readFileSync(join(installed, "dist", "browser.d.ts"), "utf8");
+
+    // Assert: a change here is a change to docs/reference/api.md first.
+    await expect(declarations).toMatchFileSnapshot(
+      join(fixtures, "goldens", "browser-api.d.ts.txt"),
+    );
+  });
+
+  it("loads redact-bench/browser without what only Node has, and generates and scores", () => {
+    // Arrange: a script that takes Node's globals away before it loads the entry. What a page
+    // served over plain HTTP lacks, crypto.subtle, goes too.
+    const script = join(project, "browser.mjs");
+    writeFileSync(
+      script,
+      `const { log } = console;
+for (const name of ["process", "Buffer", "crypto", "global"]) delete globalThis[name];
+const api = await import("redact-bench/browser");
+const corpus = api.generateCorpus({ seed: "pin-a", docs: 8 });
+const run = {
+  format: 1,
+  corpus: { name: corpus.name, digest: corpus.digest },
+  redactor: { name: "page", version: null, kind: "adapter", options: {}, offsets: "codepoint", mode: "spans" },
+  documents: corpus.documents.length,
+  errors: 0,
+  timing: { totalMs: 0, p50Ms: 0, p95Ms: 0 },
+  environment: { node: "none", platform: "none", arch: "none" },
+  startedAt: "2026-01-01T00:00:00.000Z",
+  predictions: corpus.documents.map(({ id, entities }) => ({ id, spans: entities.flatMap((e) => e.spans) })),
+};
+const report = api.scoreRun(corpus, run);
+log(JSON.stringify({
+  names: Object.keys(api).sort(),
+  gone: [typeof process, typeof Buffer, typeof crypto],
+  digest: corpus.digest,
+  passed: api.evaluateGate(report, { recall: { min: 1 } }).passed,
+}));
+`,
+    );
+
+    // Act
+    const result = node(script, [], project);
+
+    // Assert
+    expect(result.stderr).toBe("");
+    expect(JSON.parse(result.stdout)).toEqual({
+      names: [
+        "compareReports",
+        "evaluateGate",
+        "generateCorpus",
+        "parseCorpus",
+        "parseRun",
+        "scoreRun",
+        "validateCorpus",
+      ],
+      gone: ["undefined", "undefined", "undefined"],
+      digest: "sha256:9902be24ad1d98ec5cc69f408bbb515004e762d7ba09ddea748f30f7d9050743",
+      passed: true,
+    });
+  });
+
+  it("has types for redact-bench/browser that need neither Node's nor the browser's", () => {
+    // Arrange
+    const source = join(project, "page.mts");
+    writeFileSync(
+      source,
+      `import { type Corpus, type CorpusFiles, parseCorpus } from "redact-bench/browser";
+export const read = (files: CorpusFiles): Corpus => parseCorpus(files);
+`,
+    );
+    const config = join(project, "tsconfig.json");
+    writeFileSync(
+      config,
+      JSON.stringify({
+        compilerOptions: {
+          target: "es2023",
+          lib: ["es2023"],
+          module: "nodenext",
+          types: [],
+          strict: true,
+          skipLibCheck: false,
+          noEmit: true,
+        },
+        files: ["page.mts"],
+      }),
+    );
+
+    // Act
+    const result = node(
+      join(root, "node_modules", "typescript", "bin", "tsc"),
+      ["--project", config],
+      project,
+    );
+
+    // Assert
+    expect(result.stdout + result.stderr).toBe("");
+    expect(result.status).toBe(0);
+  });
+
   it("scores, gates, compares and renders through the public API", async () => {
     // Arrange
     const installed = join(project, "node_modules", "redact-bench");

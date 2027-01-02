@@ -93,7 +93,8 @@ on the page.
 ## A release
 
 1. On every push to `main`, Release Please opens or updates one pull request,
-   `chore: release X.Y.Z`. It bumps the version in `package.json` and in `action.yml`,
+   `chore: release X.Y.Z`. It bumps the version in `package.json`, in
+   `src/adapters/package-version.ts` for the browser entry, and in `action.yml`,
    where it is the default of the action's `version` input ([action](../reference/action.md)),
    and writes `CHANGELOG.md` from the Conventional Commits since the last release. A pull request is
    squash merged, so its title is the commit that the changelog shows. A commit whose type

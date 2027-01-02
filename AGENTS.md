@@ -12,8 +12,8 @@ CLI and library, published to npm, with no runtime dependencies.
 - `src/app/`: the use cases and the ports they need
 - `src/adapters/`: files, the process protocol, the worker thread, HTTP, the built-in
   redactors, the report formats
-- `src/cli/`: arguments, exit codes, wiring. `src/index.ts`: the public API, re-exports
-  only
+- `src/cli/`: arguments, exit codes, wiring. `src/index.ts` and
+  `src/browser.ts`: the public API, re-exports only
 - `schemas/`, `examples/`, `scripts/` (plain `.mjs`), `tests/`
 - `corpora/us-medical-v1/`: the frozen corpus. It never changes
 - `docs/reference/`: what redact-bench does, word for word. It is the contract: scoring

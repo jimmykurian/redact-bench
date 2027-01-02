@@ -3,6 +3,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+  checkBrowser,
   checkEntry,
   checkLayout,
   checkLockfile,
@@ -27,9 +28,11 @@ function sources(): SourceFile[] {
 describe("the source tree", () => {
   const files = sources();
 
-  it("has the entry point and a module in each of the five layers", () => {
+  it("has the entry points and a module in each of the five layers", () => {
     // Assert
-    expect(files.map((file) => file.path)).toContain("src/index.ts");
+    expect(files.map((file) => file.path)).toEqual(
+      expect.arrayContaining(["src/index.ts", "src/browser.ts"]),
+    );
     for (const ring of RINGS) {
       expect(files.some((file) => file.path.startsWith(`src/${ring}/`))).toBe(true);
     }
@@ -40,6 +43,7 @@ describe("the source tree", () => {
     { name: "ring", check: checkRings },
     { name: "purity", check: checkPurity },
     { name: "entry point", check: checkEntry },
+    { name: "browser", check: checkBrowser },
   ])("keeps the $name rule", ({ check }) => {
     // Act
     const violations = check(files);
