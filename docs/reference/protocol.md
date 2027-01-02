@@ -50,16 +50,18 @@ twice on one machine: no fixed port, lock or temporary file.
   one does not start, or their `ready` messages differ in `name`, `version` or `offsets`,
   the run exits 2 and the other copies are stopped.
 - Each copy that is free takes the next document in corpus order.
-- `predictions.jsonl` is in corpus order, and is the same at any N when the redactor's
-  answer depends only on the text. What a redactor says in an `error` message is printed in
+- `predictions.jsonl` is in corpus order. It is the same at any N when the redactor's answer
+  depends only on the text and the same documents end in an error. Copies compete for the
+  processor and the memory, so a document close to `--timeout` can pass with one copy and
+  time out with four: raise `--timeout` or lower N. What a redactor says in an `error` message is printed in
   corpus order too. Its stderr is passed through as it comes, so lines of different copies
   can mix.
 - `--timeout` bounds each document from the moment it is sent to a copy. After a `timeout`,
   `crashed` or `protocol` error only that copy is stopped, and it is started again before it
   takes another document.
 - The restart budget is for the run, not for each copy. The run exits 2 when four documents,
-  not counting the last of the corpus, end in one of those errors: the same runs that exit 2
-  with one copy.
+  not counting the last of the corpus, end in one of those errors. That is the limit with one
+  copy too.
 - `run.json` has `concurrency` when it is above 1. `totalMs` is the time the whole run took,
   and `p50Ms` and `p95Ms` are still per document. Copies that compete for the processor make
   each document slower, so compare timings only between runs with the same N.

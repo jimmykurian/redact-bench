@@ -32,20 +32,23 @@ others.
   protocol does not change, and neither does a redactor that speaks it.
 - It is a flag of `run` and `bench`, 1 by default, and applies to a command redactor only.
 - Results are put in corpus order. A timeout or a crash belongs to the one document its copy
-  held, and only that copy is started again. The restart budget is one for the whole run, and
-  ends it in the same cases as with one copy.
+  held, and only that copy is started again. The restart budget is one for the whole run, with
+  the same limit as with one copy.
 - `run.json` gains `concurrency`, only when it is above 1, because the timings of such a run do
   not compare with those of another.
 - The [protocol page](../../reference/protocol.md#several-copies-at-once) has the rules.
 
 ## Consequences
 
-- Any redactor that speaks the protocol today can be run faster, with nothing to implement.
+- A redactor that speaks the protocol today, and is safe to run several times on one machine, can
+  be run faster with nothing to implement. One that needs a fixed port or a lock cannot.
 - The redactor is loaded N times. A large model may not fit in memory, and one that already uses
   every core gains little. A redactor that works best with many requests at once gets no more
   than one per copy.
-- Results are the same only for a redactor whose answer depends on the text alone. One that keeps
-  state between documents can differ, as it does when the corpus is in another order.
+- Results are the same only for a redactor whose answer depends on the text alone, and only when
+  the same documents end in an error. One that keeps state between documents can differ, as it
+  does when the corpus is in another order. Copies that compete for the processor or the memory
+  can push a slow document past `--timeout`, or crash where one copy would not.
 - #59 is described as requests in flight matched by `id`. If this is accepted, its text and the
   text of #60 change to match.
 - `protocol.md`, `cli.md`, `reports.md`, the schema for `run.json` and the guides change when it is
