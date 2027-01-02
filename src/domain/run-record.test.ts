@@ -69,6 +69,8 @@ describe("runMode", () => {
     { modes: ["redacted"], expected: "redacted" },
     { modes: ["masked", "masked"], expected: "masked" },
     { modes: ["spans", "masked"], expected: "mixed" },
+    { modes: ["diff", "diff"], expected: "diff" },
+    { modes: ["spans", "diff", "masked"], expected: "diff" },
   ] as const)("is $expected for $modes", ({ modes, expected }) => {
     // Act
     const mode = runMode(modes);

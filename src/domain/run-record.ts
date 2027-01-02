@@ -41,10 +41,14 @@ export function percentile(values: readonly number[], fraction: number): number 
   return sorted[rank - 1] ?? 0;
 }
 
-/** The mode a run's results came in (docs/reference/reports.md). */
+/**
+ * The mode a run's results came in (docs/reference/reports.md). One result aligned by the
+ * diff makes it `diff`, whatever the others are: its spans are estimates.
+ */
 export function runMode(modes: readonly ResultMode[]): RunMode {
   const [first] = modes;
   if (first === undefined) return "none";
+  if (modes.includes("diff")) return "diff";
   return modes.every((mode) => mode === first) ? first : "mixed";
 }
 

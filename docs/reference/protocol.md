@@ -17,7 +17,8 @@ protocol messages only; stderr is passed through. One request is in flight at a 
 - `ready` must carry `protocol`, `name` and `offsets`. `offsets` has no default here, so
   an author has to choose. A different `protocol` exits 2.
 - A `result` echoes the request `id` and carries exactly one of `spans`, `redacted` with
-  `sentinel`, or `masked`. Instead of a result, the redactor may send
+  `sentinel`, or `masked`. `sentinel` is a string, or `null` when the redactor cannot set one
+  ([diff alignment](diff-alignment.md)). Instead of a result, the redactor may send
   `{"type":"error","id":"...","message":"..."}`.
 - After `bye`, redact-bench closes stdin and the redactor exits 0.
 - Both sides ignore fields they do not know.

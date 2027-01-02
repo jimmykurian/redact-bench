@@ -8,7 +8,7 @@ mark, CRLF line endings, an empty text, a 200 KB text, and two more with a split
 and reports, one line per check, in words:
 
 - the handshake, the declared name, version and offset unit, and the mode its results
-  come in;
+  come in, as [`run.json`](reports.md) names it;
 - every result is well formed, in range, and (in `redacted` or `masked` mode) alignable;
 - offsets: when a returned span does not sit on a probe value under the declared unit but
   would under another, it says which unit the offsets look like;

@@ -61,6 +61,7 @@ describe("doctor", () => {
   it.each([
     { mode: "redacted", says: "mode redacted" },
     { mode: "masked", says: "mode masked" },
+    { mode: "diff", says: "mode diff" },
   ])("passes answers in $mode mode, and checks no offsets", async ({ mode, says }) => {
     // Act
     const result = await cli(["doctor", ...double("modes", mode)]);

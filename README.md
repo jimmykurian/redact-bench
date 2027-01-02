@@ -248,7 +248,9 @@ identifiers. `redact-bench validate` checks it, and everything else works on it 
 on a generated one. The pairing and noise breakdowns need the optional fields.
 
 **My redactor returns redacted text, not positions.** Return `redacted` with a sentinel,
-or `masked`. redact-bench recovers the positions by aligning the output with the input.
+or `masked`. redact-bench recovers the positions by aligning the output with the input. If it
+can do neither, set the sentinel to `null` and the two texts are
+[compared word by word](docs/reference/diff-alignment.md), which usually scores it too low.
 
 **Why does a partly redacted identifier count as a miss?** Because the part left showing
 is often enough: the last four digits of an account number, a family name without the

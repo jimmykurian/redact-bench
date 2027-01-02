@@ -19,7 +19,8 @@ with code point offsets sorted by start then end, or `{"id": "...", "error": "ti
 `kind`, `options`, `offsets`, `mode`), `documents`, `errors`, `timing` (`totalMs`, `p50Ms`,
 `p95Ms`), `environment` (`node`, `platform`, `arch`) and `startedAt`. `kind` is `builtin`,
 `adapter` or `command`. `mode` is the mode the results came in: `spans`, `redacted` or
-`masked`, `mixed` when they differ, `none` when every document errored. `run.json` is the
+`masked`, `diff` when any result was aligned by the [diff](diff-alignment.md), otherwise `mixed`
+when they differ, `none` when every document errored. `run.json` is the
 only file with wall-clock data.
 
 `score` refuses a run whose corpus digest differs from the corpus, or that does not have

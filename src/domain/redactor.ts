@@ -3,6 +3,7 @@
 // The redactor interface (docs/reference/redactors.md), the three result modes (docs/reference/redactors.md) and the step that
 // turns any of them into code point spans. No message here carries text or a value.
 
+import { alignDiff, MAX_UNPAIRED_WORDS } from "./diff-alignment.js";
 import type { RedactorReady } from "./protocol.js";
 import type { ErrorKind, PredictedSpan } from "./run.js";
 import { compareSpans, type Span, type SpanProblem, toCodePointSpans } from "./spans.js";
@@ -19,16 +20,19 @@ export interface Redactor {
   close?(): void | Promise<void>;
 }
 
-/** What a redactor answers for one document, in one of three modes (docs/reference/redactors.md). */
+/**
+ * What a redactor answers for one document, in one of three modes (docs/reference/redactors.md).
+ * A `sentinel` of `null` says that none could be set, and asks for the diff
+ * (docs/reference/diff-alignment.md).
+ */
 export type RedactorResult =
   | { spans: { start: number; end: number; label?: string }[] }
-  | { redacted: string; sentinel: string }
+  | { redacted: string; sentinel: string | null }
   | { masked: string };
 
-/** The modes a result can come in. */
-export const RESULT_MODES = ["spans", "redacted", "masked"] as const;
-/** One of {@link RESULT_MODES}. */
-export type ResultMode = (typeof RESULT_MODES)[number];
+const MODE_FIELDS = ["spans", "redacted", "masked"] as const;
+/** The mode a result came in. `diff` is `redacted` with a `null` sentinel. */
+export type ResultMode = (typeof MODE_FIELDS)[number] | "diff";
 
 /** The unit of an in-process redactor that does not declare one. */
 export const DEFAULT_OFFSETS: OffsetUnit = "utf16";
@@ -55,7 +59,7 @@ export function readResult(raw: unknown): ReadResult {
   if (!isRecord(raw)) {
     return { ok: false, error: "protocol", message: "The result is not an object." };
   }
-  const modes = RESULT_MODES.filter((mode) => raw[mode] !== undefined);
+  const modes = MODE_FIELDS.filter((mode) => raw[mode] !== undefined);
   const [mode] = modes;
   if (mode === undefined || modes.length > 1) {
     return {
@@ -70,6 +74,9 @@ export function readResult(raw: unknown): ReadResult {
       : { ok: false, error: "protocol", message: 'The result\'s "masked" is not a string.' };
   }
   if (mode === "redacted") {
+    if (typeof raw.redacted === "string" && raw.sentinel === null) {
+      return { ok: true, mode: "diff", result: { redacted: raw.redacted, sentinel: null } };
+    }
     return typeof raw.redacted === "string" &&
       typeof raw.sentinel === "string" &&
       raw.sentinel !== ""
@@ -78,7 +85,7 @@ export function readResult(raw: unknown): ReadResult {
           ok: false,
           error: "protocol",
           message:
-            'A "redacted" result needs a string "redacted" and a non-empty string "sentinel".',
+            'A "redacted" result needs a string "redacted", and a "sentinel" that is a non-empty string, or null when it cannot be set.',
         };
   }
   if (!Array.isArray(raw.spans)) {
@@ -133,6 +140,16 @@ export function resolveResult(
     return { ok: true, spans: converted.spans.sort(compareSpans) };
   }
   if ("redacted" in result) {
+    if (result.sentinel === null) {
+      const spans = alignDiff(text, result.redacted);
+      return spans === undefined
+        ? {
+            ok: false,
+            error: "unalignable",
+            message: `The redacted output cannot be compared with the text: it keeps none of its words, or more than ${MAX_UNPAIRED_WORDS} words differ.`,
+          }
+        : { ok: true, spans };
+    }
     if (text.includes(result.sentinel)) {
       return {
         ok: false,
