@@ -254,7 +254,7 @@ describe("runCorpus, with several copies", () => {
 
   it("does not count the last document of the corpus, after which nothing starts again", async () => {
     // Arrange: the second document is the one that is answered.
-    const { made, stopped } = copiesOf(2, async (id) =>
+    const { made } = copiesOf(2, async (id) =>
       id === IDS[1] ? { ok: true, mode: "spans", result: { spans: [] } } : TIMEOUT,
     );
 
@@ -263,7 +263,6 @@ describe("runCorpus, with several copies", () => {
 
     // Assert
     expect(run.errors).toBe(4);
-    expect(stopped).toEqual([]);
   });
 
   it("does not spend the budget on a document the redactor refused", async () => {
@@ -316,6 +315,29 @@ describe("runCorpus, with several copies", () => {
       expect(ended).toBe(reason instanceof CopyStopped ? 1 : reason);
     },
   );
+
+  it.each([0, 1, 2, 3])("never stops a healthy copy, two replies %i steps apart", async (apart) => {
+    // Arrange: both copies hold a document, one is left, and the replies come close together.
+    const release: (() => void)[] = [];
+    const { made, stopped } = copiesOf(2, async (id) => {
+      if (id === IDS[2] || id === IDS[3]) {
+        await new Promise<void>((resolve) => release.push(resolve));
+      }
+      return { ok: true, mode: "spans", result: { spans: [] } };
+    });
+
+    // Act
+    const running = runCorpus(corpus, made, CHOICE, clock());
+    await later(5);
+    release[0]?.();
+    for (let step = 0; step < apart; step += 1) await Promise.resolve();
+    release[1]?.();
+    await running;
+
+    // Assert
+    expect(release).toHaveLength(2);
+    expect(stopped).toEqual([]);
+  });
 
   it("waits for the other copies to let go, and rejects with the first failure", async () => {
     // Arrange

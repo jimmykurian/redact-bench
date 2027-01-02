@@ -96,9 +96,10 @@ async function shareOut(
   }
 
   async function work(copy: RedactorSession): Promise<void> {
+    let down = false;
     while (failures.length === 0 && next < documents.length) {
       // A single copy is started again by `redact`.
-      if (copies.length > 1 && !(await back(copy))) return;
+      if (down && copies.length > 1 && !(await back(copy))) return;
       if (failures.length > 0) return;
       const index = next;
       const document = documents[index];
@@ -108,13 +109,14 @@ async function shareOut(
       const before = surroundings.now();
       const answer = await copy.redact(document.id, document.text);
       const ms = surroundings.now() - before;
+      down = needsRestart(answer);
       // A copy that was stopped has nothing true to say about the document it held.
       if (failures.length > 0) return;
       if (!answer.ok && answer.detail !== undefined) said.set(index, answer.detail);
       records[index] = recordAnswer(document, answer, copy.ready().offsets, ms);
       for (; records[printed] !== undefined; printed += 1) print(printed);
       // A single copy counts its own restarts; several share one budget, counted here.
-      if (copies.length > 1 && needsRestart(answer) && index < documents.length - 1) {
+      if (copies.length > 1 && down && index < documents.length - 1) {
         broken += 1;
         if (broken > MAX_RESTARTS) throw outOfRestarts(copy.ready().name);
       }
