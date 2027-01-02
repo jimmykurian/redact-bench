@@ -39,6 +39,7 @@ when the specification was split into these docs
 | [0027](0027-the-ocr-pass-is-a-command-that-runs-tesseract.md) | The OCR pass is its own command, and it runs an installed Tesseract | Accepted | 2026-12-31 |
 | [0028](0028-diff-alignment-counts-only-what-was-certainly-removed.md) | Diff alignment is asked for, compares words, and counts only what was certainly removed | Accepted | 2026-12-31 |
 | [0029](0029-concurrency-runs-copies-of-the-redactor.md) | `--concurrency` runs copies of the redactor, each with one request at a time | Accepted | 2027-01-02 |
+| [0030](0030-a-browser-entry-that-scores-and-generates.md) | `redact-bench/browser` scores and generates, and does not run a redactor | Proposed | 2027-01-02 |
 
 ## When to write one
 
