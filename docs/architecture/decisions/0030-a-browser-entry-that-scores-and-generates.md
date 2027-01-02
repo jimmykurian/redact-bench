@@ -1,6 +1,6 @@
 # 0030. `redact-bench/browser` scores and generates, and does not run a redactor
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2027-01-02
 
 ## Context

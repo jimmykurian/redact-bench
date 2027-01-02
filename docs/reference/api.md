@@ -41,7 +41,7 @@ rule of the [corpus format](corpus-format.md) except the digest, which `readCorp
 
 ## In a browser
 
-Proposed in
+Decided in
 [0030](../architecture/decisions/0030-a-browser-entry-that-scores-and-generates.md), and not
 built yet.
 
