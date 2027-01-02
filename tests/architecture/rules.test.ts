@@ -330,6 +330,10 @@ describe("the browser rule", () => {
     { name: "an import with a part filled in", text: "const x = await import(`node:${name}`);" },
     { name: "an import joined from strings", text: 'const x = await import("node:" + "fs");' },
     { name: "a package", text: 'import { x } from "left";' },
+    {
+      name: "require, even of a file that is fine",
+      text: 'const a = require("../adapters/a.js");',
+    },
     { name: "process", text: "export const b = process.version;" },
     { name: "Buffer", text: 'export const b = Buffer.from("a");' },
   ])("fails when a file two imports away uses $name", ({ text }) => {

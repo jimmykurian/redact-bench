@@ -279,10 +279,10 @@ export function checkEntry(files: readonly SourceFile[]): Violation[] {
 }
 
 // What only Node has without an import.
-const NODE_GLOBALS = /\b(?:process|Buffer|__dirname|__filename|setImmediate)\b/;
+const NODE_GLOBALS = /\b(?:process|Buffer|global|require|__dirname|__filename|setImmediate)\b/;
 
 // A dynamic import of anything but one plain string, once the strings are emptied.
-const COMPUTED_IMPORT = /\b(?:import|require)\s*\((?!\s*(?:""|''|``)\s*[,)])/;
+const COMPUTED_IMPORT = /\bimport\s*\((?!\s*(?:""|''|``)\s*[,)])/;
 
 /**
  * src/browser.ts loads in a browser: nothing it reaches, by any chain of imports, imports a
