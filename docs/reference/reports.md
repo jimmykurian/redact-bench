@@ -17,7 +17,9 @@ with code point offsets sorted by start then end, or `{"id": "...", "error": "ti
 "message": "..."}`. `predictions.jsonl` is deterministic for a deterministic redactor.
 `run.json` holds `format`, `corpus` (`name`, `digest`), `redactor` (`name`, `version`,
 `kind`, `options`, `offsets`, `mode`), `documents`, `errors`, `timing` (`totalMs`, `p50Ms`,
-`p95Ms`), `environment` (`node`, `platform`, `arch`) and `startedAt`. `kind` is `builtin`,
+`p95Ms`), `concurrency` (only when more than one
+[copy of the redactor](protocol.md#several-copies-at-once) ran), `environment` (`node`,
+`platform`, `arch`) and `startedAt`. `kind` is `builtin`,
 `adapter` or `command`. `mode` is the mode the results came in: `spans`, `redacted` or
 `masked`, `diff` when any result was aligned by the [diff](diff-alignment.md), otherwise `mixed`
 when they differ, `none` when every document errored. `run.json` is the

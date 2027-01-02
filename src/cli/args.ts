@@ -152,6 +152,17 @@ export function countFlag(flags: Flags, name: string, spec: FlagSpec): number | 
   return Number(text);
 }
 
+/** A flag that holds a whole number above zero, or `undefined` when it was not given. */
+export function positiveFlag(flags: Flags, name: string, spec: FlagSpec): number | undefined {
+  const text = flags[name];
+  if (text === undefined) return undefined;
+  const value = Number(text);
+  if (!/^\d+$/.test(text) || value < 1 || !Number.isSafeInteger(value)) {
+    throw usage(spec, `--${name} must be a whole number, one or more.`);
+  }
+  return value;
+}
+
 /** A flag that holds one of a few words. */
 export function choiceFlag<T extends string>(
   flags: Flags,

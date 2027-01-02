@@ -49,6 +49,13 @@ export interface RedactorSession {
   /** Never rejects for one bad document; rejects when the run cannot go on. */
   redact(id: string, text: string): Promise<SessionAnswer>;
   close(): Promise<void>;
+  /**
+   * Starts the redactor again if its last answer broke it, as `redact` would do first.
+   * Rejects with `CopyStopped` when `stop` was called before the start was over.
+   */
+  revive(): Promise<void>;
+  /** Ends the redactor now, also in the middle of a document. */
+  stop(): Promise<void>;
 }
 
 type Settled<T> = { readonly done: true; readonly value: T } | { readonly done: false };
@@ -101,28 +108,68 @@ function refused(detail: string): SessionAnswer {
   };
 }
 
-async function startLink(link: RedactorLink, limits: Limits): Promise<RedactorReady> {
-  let started: Settled<RedactorReady>;
+/** The errors after which a redactor is started again. */
+const BREAKS: readonly ErrorKind[] = ["timeout", "crashed", "protocol"];
+
+/** Whether the redactor has to be started again after this answer. */
+export function needsRestart(answer: SessionAnswer): boolean {
+  return !answer.ok && BREAKS.includes(answer.error);
+}
+
+/** The error that ends a run whose restart budget is spent. */
+export function outOfRestarts(name: string): RedactBenchError {
+  return new RedactBenchError(
+    "redactor-failed",
+    `The redactor "${name}" needed a fourth restart in one run: ${MAX_RESTARTS + 1} documents ended in a timeout, a crash or a protocol error; fix the redactor and run again.`,
+  );
+}
+
+/** Why a start did not finish when `stop` was called first: nothing is wrong. */
+export class CopyStopped extends Error {}
+
+// `stopped` rejects when the redactor is stopped, and `check` says what is wrong with a
+// `ready`, if anything. Whichever of the start, the stop and the deadline comes first
+// decides, so a later `stop` does not hide a failure.
+async function startLink(
+  link: RedactorLink,
+  limits: Limits,
+  stopped?: Promise<never>,
+  check: (ready: RedactorReady) => RedactBenchError | undefined = () => undefined,
+): Promise<RedactorReady> {
+  let failure: unknown;
   try {
-    started = await within(link.start(), limits.startupTimeoutMs);
+    const start = link.start();
+    const first = stopped === undefined ? start : Promise.race([start, stopped]);
+    const started = await within(first, limits.startupTimeoutMs);
+    failure = started.done ? check(started.value) : notReady(limits);
+    if (started.done && failure === undefined) return started.value;
   } catch (error) {
-    await link.stop();
-    throw error;
+    failure = error;
   }
-  if (started.done) return started.value;
   await link.stop();
-  throw notReady(limits);
+  throw failure;
 }
 
 /**
  * Starts a redactor behind a link and supervises it. After a `timeout`, `crashed` or
  * `protocol` error the redactor is stopped, and started again before the next document;
- * a fourth restart rejects with a `redactor-failed` error.
+ * a fourth restart rejects with a `redactor-failed` error. With `steady`, so does a restart
+ * that declares something else than the start did.
  */
-export async function superviseLink(link: RedactorLink, limits: Limits): Promise<RedactorSession> {
+export async function superviseLink(
+  link: RedactorLink,
+  limits: Limits,
+  steady = false,
+): Promise<RedactorSession> {
   let ready = await startLink(link, limits);
   let down = false;
   let restarts = 0;
+  let cancel: (reason: CopyStopped) => void = () => undefined;
+  const stopped = new Promise<never>((_, reject) => {
+    cancel = reject;
+  });
+  // Most sessions are stopped while nothing waits for a start.
+  stopped.catch(() => undefined);
 
   async function broken(answer: SessionAnswer): Promise<SessionAnswer> {
     await link.stop();
@@ -130,20 +177,22 @@ export async function superviseLink(link: RedactorLink, limits: Limits): Promise
     return answer;
   }
 
+  async function revive(): Promise<void> {
+    if (!down) return;
+    if (restarts === MAX_RESTARTS) throw outOfRestarts(ready.name);
+    restarts += 1;
+    const before = declared(ready);
+    ready = await startLink(link, limits, stopped, (again) =>
+      steady && declared(again) !== before ? copiesDiffer() : undefined,
+    );
+    down = false;
+  }
+
   return {
     ready: () => ready,
+    revive,
     async redact(id, text) {
-      if (down) {
-        if (restarts === MAX_RESTARTS) {
-          throw new RedactBenchError(
-            "redactor-failed",
-            `The redactor "${ready.name}" needed a fourth restart in one run: ${MAX_RESTARTS + 1} documents ended in a timeout, a crash or a protocol error; fix the redactor and run again.`,
-          );
-        }
-        restarts += 1;
-        ready = await startLink(link, limits);
-        down = false;
-      }
+      await revive();
       try {
         const reply = await within(link.request(id, text), limits.timeoutMs);
         if (!reply.done) return await broken(timedOut(limits));
@@ -161,7 +210,49 @@ export async function superviseLink(link: RedactorLink, limits: Limits): Promise
       const closed = await within(link.close(), CLOSE_GRACE_MS);
       if (!closed.done) await link.stop();
     },
+    async stop() {
+      cancel(new CopyStopped("The redactor was stopped while it started."));
+      await link.stop();
+    },
   };
+}
+
+// What every copy of one redactor has to declare alike, on every start.
+function declared({ name, version, offsets }: RedactorReady): string {
+  return JSON.stringify([name, version, offsets]);
+}
+
+function copiesDiffer(): RedactBenchError {
+  return new RedactBenchError(
+    "redactor-failed",
+    'The copies of the redactor did not all declare the same "name", "version" and "offsets"; make them the same on every start, or run with --concurrency 1.',
+  );
+}
+
+/**
+ * Starts and supervises the copies of one redactor (docs/reference/protocol.md). When one
+ * does not start, or they do not declare the same things, all are stopped and the call
+ * rejects.
+ */
+export async function superviseCopies(
+  links: readonly RedactorLink[],
+  limits: Limits,
+): Promise<RedactorSession[]> {
+  const stopAll = () => Promise.all(links.map((link) => link.stop()));
+  const starting = links.map((link) => superviseLink(link, limits, links.length > 1));
+  let sessions: RedactorSession[];
+  try {
+    sessions = await Promise.all(starting);
+  } catch (error) {
+    await stopAll();
+    await Promise.allSettled(starting);
+    throw error;
+  }
+  if (new Set(sessions.map((session) => declared(session.ready()))).size > 1) {
+    await stopAll();
+    throw copiesDiffer();
+  }
+  return sessions;
 }
 
 /**
@@ -206,5 +297,7 @@ export async function superviseObject(
     async close() {
       await redactor.close?.();
     },
+    revive: async () => undefined,
+    stop: async () => undefined,
   };
 }

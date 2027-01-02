@@ -125,6 +125,13 @@ describe("parseRun", () => {
       }),
       names: ['"timing.totalMs"'],
     },
+    ...[1, 0, 2.5, "2", null].map((concurrency) => ({
+      name: `a concurrency of ${JSON.stringify(concurrency)}`,
+      run: runJson((run) => {
+        run.concurrency = concurrency;
+      }),
+      names: ['"concurrency"', "above 1"],
+    })),
     {
       name: "no start time",
       run: runJson((run) => {

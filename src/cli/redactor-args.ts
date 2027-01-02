@@ -8,7 +8,7 @@ import type { RedactorChoice } from "../app/run-corpus.js";
 import { DEFAULT_STARTUP_TIMEOUT_S, DEFAULT_TIMEOUT_S, type Limits } from "../app/session.js";
 import type { RedactorConfig } from "../domain/config.js";
 import { parseJson } from "../domain/json.js";
-import { type Arguments, type FlagSpec, secondsFlag, usageError } from "./args.js";
+import { type Arguments, type FlagSpec, positiveFlag, secondsFlag, usageError } from "./args.js";
 
 /** The flags that choose a redactor and bound it. */
 export const REDACTOR_FLAGS = ["redactor", "adapter", "timeout", "startup-timeout"] as const;
@@ -31,7 +31,9 @@ export interface RedactorLinks {
 
 /** A redactor as the command line chose it. */
 export interface ChosenRedactor {
-  readonly link: RedactorLink;
+  /** Makes a link to it: one for each copy that runs. */
+  readonly link: () => RedactorLink;
+  readonly concurrency: number;
   readonly choice: RedactorChoice;
   readonly limits: Limits;
 }
@@ -95,6 +97,7 @@ export function chooseRedactor(
     startupTimeoutMs:
       (secondsFlag(flags, "startup-timeout", spec) ?? DEFAULT_STARTUP_TIMEOUT_S) * 1000,
   };
+  const concurrency = positiveFlag(flags, "concurrency", spec) ?? 1;
   if ("command" in named) {
     if (pairs.length > 0) {
       throw usageError(
@@ -102,7 +105,18 @@ export function chooseRedactor(
         "--opt configures --redactor or --adapter; pass a command's options as its own arguments.",
       );
     }
-    return { link: links.command(named.command), choice: { kind: "command", options: {} }, limits };
+    return {
+      link: () => links.command(named.command),
+      concurrency,
+      choice: { kind: "command", options: {} },
+      limits,
+    };
+  }
+  if (concurrency > 1) {
+    throw usageError(
+      spec,
+      "--concurrency above 1 needs a command after --; a built-in redactor or an adapter module runs as one copy.",
+    );
   }
   const options = { ...named.options, ...readOptions(pairs, spec) };
   const inProcess: InProcessSpec =
@@ -110,7 +124,8 @@ export function chooseRedactor(
       ? { kind: "builtin", name: named.builtin, options }
       : { kind: "adapter", file: named.adapter, options };
   return {
-    link: links.inProcess(inProcess),
+    link: () => links.inProcess(inProcess),
+    concurrency,
     choice: { kind: inProcess.kind, options },
     limits,
   };

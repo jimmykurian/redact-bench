@@ -29,7 +29,7 @@ export async function doctorCommand(
   const format = choiceFlag(parsed.flags, "format", FORMATS, "text", SPEC);
   const config = await loadConfig(parsed.flags.config, context.ports.storage);
   const chosen = chooseRedactor(parsed, SPEC, context.links, config.redactor);
-  const report = await examineRedactor(chosen.link, chosen.limits, context.ports.surroundings);
+  const report = await examineRedactor(chosen.link(), chosen.limits, context.ports.surroundings);
   const lines = format === "json" ? doctorJson(report).trimEnd().split("\n") : doctorLines(report);
   for (const line of lines) io.stdout(line);
   return report.passed ? EXIT_OK : EXIT_FAILED;

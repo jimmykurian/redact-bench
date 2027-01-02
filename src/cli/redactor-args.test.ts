@@ -8,7 +8,7 @@ import { chooseRedactor, type RedactorLinks, readOptions } from "./redactor-args
 
 const SPEC: FlagSpec = {
   usage: "redact-bench doctor <redactor>",
-  flags: ["redactor", "adapter", "timeout", "startup-timeout"],
+  flags: ["redactor", "adapter", "timeout", "startup-timeout", "concurrency"],
   repeated: ["opt"],
   command: true,
 };
@@ -98,9 +98,9 @@ describe("chooseRedactor", () => {
 
     // Assert
     const options = { preset: "hipaa", includeNames: false };
+    expect(chosen.link()).toBe(LINK);
     expect(asked).toEqual([{ kind: "builtin", name: "openredaction", options }]);
     expect(chosen.choice).toEqual({ kind: "builtin", options });
-    expect(chosen.link).toBe(LINK);
   });
 
   it("chooses an adapter module", () => {
@@ -108,6 +108,7 @@ describe("chooseRedactor", () => {
     const { chosen, asked } = choose(["--adapter", "./my-adapter.mjs"]);
 
     // Assert
+    chosen.link();
     expect(asked).toEqual([{ kind: "adapter", file: "./my-adapter.mjs", options: {} }]);
     expect(chosen.choice).toEqual({ kind: "adapter", options: {} });
   });
@@ -127,6 +128,7 @@ describe("chooseRedactor", () => {
     ]);
 
     // Assert
+    chosen.link();
     expect(asked).toEqual([["python3", "redactor.py", "--model", "small", "--", "x"]]);
     expect(chosen.choice).toEqual({ kind: "command", options: {} });
     expect(chosen.limits.timeoutMs).toBe(5000);
@@ -153,6 +155,49 @@ describe("chooseRedactor", () => {
 
     // Assert
     expect(chosen.limits).toEqual({ timeoutMs: 500, startupTimeoutMs: 10_000 });
+  });
+
+  it("makes one link for each copy of a command, and one copy is the default", () => {
+    // Act
+    const one = choose(["--", "node", "r.mjs"]);
+    const four = choose(["--concurrency", "4", "--", "node", "r.mjs"]);
+    four.chosen.link();
+    four.chosen.link();
+
+    // Assert
+    expect(one.chosen.concurrency).toBe(1);
+    expect(four.chosen.concurrency).toBe(4);
+    expect(four.asked).toEqual([
+      ["node", "r.mjs"],
+      ["node", "r.mjs"],
+    ]);
+  });
+
+  it("takes --concurrency 1 with a built-in redactor", () => {
+    // Act
+    const { chosen } = choose(["--redactor", "noop", "--concurrency", "1"]);
+
+    // Assert
+    expect(chosen.concurrency).toBe(1);
+  });
+
+  it.each(["0", "-1", "1.5", "many", "", "1e3"])('refuses --concurrency "%s"', (value) => {
+    // Act
+    const message = usage(() => choose([`--concurrency=${value}`, "--", "node", "r.mjs"]));
+
+    // Assert
+    expect(message).toContain("--concurrency must be a whole number, one or more.");
+  });
+
+  it.each([
+    { name: "a built-in", argv: ["--redactor", "noop"] },
+    { name: "an adapter", argv: ["--adapter", "a.mjs"] },
+  ])("refuses several copies of $name", ({ argv }) => {
+    // Act
+    const message = usage(() => choose([...argv, "--concurrency", "2"]));
+
+    // Assert
+    expect(message).toContain("--concurrency above 1 needs a command after --");
   });
 
   it.each([

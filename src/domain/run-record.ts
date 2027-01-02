@@ -28,6 +28,8 @@ export interface RunHeader {
   readonly environment: Run["environment"];
   readonly startedAt: string;
   readonly totalMs: number;
+  /** How many copies of the redactor ran at once. One when absent. */
+  readonly concurrency?: number;
 }
 
 function milliseconds(value: number): number {
@@ -69,6 +71,9 @@ export function buildRun(header: RunHeader, records: readonly DocumentRecord[]):
       p50Ms: milliseconds(percentile(durations, 0.5)),
       p95Ms: milliseconds(percentile(durations, 0.95)),
     },
+    ...(header.concurrency === undefined || header.concurrency === 1
+      ? {}
+      : { concurrency: header.concurrency }),
     environment: header.environment,
     startedAt: header.startedAt,
     predictions: records.map((record) => record.prediction),
@@ -89,6 +94,7 @@ export function serializeRun(run: Run): string {
       p50Ms: run.timing.p50Ms,
       p95Ms: run.timing.p95Ms,
     },
+    ...(run.concurrency === undefined ? {} : { concurrency: run.concurrency }),
     environment: {
       node: run.environment.node,
       platform: run.environment.platform,

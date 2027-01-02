@@ -59,6 +59,8 @@ export interface Run {
   readonly documents: number;
   readonly errors: number;
   readonly timing: { readonly totalMs: number; readonly p50Ms: number; readonly p95Ms: number };
+  /** How many copies of the redactor ran at once, when more than one did. */
+  readonly concurrency?: number;
   readonly environment: {
     readonly node: string;
     readonly platform: string;
@@ -158,6 +160,15 @@ export function parseRun(source: RunSource): Run {
   }
   const counts = numbers(raw, "run", ["documents", "errors"]);
   const timing = numbers(raw.timing, "timing", ["totalMs", "p50Ms", "p95Ms"]);
+  const { concurrency } = raw;
+  if (
+    concurrency !== undefined &&
+    (typeof concurrency !== "number" || !Number.isInteger(concurrency) || concurrency < 2)
+  ) {
+    throw invalid(
+      'run.json: "concurrency" must be a whole number above 1; leave it out for one copy.',
+    );
+  }
   const environment = strings(raw.environment, "environment", ["node", "platform", "arch"]);
   const { startedAt } = strings(raw, "run", ["startedAt"]);
 
@@ -168,6 +179,7 @@ export function parseRun(source: RunSource): Run {
     documents: counts.documents,
     errors: counts.errors,
     timing,
+    ...(concurrency === undefined ? {} : { concurrency }),
     environment,
     startedAt,
     predictions: jsonLines(source.predictions).map(({ number, line }) =>

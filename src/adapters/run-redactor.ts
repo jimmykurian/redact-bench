@@ -38,7 +38,7 @@ export async function runRedactor(
   try {
     return await runCorpus(
       corpus,
-      session,
+      [session],
       { kind: "adapter", options: options.options ?? {} },
       systemSurroundings,
     );

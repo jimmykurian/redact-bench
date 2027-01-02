@@ -113,6 +113,14 @@ was redacted, and counted. After a timeout or a crash the redactor is started ag
 fourth restart in one run exits 2. The gate allows no errors unless `--max-errors` says
 otherwise, so a crash can never produce a passing score.
 
+## Make a slow run faster
+
+`--concurrency 2` on `run` or `bench` starts your command twice and shares the documents
+out. You have nothing to implement, but your redactor must be safe to run twice on one
+machine: no fixed port, lock or temporary file. Each copy loads its own model, so check the
+memory before you go higher, and that the run does get faster
+([several copies at once](../reference/protocol.md#several-copies-at-once)).
+
 ## Check it
 
 ```

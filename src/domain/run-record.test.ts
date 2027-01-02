@@ -167,6 +167,26 @@ describe("the files of a run directory", () => {
     expect(text).not.toContain("predictions");
   });
 
+  it("writes concurrency after timing when it is above 1, and reads it back", () => {
+    // Arrange
+    const run = buildRun({ ...HEADER, concurrency: 4 }, RECORDS);
+
+    // Act
+    const text = serializeRun(run);
+
+    // Assert
+    expect(Object.keys(JSON.parse(text)).slice(5, 7)).toEqual(["timing", "concurrency"]);
+    expect(parseRun({ run: text, predictions: "" }).concurrency).toBe(4);
+  });
+
+  it("leaves concurrency out for one copy", () => {
+    // Act
+    const run = buildRun({ ...HEADER, concurrency: 1 }, RECORDS);
+
+    // Assert
+    expect(run).not.toHaveProperty("concurrency");
+  });
+
   it("writes one prediction per line, with id first and no label key when there is none", () => {
     // Act
     const text = serializePredictions(buildRun(HEADER, RECORDS).predictions);
