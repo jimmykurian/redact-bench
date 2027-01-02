@@ -127,23 +127,25 @@ export function outOfRestarts(name: string): RedactBenchError {
 /** Why a start did not finish when `stop` was called first: nothing is wrong. */
 export class CopyStopped extends Error {}
 
-// `check` says what is wrong with a `ready`, if anything. What went wrong is settled before
-// the clean-up, so a `stop` that arrives during it does not hide a failure.
+const NEVER = new Promise<never>(() => undefined);
+
+// `stopped` rejects when the redactor is stopped, and `check` says what is wrong with a
+// `ready`, if anything. Whichever of the start, the stop and the deadline comes first
+// decides, so a later `stop` does not hide a failure.
 async function startLink(
   link: RedactorLink,
   limits: Limits,
-  stopped: () => boolean = () => false,
+  stopped: Promise<never> = NEVER,
   check: (ready: RedactorReady) => RedactBenchError | undefined = () => undefined,
 ): Promise<RedactorReady> {
   let failure: unknown;
   try {
-    const started = await within(link.start(), limits.startupTimeoutMs);
+    const started = await within(Promise.race([link.start(), stopped]), limits.startupTimeoutMs);
     failure = started.done ? check(started.value) : notReady(limits);
-    if (started.done && failure === undefined && !stopped()) return started.value;
+    if (started.done && failure === undefined) return started.value;
   } catch (error) {
     failure = error;
   }
-  if (stopped()) failure = new CopyStopped("The redactor was stopped while it started.");
   await link.stop();
   throw failure;
 }
@@ -162,7 +164,12 @@ export async function superviseLink(
   let ready = await startLink(link, limits);
   let down = false;
   let restarts = 0;
-  let stopped = false;
+  let cancel: (reason: CopyStopped) => void = () => undefined;
+  const stopped = new Promise<never>((_, reject) => {
+    cancel = reject;
+  });
+  // Most sessions are stopped while nothing waits for a start.
+  stopped.catch(() => undefined);
 
   async function broken(answer: SessionAnswer): Promise<SessionAnswer> {
     await link.stop();
@@ -175,11 +182,8 @@ export async function superviseLink(
     if (restarts === MAX_RESTARTS) throw outOfRestarts(ready.name);
     restarts += 1;
     const before = declared(ready);
-    ready = await startLink(
-      link,
-      limits,
-      () => stopped,
-      (again) => (steady && declared(again) !== before ? copiesDiffer() : undefined),
+    ready = await startLink(link, limits, stopped, (again) =>
+      steady && declared(again) !== before ? copiesDiffer() : undefined,
     );
     down = false;
   }
@@ -207,7 +211,7 @@ export async function superviseLink(
       if (!closed.done) await link.stop();
     },
     async stop() {
-      stopped = true;
+      cancel(new CopyStopped("The redactor was stopped while it started."));
       await link.stop();
     },
   };

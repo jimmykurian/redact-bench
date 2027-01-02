@@ -202,6 +202,25 @@ describe("a copy that is started again", () => {
     await expect(reviving).rejects.toBeInstanceOf(CopyStopped);
   });
 
+  it("reports a failed start, though it is stopped right after", async () => {
+    // Arrange
+    const broken = new RedactBenchError("redactor-failed", "It ended before ready.");
+    let fail: (error: Error) => void = () => undefined;
+    const starts = [() => Promise.resolve(READY), () => new Promise<never>((_, no) => (fail = no))];
+    const { link } = scripted([crash], () => (starts.shift() ?? (() => NEVER))());
+    const session = await superviseLink(link, LIMITS);
+    await session.redact("a", "x");
+
+    // Act: nothing else runs between the failure and the stop.
+    const reviving = session.revive();
+    fail(broken);
+    const stopping = session.stop();
+
+    // Assert
+    await expect(reviving).rejects.toBe(broken);
+    await stopping;
+  });
+
   it("still reports what was wrong when it is stopped during the clean-up", async () => {
     // Arrange: the clean-up after the mismatch calls the session's own stop.
     const { link } = changing({ ...READY, version: "0.3.2" });
