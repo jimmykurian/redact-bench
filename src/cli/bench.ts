@@ -23,15 +23,15 @@ import {
 } from "./score.js";
 
 const RUN: FlagSpec = {
-  usage: `redact-bench run --corpus C ${REDACTOR_USAGE} --out DIR [--timeout S] [--startup-timeout S] [--config FILE]`,
-  flags: ["corpus", "out", "config", ...REDACTOR_FLAGS],
+  usage: `redact-bench run --corpus C ${REDACTOR_USAGE} --out DIR [--timeout S] [--startup-timeout S] [--concurrency N] [--config FILE]`,
+  flags: ["corpus", "out", "config", "concurrency", ...REDACTOR_FLAGS],
   repeated: ["opt"],
   command: true,
 };
 
 const BENCH: FlagSpec = {
-  usage: `redact-bench bench --corpus C ${REDACTOR_USAGE} [--out DIR] [--timeout S] [--startup-timeout S] ${SCORE_USAGE} [--config FILE]`,
-  flags: ["corpus", "out", "config", ...REDACTOR_FLAGS, ...SCORE_FLAGS],
+  usage: `redact-bench bench --corpus C ${REDACTOR_USAGE} [--out DIR] [--timeout S] [--startup-timeout S] [--concurrency N] ${SCORE_USAGE} [--config FILE]`,
+  flags: ["corpus", "out", "config", "concurrency", ...REDACTOR_FLAGS, ...SCORE_FLAGS],
   repeated: ["opt"],
   command: true,
 };

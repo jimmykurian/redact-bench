@@ -5,7 +5,13 @@ import { RedactBenchError } from "../domain/errors.js";
 import type { RedactorReady } from "../domain/protocol.js";
 import type { Redactor } from "../domain/redactor.js";
 import { LinkFailure, type LinkReply, type RedactorLink } from "./ports.js";
-import { type Limits, MAX_RESTARTS, superviseLink, superviseObject } from "./session.js";
+import {
+  type Limits,
+  MAX_RESTARTS,
+  superviseCopies,
+  superviseLink,
+  superviseObject,
+} from "./session.js";
 
 const LIMITS: Limits = { timeoutMs: 40, startupTimeoutMs: 40 };
 const READY: RedactorReady = { name: "my-redactor", version: "0.3.1", offsets: "codepoint" };
@@ -96,6 +102,63 @@ describe("superviseLink, starting", () => {
     // Assert
     expect(error).toBe(cause);
     expect(calls.stops).toBe(1);
+  });
+});
+
+describe("superviseCopies", () => {
+  it("starts every copy", async () => {
+    // Arrange
+    const copies = [scripted([]), scripted([]), scripted([])];
+
+    // Act
+    const sessions = await superviseCopies(
+      copies.map(({ link }) => link),
+      LIMITS,
+    );
+
+    // Assert
+    expect(sessions).toHaveLength(3);
+    expect(copies.map(({ calls }) => calls.starts)).toEqual([1, 1, 1]);
+    expect(copies.map(({ calls }) => calls.stops)).toEqual([0, 0, 0]);
+  });
+
+  it("stops every copy when one is not ready in time", async () => {
+    // Arrange
+    const copies = [scripted([]), scripted([], () => NEVER)];
+
+    // Act
+    const error = await failure(() =>
+      superviseCopies(
+        copies.map(({ link }) => link),
+        LIMITS,
+      ),
+    );
+
+    // Assert
+    expect(error.code).toBe("redactor-failed");
+    expect(error.message).toContain("was not ready within");
+    expect(copies.every(({ calls }) => calls.stops > 0)).toBe(true);
+  });
+
+  it.each([
+    { field: "name", ready: { ...READY, name: "another" } },
+    { field: "version", ready: { ...READY, version: null } },
+    { field: "offsets", ready: { ...READY, offsets: "utf8" as const } },
+  ])("refuses copies that declare another $field, and stops them", async ({ ready }) => {
+    // Arrange
+    const copies = [scripted([]), scripted([], () => Promise.resolve(ready))];
+
+    // Act
+    const error = await failure(() =>
+      superviseCopies(
+        copies.map(({ link }) => link),
+        LIMITS,
+      ),
+    );
+
+    // Assert
+    expect(error.message).toContain("did not all declare the same");
+    expect(copies.map(({ calls }) => calls.stops)).toEqual([1, 1]);
   });
 });
 
