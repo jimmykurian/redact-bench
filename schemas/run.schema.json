@@ -89,6 +89,11 @@
         }
       }
     },
+    "concurrency": {
+      "type": "integer",
+      "minimum": 2,
+      "description": "How many copies of the redactor ran at once (docs/reference/protocol.md). Absent for one."
+    },
     "environment": {
       "type": "object",
       "required": ["node", "platform", "arch"],
