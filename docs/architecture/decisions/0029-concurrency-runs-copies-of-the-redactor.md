@@ -1,6 +1,6 @@
 # 0029. `--concurrency` runs copies of the redactor, each with one request at a time
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2027-01-02
 
 ## Context
@@ -20,6 +20,13 @@ in every case. All nine runs gave the same spans.
 | Works on one document at a time | 4.5 s | 4.0 s | 1.0 s |
 | Waits on something else, one document at a time | 4.9 s | 4.9 s | 1.2 s |
 | Waits on something else, many documents at once | 5.0 s | 1.3 s | 1.2 s |
+
+This is what the languages' own documentation says to expect. With Python's
+[global interpreter lock](https://docs.python.org/3/library/threading.html) one thread runs Python
+code at a time, so it advises several processes to use several cores, and threads for work that
+waits. In Node [each child process](https://nodejs.org/docs/latest-v22.x/api/child_process.html)
+has its own memory and reports its own exit, and starting a large number of them is not
+recommended.
 
 Requests in flight help only a redactor written to work on several at once. They also make a
 failure unclear. When a process with four requests exits, nothing says which document did it,
@@ -46,7 +53,7 @@ others.
   every core gains little. A redactor that works best with many requests at once gets no more
   than one per copy.
 - Results are the same only for a redactor whose answer depends on the text alone, and only when
-  the same documents end in an error. One that keeps state between documents can differ, as it
+  the same documents end in the same errors. One that keeps state between documents can differ, as it
   does when the corpus is in another order. Copies that compete for the processor or the memory
   can push a slow document past `--timeout`, or crash where one copy would not.
 - #59 is described as requests in flight matched by `id`. If this is accepted, its text and the

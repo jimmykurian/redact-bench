@@ -38,7 +38,7 @@ when the specification was split into these docs
 | [0026](0026-five-more-noise-models-off-by-default.md) | Five more noise models, off by default; `columns` may cut an entity into several spans | Accepted | 2026-12-31 |
 | [0027](0027-the-ocr-pass-is-a-command-that-runs-tesseract.md) | The OCR pass is its own command, and it runs an installed Tesseract | Accepted | 2026-12-31 |
 | [0028](0028-diff-alignment-counts-only-what-was-certainly-removed.md) | Diff alignment is asked for, compares words, and counts only what was certainly removed | Accepted | 2026-12-31 |
-| [0029](0029-concurrency-runs-copies-of-the-redactor.md) | `--concurrency` runs copies of the redactor, each with one request at a time | Proposed | 2027-01-02 |
+| [0029](0029-concurrency-runs-copies-of-the-redactor.md) | `--concurrency` runs copies of the redactor, each with one request at a time | Accepted | 2027-01-02 |
 
 ## When to write one
 

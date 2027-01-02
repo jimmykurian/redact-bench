@@ -34,7 +34,7 @@ protocol messages only; stderr is passed through. One request is in flight at a 
 
 ## Several copies at once
 
-Proposed in
+Decided in
 [0029](../architecture/decisions/0029-concurrency-runs-copies-of-the-redactor.md), and not
 built yet.
 
@@ -51,7 +51,7 @@ twice on one machine: no fixed port, lock or temporary file.
   the run exits 2 and the other copies are stopped.
 - Each copy that is free takes the next document in corpus order.
 - `predictions.jsonl` is in corpus order. It is the same at any N when the redactor's answer
-  depends only on the text and the same documents end in an error. Copies compete for the
+  depends only on the text and the same documents end in the same errors. Copies compete for the
   processor and the memory, so a document close to `--timeout` can pass with one copy and
   time out with four: raise `--timeout` or lower N. What a redactor says in an `error` message is printed in
   corpus order too. Its stderr is passed through as it comes, so lines of different copies
@@ -66,5 +66,5 @@ twice on one machine: no fixed port, lock or temporary file.
   and `p50Ms` and `p95Ms` are still per document. Copies that compete for the processor make
   each document slower, so compare timings only between runs with the same N.
 
-Every copy uses as much memory as the first. Start with 2, and check that the run gets
-faster.
+Every copy uses as much memory as the first, so N is not for large numbers. Start with 2, and
+check that the run gets faster.
