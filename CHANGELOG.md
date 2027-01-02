@@ -5,6 +5,19 @@ on `main`: a pull request is squash merged, so its title is the line that appear
 A change that alters what the generator writes says so in its title, with the new
 generator version.
 
+## [0.6.0](https://github.com/jimmykurian/redact-bench/compare/v0.5.0...v0.6.0) (2027-01-02)
+
+
+### Features
+
+* **cli:** run copies of a redactor with --concurrency ([#119](https://github.com/jimmykurian/redact-bench/issues/119)) ([2afdb96](https://github.com/jimmykurian/redact-bench/commit/2afdb969062a4d6bd7d78189d8788f3ce94daa90))
+
+
+### Documentation
+
+* decide --concurrency as copies of the redactor (record 0029) ([#118](https://github.com/jimmykurian/redact-bench/issues/118)) ([68337bc](https://github.com/jimmykurian/redact-bench/commit/68337bc714329ca723540481d9a1b16310b2473f))
+* say what a library needs to get a built-in adapter ([#116](https://github.com/jimmykurian/redact-bench/issues/116)) ([03fa9cd](https://github.com/jimmykurian/redact-bench/commit/03fa9cd6c3463735f4807ac5c630447d90f6214c))
+
 ## [0.5.0](https://github.com/jimmykurian/redact-bench/compare/v0.4.0...v0.5.0) (2027-01-02)
 
 
