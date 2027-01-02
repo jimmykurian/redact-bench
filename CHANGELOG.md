@@ -5,6 +5,13 @@ on `main`: a pull request is squash merged, so its title is the line that appear
 A change that alters what the generator writes says so in its title, with the new
 generator version.
 
+## [0.6.1](https://github.com/jimmykurian/redact-bench/compare/v0.6.0...v0.6.1) (2027-01-02)
+
+
+### Documentation
+
+* decide what redact-bench/browser exports (record 0030) ([#121](https://github.com/jimmykurian/redact-bench/issues/121)) ([213ac31](https://github.com/jimmykurian/redact-bench/commit/213ac3139ed8d735d3e820b00947c7d046e506da))
+
 ## [0.6.0](https://github.com/jimmykurian/redact-bench/compare/v0.5.0...v0.6.0) (2027-01-02)
 
 
