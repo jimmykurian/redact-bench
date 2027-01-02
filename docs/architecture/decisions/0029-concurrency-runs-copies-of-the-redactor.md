@@ -7,7 +7,7 @@
 
 Story [#17](https://github.com/jimmykurian/redact-bench/issues/17) asks for `--concurrency N`, so
 that a slow redactor behind the [process protocol](../../reference/protocol.md) takes less time,
-with the same results, and with errors, timeouts and restarts still defined. It describes N
+with the same results, and with errors, timeouts and restarts still defined. It described N
 requests in flight to one process, matched by `id`. There is another way to do it: N processes,
 each with one request in flight.
 
@@ -56,8 +56,8 @@ others.
   the same documents end in the same errors. One that keeps state between documents can differ, as it
   does when the corpus is in another order. Copies that compete for the processor or the memory
   can push a slow document past `--timeout`, or crash where one copy would not.
-- #59 is described as requests in flight matched by `id`. If this is accepted, its text and the
-  text of #60 change to match.
+- #59 and #60 first described requests in flight matched by `id`. Their text was changed to match
+  this record.
 - `protocol.md`, `cli.md`, `reports.md`, the schema for `run.json` and the guides change when it is
   built.
 
