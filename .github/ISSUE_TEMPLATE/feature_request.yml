@@ -11,6 +11,11 @@ body:
         Check the issues labelled `roadmap` first. The reference in docs/reference/ is
         the contract, so a feature is agreed there before any code is written.
 
+        Asking for an adapter for a redaction library? Check it against
+        [what a library needs to be built in](https://github.com/jimmykurian/redact-bench/blob/main/docs/reference/redactors.md#what-a-library-needs-to-be-built-in)
+        and say under Proposal which points it meets. Any library can be scored today with
+        [your own adapter](https://github.com/jimmykurian/redact-bench/blob/main/docs/guides/write-an-adapter.md).
+
   - type: dropdown
     id: area
     attributes:

@@ -121,3 +121,9 @@ npx redact-bench doctor -- python3 redactor.py
 
 One line per check, in words ([doctor](../reference/doctor.md)). A redactor that is not
 deterministic fails here, before it gives you a baseline you cannot reproduce.
+
+## Ask for it to be built in
+
+If others use the same library, it may belong in redact-bench itself. Check it against
+[what a library needs](../reference/redactors.md#what-a-library-needs-to-be-built-in), then open
+a feature request.
