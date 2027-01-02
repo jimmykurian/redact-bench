@@ -31,3 +31,40 @@ protocol messages only; stderr is passed through. One request is in flight at a 
   `protocol` error ([redactors](redactors.md#errors)) the process is stopped and started again before the next
   document, so a late answer cannot be taken for the next one. A fourth restart in one run
   exits 2. After any other error the same process carries on.
+
+## Several copies at once
+
+Decided in
+[0029](../architecture/decisions/0029-concurrency-runs-copies-of-the-redactor.md), and not
+built yet.
+
+`--concurrency N` on `run` and `bench` starts the command N times and shares the documents
+out between the copies. Everything above holds for each copy: it gets its own `hello` and
+`bye`, and has one request in flight. A redactor needs no change, but it must be safe to run
+twice on one machine: no fixed port, lock or temporary file.
+
+- N is a whole number, 1 or more, and 1 by default. Anything else exits 2, and so does a
+  value above 1 with `--redactor` or `--adapter`. No more copies are started than there are
+  documents.
+- All copies start before the first document is sent, each within `--startup-timeout`. If
+  one does not start, or their `ready` messages differ in `name`, `version` or `offsets`,
+  the run exits 2 and the other copies are stopped.
+- Each copy that is free takes the next document in corpus order.
+- `predictions.jsonl` is in corpus order. It is the same at any N when the redactor's answer
+  depends only on the text and the same documents end in the same errors. Copies compete for the
+  processor and the memory, so a document close to `--timeout` can pass with one copy and
+  time out with four: raise `--timeout` or lower N. What a redactor says in an `error` message is printed in
+  corpus order too. Its stderr is passed through as it comes, so lines of different copies
+  can mix.
+- `--timeout` bounds each document from the moment it is sent to a copy. After a `timeout`,
+  `crashed` or `protocol` error only that copy is stopped, and it is started again before it
+  takes another document.
+- The restart budget is for the run, not for each copy. The run exits 2 when four documents,
+  not counting the last of the corpus, end in one of those errors. That is the limit with one
+  copy too.
+- `run.json` has `concurrency` when it is above 1. `totalMs` is the time the whole run took,
+  and `p50Ms` and `p95Ms` are still per document. Copies that compete for the processor make
+  each document slower, so compare timings only between runs with the same N.
+
+Every copy uses as much memory as the first, so N is not for large numbers. Start with 2, and
+check that the run gets faster.
