@@ -139,7 +139,8 @@ export function importsOf(text: string): string[] {
   const patterns = [
     /\b(?:import|export)\b[^"';]*?\bfrom\s*["']([^"']+)["']/g,
     /\bimport\s*["']([^"']+)["']/g,
-    /\b(?:import|require)\s*\(\s*["']([^"']+)["']\s*\)/g,
+    /\b(?:import|require)\s*\(\s*["']([^"']+)["']\s*[,)]/g,
+    /\b(?:import|require)\s*\(\s*`([^`$]+)`\s*[,)]/g,
   ];
   const found: string[] = [];
   for (const pattern of patterns) {
@@ -280,9 +281,13 @@ export function checkEntry(files: readonly SourceFile[]): Violation[] {
 // What only Node has without an import.
 const NODE_GLOBALS = /\b(?:process|Buffer|__dirname|__filename|setImmediate)\b/;
 
+// A dynamic import of anything but one plain string, once the strings are emptied.
+const COMPUTED_IMPORT = /\b(?:import|require)\s*\((?!\s*(?:""|''|``)\s*[,)])/;
+
 /**
  * src/browser.ts loads in a browser: nothing it reaches, by any chain of imports, imports a
- * node: module or a package, or uses a global that only Node has.
+ * node: module or a package, or uses a global that only Node has. An import whose target is
+ * worked out at run time is refused too, because it cannot be followed.
  */
 export function checkBrowser(files: readonly SourceFile[]): Violation[] {
   const byPath = new Map(files.map((file) => [file.path, file.text]));
@@ -306,7 +311,15 @@ export function checkBrowser(files: readonly SourceFile[]): Violation[] {
         reached.push({ path: target, chain: `${chain} > ${target}` });
       }
     }
-    const [name] = NODE_GLOBALS.exec(stripStrings(stripComments(text))) ?? [];
+    const code = stripStrings(stripComments(text));
+    if (COMPUTED_IMPORT.test(code)) {
+      violations.push({
+        rule: "browser",
+        path,
+        message: `${path} has an import whose target is not a plain string, and the browser entry reaches it (${chain}); name the file, so that the chain can be checked.`,
+      });
+    }
+    const [name] = NODE_GLOBALS.exec(code) ?? [];
     if (name !== undefined) report(path, chain, `uses ${name}`);
   }
   return violations;

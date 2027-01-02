@@ -29,6 +29,8 @@ describe("importsOf", () => {
       'import "./e.js";',
       'const f = await import("node:fs");',
       'const g = require("./g.js");',
+      "const h = await import(`./h.js`);",
+      'const i = await import("./i.json", { with: { type: "json" } });',
       '// import { no } from "./comment.js";',
       '/* import "./block.js"; */',
     ].join("\n");
@@ -44,6 +46,8 @@ describe("importsOf", () => {
       "./d.js",
       "./e.js",
       "./g.js",
+      "./h.js",
+      "./i.json",
       "node:fs",
     ]);
   });
@@ -321,6 +325,10 @@ describe("the browser rule", () => {
     { name: "a node: module", text: 'import { readFileSync } from "node:fs";' },
     { name: "a node: module by its bare name", text: 'import fs from "fs";' },
     { name: "a node: module loaded later", text: 'const os = await import("node:os");' },
+    { name: "a node: module loaded from a template", text: "const fs = await import(`node:fs`);" },
+    { name: "an import worked out from a name", text: "const x = await import(name);" },
+    { name: "an import with a part filled in", text: "const x = await import(`node:${name}`);" },
+    { name: "an import joined from strings", text: 'const x = await import("node:" + "fs");' },
     { name: "a package", text: 'import { x } from "left";' },
     { name: "process", text: "export const b = process.version;" },
     { name: "Buffer", text: 'export const b = Buffer.from("a");' },
@@ -332,6 +340,18 @@ describe("the browser rule", () => {
     expect(violations).toHaveLength(1);
     expect(violations[0]?.path).toBe("src/app/b.ts");
     expect(violations[0]?.message).toContain("src/browser.ts > src/adapters/a.ts > src/app/b.ts");
+  });
+
+  it("follows an import loaded from a template", () => {
+    // Act
+    const violations = checkBrowser([
+      entry,
+      file("src/adapters/a.ts", "export const a = await import(`../app/b.js`);"),
+      file("src/app/b.ts", 'import "node:fs";'),
+    ]);
+
+    // Assert
+    expect(violations.map((violation) => violation.path)).toEqual(["src/app/b.ts"]);
   });
 
   it("passes on files that import each other, and on a node: import it does not reach", () => {
