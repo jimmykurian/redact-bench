@@ -59,6 +59,10 @@ reading of its rules, span remapping under every sequence of noise
 models, the value generators against their validators, and the seven
 [scoring invariants](../reference/scoring.md#invariants).
 
+The diff alignment also has to recover random redactions exactly when nothing in them can be
+confused, and never to claim more than was deleted when words repeat. Its samples come from a
+fixed seed.
+
 ## Third-party adapters
 
 `openredaction` and `redactpii` are tested against the exact version pinned in
