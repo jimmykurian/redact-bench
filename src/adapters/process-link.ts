@@ -134,7 +134,12 @@ export function processLink(
     },
     async stop() {
       if (child === undefined) return;
-      if (gone === undefined) child.kill("SIGKILL");
+      if (gone === undefined) {
+        child.kill("SIGKILL");
+        // A helper the redactor started can hold these open after the redactor is gone.
+        child.stdin?.destroy();
+        child.stdout?.destroy();
+      }
       await ended;
     },
   };

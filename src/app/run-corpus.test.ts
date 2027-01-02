@@ -29,6 +29,7 @@ function session(
     ready: () => ({ name: "my-redactor", version: "0.3.1", offsets }),
     redact: async (id) => answers[id] ?? { ok: true, mode: "spans", result: { spans: [] } },
     close: async () => undefined,
+    revive: async () => undefined,
     stop: async () => undefined,
   };
 }
@@ -278,6 +279,33 @@ describe("runCorpus, with several copies", () => {
 
     // Assert
     expect(run.errors).toBe(5);
+  });
+
+  it("leaves the documents to the other copies while one is started again", async () => {
+    // Arrange: the copy that breaks comes back only when it is stopped.
+    const { made, asked } = copiesOf(2, async (id) => {
+      await later(id === IDS[0] ? 0 : 5);
+      return id === IDS[0] ? TIMEOUT : { ok: true, mode: "spans", result: { spans: [] } };
+    });
+    const [broken, healthy] = made as unknown as [RedactorSession, RedactorSession];
+    let giveUp: (error: Error) => void = () => undefined;
+    const slow: RedactorSession = {
+      ...broken,
+      revive: () =>
+        asked[0]?.length === 0
+          ? Promise.resolve()
+          : new Promise((_, reject) => {
+              giveUp = reject;
+            }),
+      stop: async () => giveUp(new Error("stopped")),
+    };
+
+    // Act
+    const run = await runCorpus(corpus, [slow, healthy], CHOICE, clock());
+
+    // Assert
+    expect(asked).toEqual([[IDS[0]], IDS.slice(1)]);
+    expect(run.errors).toBe(1);
   });
 
   it("waits for the other copies to let go, and rejects with the first failure", async () => {

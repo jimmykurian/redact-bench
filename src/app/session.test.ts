@@ -162,6 +162,43 @@ describe("superviseCopies", () => {
   });
 });
 
+describe("a copy that is started again", () => {
+  /** A link whose second start declares `again`, after one crash. */
+  function changing(again: RedactorReady) {
+    const starts = [READY, again];
+    return scripted([crash], () => Promise.resolve(starts.shift() ?? again));
+  }
+
+  it("is refused and stopped when it now declares something else", async () => {
+    // Arrange
+    const { link, calls } = changing({ ...READY, offsets: "utf8" });
+    const [session] = await superviseCopies([link, scripted([]).link], LIMITS);
+    await session?.redact("a", "x");
+
+    // Act
+    const error = await failure(async () => session?.redact("b", "x"));
+
+    // Assert
+    expect(error.message).toContain("did not all declare the same");
+    expect(calls.requests).toEqual(["a"]);
+    expect(calls.stops).toBe(2);
+  });
+
+  it("is not compared when it is the only one", async () => {
+    // Arrange
+    const { link } = changing({ ...READY, version: "0.3.2" });
+    const [session] = await superviseCopies([link], LIMITS);
+    await session?.redact("a", "x");
+
+    // Act
+    const answer = await session?.redact("b", "x");
+
+    // Assert
+    expect(answer?.ok).toBe(true);
+    expect(session?.ready().version).toBe("0.3.2");
+  });
+});
+
 describe("superviseLink, one document", () => {
   it("answers with the result and its mode", async () => {
     // Arrange

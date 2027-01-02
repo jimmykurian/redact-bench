@@ -44,7 +44,8 @@ twice on one machine: no fixed port, lock or temporary file.
   documents.
 - All copies start before the first document is sent, each within `--startup-timeout`. If
   one does not start, or their `ready` messages differ in `name`, `version` or `offsets`,
-  the run exits 2 and the other copies are stopped.
+  the run exits 2 and the other copies are stopped. The same holds for a copy that is started
+  again while there are documents left.
 - Each copy that is free takes the next document in corpus order.
 - `predictions.jsonl` is in corpus order. It is the same at any N when the redactor's answer
   depends only on the text and the same documents end in the same errors. Copies compete for
@@ -54,7 +55,8 @@ twice on one machine: no fixed port, lock or temporary file.
   different copies can mix.
 - `--timeout` bounds each document from the moment it is sent to a copy. After a `timeout`,
   `crashed` or `protocol` error only that copy is stopped, and it is started again before it
-  takes another document.
+  takes another document. The other copies carry on, and when they have taken every document
+  that is left, the run does not wait for it.
 - The restart budget is for the run, not for each copy. The run exits 2 when four documents,
   not counting the last of the corpus, end in one of those errors. That is the limit with one
   copy too.

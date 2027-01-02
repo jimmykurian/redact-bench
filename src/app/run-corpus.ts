@@ -70,19 +70,40 @@ async function shareOut(
   let printed = 0;
   let broken = 0;
   const failures: unknown[] = [];
+  const reviving = new Set<RedactorSession>();
 
   function print(index: number): void {
     const detail = said.get(index);
     if (detail === undefined) return;
+    said.delete(index);
     diagnostics?.(`Document "${documents[index]?.id}": the redactor said: ${detail}`);
   }
 
+  // A copy that broke takes no document until it is back, so that the others can have them
+  // all. False when they did, and the copy was not needed again.
+  async function back(copy: RedactorSession): Promise<boolean> {
+    reviving.add(copy);
+    try {
+      await copy.revive();
+      return true;
+    } catch (error) {
+      if (next < documents.length) throw error;
+      return false;
+    } finally {
+      reviving.delete(copy);
+    }
+  }
+
   async function work(copy: RedactorSession): Promise<void> {
-    while (failures.length === 0) {
+    while (failures.length === 0 && next < documents.length) {
+      // A single copy is started again by `redact`.
+      if (copies.length > 1 && !(await back(copy))) return;
+      if (failures.length > 0) return;
       const index = next;
       const document = documents[index];
       if (document === undefined) return;
       next += 1;
+      if (next === documents.length) for (const other of reviving) void other.stop();
       const before = surroundings.now();
       const answer = await copy.redact(document.id, document.text);
       const ms = surroundings.now() - before;

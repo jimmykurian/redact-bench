@@ -49,6 +49,8 @@ export interface RedactorSession {
   /** Never rejects for one bad document; rejects when the run cannot go on. */
   redact(id: string, text: string): Promise<SessionAnswer>;
   close(): Promise<void>;
+  /** Starts the redactor again if its last answer broke it, as `redact` would do first. */
+  revive(): Promise<void>;
   /** Ends the redactor now, also in the middle of a document. */
   stop(): Promise<void>;
 }
@@ -135,9 +137,14 @@ async function startLink(link: RedactorLink, limits: Limits): Promise<RedactorRe
 /**
  * Starts a redactor behind a link and supervises it. After a `timeout`, `crashed` or
  * `protocol` error the redactor is stopped, and started again before the next document;
- * a fourth restart rejects with a `redactor-failed` error.
+ * a fourth restart rejects with a `redactor-failed` error. With `steady`, so does a restart
+ * that declares something else than the start did.
  */
-export async function superviseLink(link: RedactorLink, limits: Limits): Promise<RedactorSession> {
+export async function superviseLink(
+  link: RedactorLink,
+  limits: Limits,
+  steady = false,
+): Promise<RedactorSession> {
   let ready = await startLink(link, limits);
   let down = false;
   let restarts = 0;
@@ -148,15 +155,24 @@ export async function superviseLink(link: RedactorLink, limits: Limits): Promise
     return answer;
   }
 
+  async function revive(): Promise<void> {
+    if (!down) return;
+    if (restarts === MAX_RESTARTS) throw outOfRestarts(ready.name);
+    restarts += 1;
+    const again = await startLink(link, limits);
+    if (steady && declared(again) !== declared(ready)) {
+      await link.stop();
+      throw copiesDiffer();
+    }
+    ready = again;
+    down = false;
+  }
+
   return {
     ready: () => ready,
+    revive,
     async redact(id, text) {
-      if (down) {
-        if (restarts === MAX_RESTARTS) throw outOfRestarts(ready.name);
-        restarts += 1;
-        ready = await startLink(link, limits);
-        down = false;
-      }
+      await revive();
       try {
         const reply = await within(link.request(id, text), limits.timeoutMs);
         if (!reply.done) return await broken(timedOut(limits));
@@ -178,6 +194,18 @@ export async function superviseLink(link: RedactorLink, limits: Limits): Promise
   };
 }
 
+// What every copy of one redactor has to declare alike, on every start.
+function declared({ name, version, offsets }: RedactorReady): string {
+  return JSON.stringify([name, version, offsets]);
+}
+
+function copiesDiffer(): RedactBenchError {
+  return new RedactBenchError(
+    "redactor-failed",
+    'The copies of the redactor did not all declare the same "name", "version" and "offsets"; make them the same on every start, or run with --concurrency 1.',
+  );
+}
+
 /**
  * Starts and supervises the copies of one redactor (docs/reference/protocol.md). When one
  * does not start, or they do not declare the same things, all are stopped and the call
@@ -188,7 +216,7 @@ export async function superviseCopies(
   limits: Limits,
 ): Promise<RedactorSession[]> {
   const stopAll = () => Promise.all(links.map((link) => link.stop()));
-  const starting = links.map((link) => superviseLink(link, limits));
+  const starting = links.map((link) => superviseLink(link, limits, links.length > 1));
   let sessions: RedactorSession[];
   try {
     sessions = await Promise.all(starting);
@@ -197,16 +225,9 @@ export async function superviseCopies(
     await Promise.allSettled(starting);
     throw error;
   }
-  const declared = sessions.map((session) => {
-    const { name, version, offsets } = session.ready();
-    return JSON.stringify([name, version, offsets]);
-  });
-  if (new Set(declared).size > 1) {
+  if (new Set(sessions.map((session) => declared(session.ready()))).size > 1) {
     await stopAll();
-    throw new RedactBenchError(
-      "redactor-failed",
-      'The copies of the redactor did not all declare the same "name", "version" and "offsets"; make them the same on every start, or run with --concurrency 1.',
-    );
+    throw copiesDiffer();
   }
   return sessions;
 }
@@ -253,6 +274,7 @@ export async function superviseObject(
     async close() {
       await redactor.close?.();
     },
+    revive: async () => undefined,
     stop: async () => undefined,
   };
 }
