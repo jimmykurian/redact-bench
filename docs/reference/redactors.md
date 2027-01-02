@@ -1,7 +1,8 @@
 # Redactors
 
 The in-process interface, the three result modes, the errors a document can end in, and
-the built-in redactors. The process protocol has [its own page](protocol.md).
+the built-in redactors, with [what a library needs](#what-a-library-needs-to-be-built-in) to
+become one. The process protocol has [its own page](protocol.md).
 
 ## In-process
 
@@ -129,3 +130,29 @@ library version it loaded.
   array of `{"entity_type", "start", "end", "score"}` with code point offsets. Each
   becomes a span with `label` set to `entity_type`, which its built-in map reads
   ([labels](labels.md#the-built-in-maps)).
+
+### What a library needs to be built in
+
+Any redactor can be scored without being built in: [write an adapter](../guides/write-an-adapter.md)
+of a few lines. A built-in one is pinned, tested on every change and published on the
+[scoreboard](scoreboard.md) under the library's name, so the library has to meet all of these:
+
+| It needs | Meaning | Why |
+|---|---|---|
+| Someone who wants it | A user or a maintainer of the library asked, in an issue | Every adapter is kept up for as long as it is here |
+| A purpose that fits | It finds identifiers in free text, and at least one type of `us-medical` is among them. Removing named fields from an object or a log line is another job | Its score has to say something about it |
+| A maintained npm package | Public source, not archived or deprecated, with a release or a commit in the last 12 months | A wrong number needs someone who can fix its cause |
+| An open license | One the Open Source Initiative approves, named in `package.json` | Anyone has to be able to run the row's command |
+| To work offline | Once installed from npm it needs no network, account or key, and downloads no model. Telemetry is absent, or the adapter can keep it off | Document text must not leave the machine, and CI has to be able to run it |
+| To install quietly | It works with install scripts turned off, on Linux, macOS and Windows, on every Node version redact-bench supports | The tests run on all of them |
+| The same answer twice | With options the adapter can set, if not by default | `task scoreboard:check` compares the reports |
+| An exact result | It gives positions, a fixed replacement the adapter can set or recognize, or text of the same length. [Diff alignment](diff-alignment.md) is not enough | The diff estimates, and a published row should not |
+| A reasonable speed | `us-medical-v1` takes about a minute or less on a CI runner | Every pull request runs it |
+
+A library that misses one can still be scored with your own adapter. `presidio` is the one
+exception: it is not an npm package but a service the user runs, so its row comes from the
+adapters workflow. Another service or a hosted API is not added this way.
+
+Meeting the bar makes a library eligible. Adding it is still agreed in an issue first, and its
+options and label map go on this page before the code. If a built-in library stops meeting the
+bar, its removal is proposed in an issue, and a release that removes it says so in the changelog.
