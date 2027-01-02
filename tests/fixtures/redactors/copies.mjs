@@ -32,15 +32,15 @@ await serve({ name: "copies", version, offsets: "utf16" }, async (message) => {
     process.stdout.write("this is not JSON\n");
     return undefined;
   }
-  if (failure === "refuse") {
-    return { type: "error", id: message.id, message: `refused ${message.id}` };
-  }
   if (behaviour === "hang" || failure === "hang") {
     await new Promise(() => setInterval(() => undefined, 1000));
   }
   if (message.id === "letter-000001") {
     do await new Promise((resolve) => setTimeout(resolve, 200));
     while (behaviour === "restart" && readFileSync(pids, "utf8").trim().split("\n").length < 3);
+  }
+  if (failure === "refuse") {
+    return { type: "error", id: message.id, message: `refused ${message.id}` };
   }
   return { type: "result", id: message.id, spans: findSpans(message.text) };
 });

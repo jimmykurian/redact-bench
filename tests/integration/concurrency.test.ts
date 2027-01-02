@@ -158,10 +158,11 @@ describe("run --concurrency, when documents fail", () => {
 
   it("starts only the broken copy again", async () => {
     // Act: one copy holds the first document until the other, which dies on the second, is back.
-    const { code, pids } = await run("restart", TWO, ["intake-000002=crash"]);
+    const { code, out, pids } = await run("restart", TWO, ["intake-000002=crash"]);
 
-    // Assert
+    // Assert: the crash is the only error, so the copy that held the first document went on.
     expect(code).toBe(0);
+    expect(JSON.parse(read(out, "run.json"))).toMatchObject({ errors: 1 });
     expect(pids).toHaveLength(3);
     expect(pids.filter(alive)).toEqual([]);
   });
@@ -197,7 +198,7 @@ describe("run --concurrency, when documents fail", () => {
   });
 
   it("prints what the redactor said in corpus order", async () => {
-    // Arrange
+    // Arrange: the first document is held back, so its refusal comes last.
     const ids = ["letter-000001", "intake-000002", "intake-000003.clean", "statement-000004"];
 
     // Act
