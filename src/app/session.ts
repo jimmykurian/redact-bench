@@ -49,7 +49,10 @@ export interface RedactorSession {
   /** Never rejects for one bad document; rejects when the run cannot go on. */
   redact(id: string, text: string): Promise<SessionAnswer>;
   close(): Promise<void>;
-  /** Starts the redactor again if its last answer broke it, as `redact` would do first. */
+  /**
+   * Starts the redactor again if its last answer broke it, as `redact` would do first.
+   * Rejects with `CopyStopped` when `stop` was called before the start was over.
+   */
   revive(): Promise<void>;
   /** Ends the redactor now, also in the middle of a document. */
   stop(): Promise<void>;
@@ -121,17 +124,28 @@ export function outOfRestarts(name: string): RedactBenchError {
   );
 }
 
-async function startLink(link: RedactorLink, limits: Limits): Promise<RedactorReady> {
-  let started: Settled<RedactorReady>;
+/** Why a start did not finish when `stop` was called first: nothing is wrong. */
+export class CopyStopped extends Error {}
+
+// `check` says what is wrong with a `ready`, if anything. What went wrong is settled before
+// the clean-up, so a `stop` that arrives during it does not hide a failure.
+async function startLink(
+  link: RedactorLink,
+  limits: Limits,
+  stopped: () => boolean = () => false,
+  check: (ready: RedactorReady) => RedactBenchError | undefined = () => undefined,
+): Promise<RedactorReady> {
+  let failure: unknown;
   try {
-    started = await within(link.start(), limits.startupTimeoutMs);
+    const started = await within(link.start(), limits.startupTimeoutMs);
+    failure = started.done ? check(started.value) : notReady(limits);
+    if (started.done && failure === undefined && !stopped()) return started.value;
   } catch (error) {
-    await link.stop();
-    throw error;
+    failure = error;
   }
-  if (started.done) return started.value;
+  if (stopped()) failure = new CopyStopped("The redactor was stopped while it started.");
   await link.stop();
-  throw notReady(limits);
+  throw failure;
 }
 
 /**
@@ -148,6 +162,7 @@ export async function superviseLink(
   let ready = await startLink(link, limits);
   let down = false;
   let restarts = 0;
+  let stopped = false;
 
   async function broken(answer: SessionAnswer): Promise<SessionAnswer> {
     await link.stop();
@@ -159,12 +174,13 @@ export async function superviseLink(
     if (!down) return;
     if (restarts === MAX_RESTARTS) throw outOfRestarts(ready.name);
     restarts += 1;
-    const again = await startLink(link, limits);
-    if (steady && declared(again) !== declared(ready)) {
-      await link.stop();
-      throw copiesDiffer();
-    }
-    ready = again;
+    const before = declared(ready);
+    ready = await startLink(
+      link,
+      limits,
+      () => stopped,
+      (again) => (steady && declared(again) !== before ? copiesDiffer() : undefined),
+    );
     down = false;
   }
 
@@ -190,7 +206,10 @@ export async function superviseLink(
       const closed = await within(link.close(), CLOSE_GRACE_MS);
       if (!closed.done) await link.stop();
     },
-    stop: () => link.stop(),
+    async stop() {
+      stopped = true;
+      await link.stop();
+    },
   };
 }
 

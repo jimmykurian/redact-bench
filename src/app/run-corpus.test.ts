@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { corpusOf, DIGEST, document } from "../../tests/support/builders.js";
 import type { Surroundings } from "./ports.js";
 import { recordAnswer, runCorpus } from "./run-corpus.js";
-import type { RedactorSession, SessionAnswer } from "./session.js";
+import { CopyStopped, type RedactorSession, type SessionAnswer } from "./session.js";
 
 const ASTRAL = "\u{1F600} SSN 536-48-1297";
 
@@ -281,32 +281,41 @@ describe("runCorpus, with several copies", () => {
     expect(run.errors).toBe(5);
   });
 
-  it("leaves the documents to the other copies while one is started again", async () => {
-    // Arrange: the copy that breaks comes back only when it is stopped.
-    const { made, asked } = copiesOf(2, async (id) => {
-      await later(id === IDS[0] ? 0 : 5);
-      return id === IDS[0] ? TIMEOUT : { ok: true, mode: "spans", result: { spans: [] } };
-    });
-    const [broken, healthy] = made as unknown as [RedactorSession, RedactorSession];
-    let giveUp: (error: Error) => void = () => undefined;
-    const slow: RedactorSession = {
-      ...broken,
-      revive: () =>
-        asked[0]?.length === 0
-          ? Promise.resolve()
-          : new Promise((_, reject) => {
-              giveUp = reject;
-            }),
-      stop: async () => giveUp(new Error("stopped")),
-    };
+  it.each([
+    { name: "finishes without it when it was only stopped", reason: new CopyStopped("stopped") },
+    { name: "fails when it could not start", reason: new Error("another version") },
+  ])(
+    "leaves the documents to the other copies while one restarts, and $name",
+    async ({ reason }) => {
+      // Arrange: the restart of the copy that breaks is over only once it is stopped.
+      const { made, asked } = copiesOf(2, async (id) => {
+        await later(id === IDS[0] ? 0 : 5);
+        return id === IDS[0] ? TIMEOUT : { ok: true, mode: "spans", result: { spans: [] } };
+      });
+      const [broken, healthy] = made as unknown as [RedactorSession, RedactorSession];
+      let giveUp: (error: Error) => void = () => undefined;
+      const slow: RedactorSession = {
+        ...broken,
+        revive: () =>
+          asked[0]?.length === 0
+            ? Promise.resolve()
+            : new Promise((_, reject) => {
+                giveUp = reject;
+              }),
+        stop: async () => giveUp(reason),
+      };
 
-    // Act
-    const run = await runCorpus(corpus, [slow, healthy], CHOICE, clock());
+      // Act
+      const ended = await runCorpus(corpus, [slow, healthy], CHOICE, clock()).then(
+        (run) => run.errors,
+        (error: unknown) => error,
+      );
 
-    // Assert
-    expect(asked).toEqual([[IDS[0]], IDS.slice(1)]);
-    expect(run.errors).toBe(1);
-  });
+      // Assert
+      expect(asked).toEqual([[IDS[0]], IDS.slice(1)]);
+      expect(ended).toBe(reason instanceof CopyStopped ? 1 : reason);
+    },
+  );
 
   it("waits for the other copies to let go, and rejects with the first failure", async () => {
     // Arrange

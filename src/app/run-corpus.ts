@@ -17,6 +17,7 @@ import type { OffsetUnit } from "../domain/text.js";
 import { type CorpusPorts, loadCorpus } from "./load-corpus.js";
 import type { RedactorLink, Surroundings } from "./ports.js";
 import {
+  CopyStopped,
   type Limits,
   MAX_RESTARTS,
   needsRestart,
@@ -80,15 +81,15 @@ async function shareOut(
   }
 
   // A copy that broke takes no document until it is back, so that the others can have them
-  // all. False when they did, and the copy was not needed again.
+  // all. False when it was stopped first, because they did or because the run failed.
   async function back(copy: RedactorSession): Promise<boolean> {
     reviving.add(copy);
     try {
       await copy.revive();
       return true;
     } catch (error) {
-      if (next < documents.length) throw error;
-      return false;
+      if (error instanceof CopyStopped) return false;
+      throw error;
     } finally {
       reviving.delete(copy);
     }

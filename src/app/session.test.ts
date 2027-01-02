@@ -6,6 +6,7 @@ import type { RedactorReady } from "../domain/protocol.js";
 import type { Redactor } from "../domain/redactor.js";
 import { LinkFailure, type LinkReply, type RedactorLink } from "./ports.js";
 import {
+  CopyStopped,
   type Limits,
   MAX_RESTARTS,
   superviseCopies,
@@ -182,6 +183,45 @@ describe("a copy that is started again", () => {
     expect(error.message).toContain("did not all declare the same");
     expect(calls.requests).toEqual(["a"]);
     expect(calls.stops).toBe(2);
+  });
+
+  it("says it was stopped when that came before the start was over", async () => {
+    // Arrange: the second start ends when the redactor is stopped.
+    let end: (error: Error) => void = () => undefined;
+    const starts = [() => Promise.resolve(READY), () => new Promise<never>((_, no) => (end = no))];
+    const { link } = scripted([crash], () => (starts.shift() ?? (() => NEVER))());
+    const stoppable = { ...link, stop: async () => end(new Error("killed")) };
+    const session = await superviseLink(stoppable, LIMITS);
+    await session.redact("a", "x");
+
+    // Act
+    const reviving = session.revive();
+    await session.stop();
+
+    // Assert
+    await expect(reviving).rejects.toBeInstanceOf(CopyStopped);
+  });
+
+  it("still reports what was wrong when it is stopped during the clean-up", async () => {
+    // Arrange: the clean-up after the mismatch calls the session's own stop.
+    const { link } = changing({ ...READY, version: "0.3.2" });
+    let stops = 0;
+    const late: RedactorLink = {
+      ...link,
+      stop: async () => {
+        stops += 1;
+        if (stops === 2) await session.stop();
+      },
+    };
+    const session = await superviseLink(late, LIMITS, true);
+    await session.redact("a", "x");
+
+    // Act
+    const error = await failure(() => session.revive());
+
+    // Assert
+    expect(stops).toBe(3);
+    expect(error.message).toContain("did not all declare the same");
   });
 
   it("is not compared when it is the only one", async () => {
